@@ -34,7 +34,7 @@ university-advising-system/server/
 │   ├── scheduleController.js             # Core logic for creating and managing student schedules
 │   ├── slotChangeController.js           # Handles requests to change time slots
 │   ├── studentController.js              # Manages student profiles and academic records
-│   ├── summerController.js               # Summer voting, registration, payment, requests, results and finalization (Req. 129-142)
+│   ├── summerController.js               # Summer voting, registration, payment, requests, results and finalization (Req. 129-148)
 │   ├── swapController.js                 # Logic for swapping slots between students
 │   ├── templateController.js             # Manages schedule templates
 │   ├── termController.js                 # Handles academic term definitions
@@ -71,8 +71,8 @@ university-advising-system/server/
 │   ├── ScheduleTemplate.js               # Schema for reusable schedule patterns
 │   ├── SchedulingPreference.js           # Schema for student/advisor time preferences
 │   ├── SlotChangeRequest.js              # Schema for requests to move a course slot
-│   ├── SummerRegistration.js             # Schema for Summer seats and waiting-list entries (Req. 133, 135-137)
-│   ├── SummerVote.js                     # Schema for a student's Summer course vote (Req. 130, 131, 134)
+│   ├── SummerRegistration.js             # Schema for Summer seats and waiting-list entries (Req. 135, 137-141)
+│   ├── SummerVote.js                     # Schema for a student's Summer course vote (Req. 130, 132, 136)
 │   ├── Student.js                        # Schema for student academic and personal data
 │   ├── SwapRequest.js                    # Schema for slot swap requests between users
 │   ├── User.js                           # Core user account schema (credentials, roles)
@@ -98,7 +98,7 @@ university-advising-system/server/
 │   ├── scheduleRoutes.js                 # Routes for /api/schedule
 │   ├── slotChangeRoutes.js               # Routes for /api/slot-change
 │   ├── studentRoutes.js                  # Routes for /api/students
-│   ├── summerRoutes.js                   # Routes for /api/summer (Req. 129-142)
+│   ├── summerRoutes.js                   # Routes for /api/summer (Req. 129-148)
 │   ├── templateRoutes.js                 # Routes for /api/templates
 │   ├── termRoutes.js                     # Routes for /api/terms
 │   ├── userRoutes.js                     # Routes for /api/users
@@ -122,26 +122,26 @@ university-advising-system/server/
 │   ├── probationService.js               # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
 │   ├── removalRequestExpiryService.js    # Expires pending mandatory-course removal requests at the advising deadline (Req. 16, 17, 64-69)
 │   ├── slotChangeService.js              # Slot-change details, alternatives and approve/reject decisions, expiration scheduler
-│   ├── summerFinalizationService.js      # Finalizes Summer offerings (cancel and refund) and Summer schedules (Req. 133, 137, 142)
+│   ├── summerFinalizationService.js      # Finalizes Summer offerings (cancel and refund) and Summer schedules (Req. 135, 140, 141, 148)
 │   ├── summerNotificationService.js      # Summer in-app and email notices
-│   ├── summerOfferingRules.js            # Voting-list lock and publication rules of Summer offerings (Req. 130, 132)
-│   ├── summerPaymentService.js           # Summer tuition by wallet or Stripe, and wallet refunds (Req. 133, 136)
-│   ├── summerRegistrationService.js      # Summer registration, seat holds and the waiting list (Req. 135, 141)
-│   ├── summerRequestService.js           # Add summer course requests (Req. 138)
+│   ├── summerOfferingRules.js            # Voting-list lock and publication rules of Summer offerings (Req. 130, 133)
+│   ├── summerPaymentService.js           # Summer tuition by wallet or Stripe, and wallet refunds (Req. 135, 139)
+│   ├── summerRegistrationService.js      # Summer registration, seat holds and the waiting list (Req. 137, 138, 147)
+│   ├── summerRequestService.js           # Add summer course requests (Req. 142-144)
 │   ├── summerRules.js                    # Summer term settings, phases, eligibility and price
 │   ├── summerSchedulerService.js         # Timed Summer events: notices, seat releases, warnings (every minute)
-│   ├── summerSeating.js                  # Pure choice of a clash-free group (Req. 135)
-│   ├── summerVotingService.js            # Summer voting and vote totals (Req. 130, 131, 134)
+│   ├── summerSeating.js                  # Pure choice of a clash-free group (Req. 137)
+│   ├── summerVotingService.js            # Summer voting and vote totals (Req. 130, 132, 136)
 │   ├── swapExpiryService.js              # Expires open whole-schedule swaps after the swap deadline, expiration scheduler (Req. 6, 38)
 │   ├── templateAssignmentService.js      # Assigns students to standard schedule templates (Req. 28-30)
 │   └── userProfileService.js             # Logic for managing and updating user profiles
 ├── assets/                               # Static files used by generated documents
 │   └── guc.png                           # University logo drawn at the top right of the receipt, deferred-confirmation and transcript PDFs
-├── uploads/
+├── uploads/                              # Temporary CSV uploads; created when the server starts, not stored in the repository
 ├── utils/                                # Helper utilities
 │   ├── emailValidator.js                 # Utility to check email formats
 │   ├── advisorScope.js                   # Which students an advisor may see and act on
-│   ├── currentSchedule.js                # Which processed schedule is current when a Summer term exists (Req. 137-b)
+│   ├── currentSchedule.js                # Which processed schedule is current when a Summer term exists (Req. 141)
 │   ├── handle.js                         # Wraps a controller action that returns data or throws a service error
 │   ├── notificationEvents.js             # Req. 117/119/120/121 notification type/event catalogue and student audience rules
 │   ├── otp.js                            # Utility for generating one-time passwords

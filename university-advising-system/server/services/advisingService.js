@@ -2947,7 +2947,7 @@ const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
   // 2. Guard: Check for unresolved extra-hours approval or payment choice
   const pendingExtraHoursQuery = {
     student: student._id,
-    isSummer: { $ne: true }, // Req. 138: a Summer course request never blocks a regular schedule
+    isSummer: { $ne: true }, // Req. 142: a Summer course request never blocks a regular schedule
     $or: [
       { status: 'PENDING' },
       { status: 'APPROVED', settlementOption: 'PENDING' },

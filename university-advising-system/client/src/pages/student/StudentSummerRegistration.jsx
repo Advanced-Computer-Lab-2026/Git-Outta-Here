@@ -1,4 +1,4 @@
-// Requirements: 133–138 — Summer course registration, waiting lists and add summer course requests
+// Requirements: 137, 138, 142–144 — Summer course registration, waiting lists and add summer course requests
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

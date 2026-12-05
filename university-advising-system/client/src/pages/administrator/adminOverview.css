@@ -33,16 +33,13 @@
   color: var(--ad-ink);
   font-family: var(--ad-font);
 }
+
 .ad-page *, .ad-page *::before, .ad-page *::after { box-sizing: border-box; }
 
 .ad-card { background: var(--ad-canvas); border: 1px solid var(--ad-border); border-radius: 8px; }
 
-.ad-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-
 /* 1. greeting */
-.ad-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.ad-head__title { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
-.ad-head__sub { margin: 4px 0 0; color: var(--ad-muted); font-size: 14px; }
+
 .ad-date {
   display: inline-flex;
   align-items: center;
@@ -55,123 +52,10 @@
   font-size: 13px;
   font-weight: 600;
 }
-.ad-date .ad-icon { width: 16px; height: 16px; color: var(--ad-primary); }
-
-/* 2. stats strip: one card, five items split by thin lines */
-.ad-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.ad-stat {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  padding: clamp(14px, 2.4vh, 20px) 20px;
-  border-left: 1px solid var(--ad-row-line);
-  color: var(--ad-ink);
-  text-decoration: none;
-  transition: background 120ms ease;
-}
-.ad-stat:first-child { border-left: 0; border-radius: 8px 0 0 8px; }
-.ad-stat:last-child { border-radius: 0 8px 8px 0; }
-.ad-stat:hover { background: var(--ad-hover); }
-.ad-stat:hover .ad-stat__label { color: var(--ad-primary); }
-.ad-stat:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.ad-stat__icon {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--ad-primary-container);
-  color: var(--ad-primary);
-}
-.ad-stat__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ad-stat__label { color: var(--ad-muted); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ad-stat__value { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.15; }
-.ad-stat__note { color: var(--ad-muted); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ad-stat__note.is-ok { color: var(--ad-ok); }
-.ad-stat__note.is-warn { color: var(--ad-warn); }
-
-/* 3. two columns that fill the rest of the screen */
-.ad-cols { flex: 1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(12px, 2.2vh, 20px); min-height: 0; }
-.ad-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.ad-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: clamp(14px, 2.4vh, 20px) 20px clamp(10px, 1.8vh, 14px); }
-.ad-panel__title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
-.ad-panel__sub { margin: 2px 0 0; color: var(--ad-muted); font-size: 13px; }
-
-.ad-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 7px 14px;
-  border: 1px solid var(--ad-border);
-  border-radius: 6px;
-  background: var(--ad-canvas);
-  color: var(--ad-ink);
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-.ad-btn:hover { background: var(--ad-hover); border-color: var(--ad-primary); }
-.ad-btn--primary { background: var(--ad-yellow); border-color: #e5ce63; }
-.ad-btn--primary:hover { background: #f0d870; }
-.ad-btn:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
-
-/* activity table */
-.ad-table { width: 100%; border-collapse: collapse; color: var(--ad-body); }
-.ad-table th {
-  padding: 10px 20px;
-  background: var(--ad-header-band);
-  color: var(--ad-header-text);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-align: left;
-  text-transform: uppercase;
-  border-top: 1px solid var(--ad-border);
-  border-bottom: 1px solid var(--ad-border);
-}
-.ad-table td { padding: clamp(8px, 1.5vh, 12px) 20px; font-size: 14px; border-bottom: 1px solid var(--ad-row-line); }
-.ad-table tbody tr:last-child td { border-bottom: 0; }
-.ad-table tbody tr:hover td { background: var(--ad-hover); }
-.ad-person { display: flex; align-items: center; gap: 10px; }
-.ad-person__avatar {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--ad-border);
-  border-radius: 50%;
-  background: var(--ad-primary-container);
-  color: var(--ad-ink);
-  font-size: 11px;
-  font-weight: 700;
-}
-.ad-person__name { display: block; color: var(--ad-ink); font-weight: 600; }
-.ad-person__id { display: block; color: var(--ad-muted); font-size: 12px; }
-.ad-muted { color: var(--ad-muted); }
-
-/* status chips */
-.ad-chip { display: inline-block; padding: 3px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.ad-chip.is-ok { background: var(--ad-ok-bg); color: var(--ad-ok); }
-.ad-chip.is-warn { background: var(--ad-warn-bg); color: var(--ad-warn); }
-.ad-chip.is-past { background: var(--ad-header-band); color: var(--ad-muted); }
-
-/* term deadlines */
-.ad-deadlines { list-style: none; margin: 0; padding: 0 20px; flex: 1; }
-.ad-deadline { display: flex; align-items: center; gap: 12px; padding: clamp(10px, 1.8vh, 14px) 0; border-top: 1px solid var(--ad-row-line); }
-.ad-deadline:first-child { border-top: 0; }
-.ad-deadline .ad-stat__icon { width: 36px; height: 36px; }
-.ad-deadline__copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ad-deadline__label { color: var(--ad-muted); font-size: 13px; font-weight: 600; }
-.ad-deadline__date { font-size: 15px; font-weight: 650; }
-.ad-panel__cta { margin: 0 20px clamp(14px, 2.4vh, 20px); }
 
 /* states */
 .ad-empty { margin: 0; padding: 4px 20px 20px; color: var(--ad-muted); font-size: 14px; }
+
 .ad-error {
   display: flex;
   align-items: center;
@@ -185,9 +69,11 @@
   font-size: 14px;
   font-weight: 550;
 }
+
 .ad-retry { padding: 6px 12px; border: 1px solid var(--ad-danger); border-radius: 6px; background: transparent; color: var(--ad-danger); font: inherit; font-weight: 600; cursor: pointer; }
+
 .ad-skeletons { display: grid; gap: 12px; padding: 4px 20px 20px; }
-.ad-strip .ad-skeleton { margin: 24px 20px; }
+
 .ad-skeleton {
   display: block;
   height: 18px;
@@ -196,97 +82,17 @@
   background-size: 200% 100%;
   animation: ad-shimmer 1.4s ease infinite;
 }
-@keyframes ad-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .ad-skeleton { animation: none; } .ad-stat, .ad-btn { transition: none; } }
 
-/* bigger "Dashboard" title in the top bar, on this page only */
-body:has(.ad-page) .admin-topbar h1 { font-size: 26px; letter-spacing: -0.02em; }
+@keyframes ad-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-skeleton { animation: none; }
+}
 
 /* narrower screens */
 @media (max-width: 1100px) {
-  .ad-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ad-stat:nth-child(4) { border-left: 0; }
-  .ad-stat:nth-child(n + 4) { border-top: 1px solid var(--ad-row-line); }
-  .ad-cols { grid-template-columns: minmax(0, 1fr); flex: 0 0 auto; }
-  .ad-panel { overflow: visible; }
   .ad-page { min-height: 0; }
 }
-@media (max-width: 640px) {
-  .ad-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ad-table th:nth-child(3), .ad-table td:nth-child(3) { display: none; }
-}
-
-/* calmer: icons stay, colours go. Neutral icon tiles, plain status text, no coloured tags */
-.ad-stat__icon { background: transparent; border: 1px solid var(--ad-border); color: var(--ad-body); }
-.ad-date .ad-icon { color: var(--ad-body); }
-.ad-stat__note, .ad-stat__note.is-ok, .ad-stat__note.is-warn { color: var(--ad-muted); }
-.ad-chip, .ad-chip.is-ok, .ad-chip.is-warn, .ad-chip.is-past { padding: 0; background: none; color: var(--ad-muted); font-size: 13px; font-weight: 600; }
-
-/* recent activity as sentences (the earlier style) */
-.ad-feed { list-style: none; margin: 0; padding: 0 20px 12px; border-top: 1px solid var(--ad-row-line); }
-.ad-feed__item { display: flex; align-items: baseline; gap: 12px; padding: clamp(10px, 2vh, 16px) 0; border-bottom: 1px solid var(--ad-row-line); font-size: 14px; }
-.ad-feed__item:last-child { border-bottom: 0; }
-.ad-feed__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ad-muted); transform: translateY(-1px); }
-.ad-feed__text { flex: 1; min-width: 0; color: var(--ad-body); line-height: 1.45; }
-.ad-feed__text strong { color: var(--ad-ink); font-weight: 600; }
-.ad-feed__date { flex: none; color: var(--ad-muted); font-size: 13px; }
-
-/* neutral buttons like the revised pages: outlined, no yellow */
-.ad-btn--primary { background: var(--ad-canvas); border-color: var(--ad-border); }
-.ad-btn--primary:hover { background: var(--ad-hover); border-color: var(--ad-ink); }
-
-/* stat labels never get cut: tighter cell padding, and the label wraps if it still does not fit */
-.ad-stat { gap: 12px; padding-left: clamp(12px, 1.3vw, 20px); padding-right: clamp(12px, 1.3vw, 20px); }
-.ad-stat__label { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
-
-/* very soft status tints in the text only: green for fine, amber for soon, red for passed */
-.ad-stat__note.is-ok, .ad-chip.is-ok { color: #6f9a7b; }
-.ad-stat__note.is-warn, .ad-chip.is-warn { color: #b39256; }
-.ad-chip.is-past { color: #bf7f78; }
-
-/* coordinator dashboard: requests as sentences in two titled sections; rows share the card height */
-.ad-groups { flex: 1; display: grid; grid-template-rows: auto repeat(3, 1fr) auto repeat(2, 1fr); min-height: 0; }
-.ad-group, .ad-group__list { display: contents; }
-.ad-group__title {
-  margin: 0;
-  padding: 8px 20px;
-  background: var(--ad-header-band);
-  border-top: 1px solid var(--ad-border);
-  border-bottom: 1px solid var(--ad-border);
-  color: var(--ad-header-text);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.ad-group__list > li { display: flex; list-style: none; border-bottom: 1px solid var(--ad-row-line); }
-.ad-group__list > li:last-child { border-bottom: 0; }
-.ad-queue__row {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  padding: 8px 20px;
-  color: var(--ad-muted);
-  font-size: 15px;
-  text-decoration: none;
-  transition: background 120ms ease;
-}
-/* term card: the deadlines share the card height, so there is no gap above the button */
-.ad-deadlines { display: flex; flex-direction: column; }
-.ad-deadline { flex: 1; }
-
-/* one colour, one weight, one size for every sentence */
-.ad-queue__row, .ad-queue__row.has-work { color: var(--ad-body); font-size: 14px; }
-.ad-queue__row strong { color: inherit; font-weight: inherit; }
-.ad-queue__row:hover { background: var(--ad-hover); }
-.ad-queue__row:hover .ad-queue__label { color: var(--ad-ink); }
-.ad-queue__row:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.ad-group:last-child .ad-group__list > li:last-child .ad-queue__row { border-radius: 0 0 8px 8px; }
-
-/* bigger "Dashboard" title in the coordinator top bar, on this page only */
-body:has(.ad-page) .advisor-topbar h1,
-body:has(.ad-page) .student-topbar h1,
-body:has(.ad-page) .coordinator-topbar h1 { font-size: 26px; letter-spacing: -0.02em; }
 
 /*
  * Alignment pass (PM rules): one column line runs through the header, the stats strip and the two cards.
@@ -295,664 +101,398 @@ body:has(.ad-page) .coordinator-topbar h1 { font-size: 26px; letter-spacing: -0.
  * Icons lose their boxes so they no longer read as extra mini cards.
  */
 .ad-page { --ad-gap: clamp(12px, 2.2vh, 20px); --ad-split: 60%; gap: var(--ad-gap); }
-.ad-page:has(.ad-strip--4) { --ad-split: 50%; }
-.ad-strip--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
-.ad-head,
-.ad-cols {
-  display: grid;
-  grid-template-columns: calc(var(--ad-split) - var(--ad-gap)) minmax(0, 1fr);
-  column-gap: var(--ad-gap);
-}
-.ad-head { align-items: end; }
+.ad-page:has(.ad-strip--4) { --ad-split: 50%; }
+
 .ad-date { justify-self: start; padding: 0 0 2px 21px; border: 0; border-radius: 0; background: none; }
 
-/* icons: plain line icons, no box, same colour and size everywhere */
-.ad-stat__icon,
-.ad-deadline .ad-stat__icon { width: auto; height: auto; border: 0; border-radius: 0; background: none; color: var(--ad-body); }
-.ad-stat { gap: 12px; padding-left: 20px; padding-right: 20px; }
-.ad-deadline { gap: 12px; }
-
 /* panel header without a subtitle: keep the title and its button on one line */
-.ad-panel__head { align-items: center; }
 
 @media (max-width: 1100px) {
-  .ad-head { display: flex; }
-  .ad-cols { grid-template-columns: minmax(0, 1fr); }
-  .ad-strip--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ad-date { padding-left: 0; }
 }
-/* the greeting starts on the same inner line as the card content below it */
-.ad-head > div:first-child { padding-left: 21px; }
-@media (max-width: 1100px) { .ad-head > div:first-child { padding-left: 0; } }
 
 /* admin: plain list rows that hug their text (no stretched rows); the conflicts list takes the free height */
 .ad-list { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.ad-list__rows { margin: 0; padding: 0; list-style: none; }
-.ad-list__rows:first-of-type { flex: 1; }
-.ad-list__rows > li { border-bottom: 1px solid var(--ad-row-line); }
-.ad-list__rows > li:last-child { border-bottom: 0; }
-.ad-list__row {
-  display: block;
-  padding: clamp(10px, 1.8vh, 14px) 20px;
-  color: var(--ad-body);
-  font-size: 14px;
-  line-height: 1.45;
-  text-decoration: none;
-  transition: background 120ms ease;
-}
-a.ad-list__row:hover { background: var(--ad-hover); color: var(--ad-ink); }
-a.ad-list__row:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.ad-list__more { color: var(--ad-muted); }
-.ad-list > .ad-group__title:first-child { border-top: 1px solid var(--ad-border); }
-
-/* cover style (Notion-like): campus photo across the top, the role icon sitting on its edge,
-   then the greeting; card headers become soft cream bands */
-.ad-cover { position: relative; margin-bottom: calc(26px - var(--ad-gap)); }
-.ad-cover__img {
-  display: block;
-  width: 100%;
-  height: clamp(100px, 20vh, 160px);
-  object-fit: cover;
-  object-position: center 42%;
-  border-radius: 8px;
-}
-.ad-cover__icon {
-  position: absolute;
-  left: 21px;
-  bottom: -26px;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: var(--ad-canvas);
-  box-shadow: 0 1px 2px rgba(30, 27, 19, 0.12), 0 4px 12px rgba(30, 27, 19, 0.08);
-  color: var(--ad-primary);
-}
-.ad-cover__icon .ad-icon { width: 28px; height: 28px; stroke-width: 1.6; }
-.ad-page--cover .ad-head { padding-top: 6px; }
-.ad-page--cover .ad-head > div:first-child { padding-left: 85px; }
-.ad-page--cover .ad-panel__head {
-  padding-top: clamp(10px, 1.8vh, 14px);
-  padding-bottom: clamp(10px, 1.8vh, 14px);
-  background: #fbf3dc;
-  border-bottom: 1px solid var(--ad-border);
-  border-radius: 8px 8px 0 0;
-}
-.ad-page--cover .ad-list > .ad-group__title:first-child { border-top: 0; }
-.ad-page--cover .ad-deadlines { padding-top: 4px; }
-@media (max-width: 1100px) { .ad-page--cover .ad-head > div:first-child { padding-left: 0; padding-top: 24px; } }
-/* cover page: the cards take exactly the height that is left, so nothing scrolls */
-.ad-page--cover .ad-cols { flex: 1 1 0; min-height: 0; }
-.ad-page--cover .ad-panel { min-height: 0; }
-.ad-page--cover .ad-deadline { padding: 6px 0; }
-.ad-page--cover .ad-list__row { padding-top: clamp(8px, 1.3vh, 12px); padding-bottom: clamp(8px, 1.3vh, 12px); }
-.ad-page--cover .ad-group__title { padding-top: 6px; padding-bottom: 6px; }
-/* show the whole campus photo, nothing cropped */
-.ad-cover__img { height: auto; aspect-ratio: 1424 / 230; object-fit: contain; }
-.ad-page--cover .ad-cols { flex: 1 0 auto; }
-/* greeting sits right under the photo, beside the lower half of the icon (no empty band) */
-.ad-page--cover .ad-cover { margin-bottom: calc(-1 * var(--ad-gap)); }
-.ad-page--cover .ad-head { padding-top: 8px; min-height: 26px; }
-.ad-page--cover .ad-head__title { font-size: 22px; }
-.ad-page--cover .ad-head__sub { margin-top: 2px; }
-/* pull the photo up into the top padding so it sits closer to the "Dashboard" title */
-.ad-page--cover .ad-cover { margin-top: -24px; }
-
-/* greeting line under the photo: icon + greeting on the left, date on the far right */
-.ad-page--cover .ad-cover { margin-bottom: 0; }
-.ad-hello { display: flex; align-items: center; gap: 14px; padding: 0 21px; }
-.ad-hello__icon { flex: none; display: grid; place-items: center; color: var(--ad-primary); }
-.ad-hello__icon .ad-icon { width: 30px; height: 30px; stroke-width: 1.6; }
-.ad-hello__title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; color: var(--ad-ink); }
-.ad-hello__date { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--ad-body); font-size: 14px; font-weight: 500; }
-.ad-hello__date .ad-icon { width: 18px; height: 18px; }
-
-/* one-line rows with an icon: term deadlines (left card) and quick links (right card) */
-.ad-lines { margin: 0; padding: 0; list-style: none; }
-.ad-lines > li { border-bottom: 1px solid var(--ad-row-line); }
-.ad-lines > li:last-child { border-bottom: 0; }
-.ad-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: clamp(9px, 1.5vh, 13px) 20px;
-  color: var(--ad-ink);
-  font-size: 14px;
-  text-decoration: none;
-  transition: background 120ms ease;
-}
-.ad-line:hover { background: var(--ad-hover); }
-.ad-line:hover .ad-line__label { color: var(--ad-primary); }
-.ad-line:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.ad-line__icon { flex: none; display: grid; place-items: center; color: var(--ad-body); }
-.ad-line__label { flex: 1; min-width: 0; color: var(--ad-body); font-weight: 500; }
-.ad-line__value { flex: none; font-weight: 650; }
-.ad-line__go { flex: none; display: grid; place-items: center; color: var(--ad-muted); }
-.ad-line__go .ad-icon { width: 16px; height: 16px; }
-.ad-line .ad-chip { flex: none; min-width: 84px; text-align: right; }
-/* the quick links share the card height evenly */
-.ad-lines--fill { flex: 1; display: flex; flex-direction: column; }
-.ad-lines--fill > li { flex: 1; display: flex; }
-.ad-lines--fill .ad-line { flex: 1; }
-
-/* quick access as tiles: three on top, two below, filling the card */
-.ad-tiles {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 16px 20px 20px;
-  min-height: 0;
-}
-.ad-tile {
-  grid-column: span 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 8px;
-  border: 1px solid var(--ad-border);
-  border-radius: 8px;
-  background: var(--ad-canvas);
-  color: var(--ad-ink);
-  text-align: center;
-  text-decoration: none;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-.ad-tile:nth-child(n + 4) { grid-column: span 3; }
-.ad-tile:hover { background: var(--ad-hover); border-color: var(--ad-primary); }
-.ad-tile:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
-.ad-tile__icon { color: var(--ad-primary); }
-.ad-tile__icon .ad-icon { width: 26px; height: 26px; stroke-width: 2; }
-.ad-tile__value { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.ad-tile__label { color: var(--ad-body); font-size: 14px; line-height: 1.25; }
-@media (prefers-reduced-motion: reduce) { .ad-tile { transition: none; } }
-
-/* six tiles: an even three-by-two grid */
-.ad-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ad-tile, .ad-tile:nth-child(n + 4) { grid-column: auto; }
-/* the greeting starts where the left card starts, the date where the right card starts */
-.ad-hello {
-  display: grid;
-  grid-template-columns: calc(var(--ad-split) - var(--ad-gap)) minmax(0, 1fr);
-  column-gap: var(--ad-gap);
-  align-items: center;
-  padding: 0;
-}
-.ad-hello__who { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ad-hello__date { margin-left: 0; justify-self: start; }
-@media (max-width: 1100px) {
-  .ad-hello { display: flex; flex-wrap: wrap; justify-content: space-between; }
-}
-
-/* plain admin dashboard: no photo and no date; the greeting sits exactly where the top bar's
-   "Dashboard" title is (same font), and that title is hidden on this page only */
-.ad-page--plain { position: relative; }
-body:has(.ad-page--plain) .admin-topbar h1 { visibility: hidden; }
-.ad-greet {
-  position: absolute;
-  top: -68.75px; /* the top-bar title's top, measured from the top of the page content */
-  left: 0;
-  margin: 0;
-  color: #171717;
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: normal;
-  white-space: nowrap;
-}
-
-/* section band with its action on the right, like the tables' "View all" */
-.ad-group__title--action { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ad-group__title--action h3 { margin: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
-.ad-btn--small { padding: 3px 10px; font-size: 12px; letter-spacing: 0; text-transform: none; }
-.ad-page--plain .ad-group__title--action { padding-top: 6px; padding-bottom: 6px; }
-
-/* v2 admin dashboard: summary card in three sections, then a tabbed "Needs your attention" table */
-.ad-page--v2 { gap: var(--ad-gap); }
-.ad-sum { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); overflow: hidden; }
-.ad-sum__col { display: flex; flex-direction: column; min-width: 0; }
-.ad-sum__col + .ad-sum__col { border-left: 1px solid var(--ad-border); }
-.ad-sum__title {
-  margin: 0;
-  padding: 10px 20px;
-  background: var(--ad-header-band);
-  border-bottom: 1px solid var(--ad-border);
-  color: var(--ad-header-text);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.ad-sum__rows { flex: 1; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ad-sum__rows > li { flex: 1; display: flex; border-bottom: 1px solid var(--ad-row-line); }
-.ad-sum__rows > li:last-child { border-bottom: 0; }
-.ad-sum__row {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: clamp(8px, 1.4vh, 12px) 20px;
-  color: var(--ad-body);
-  font-size: 14px;
-  text-decoration: none;
-  transition: background 120ms ease;
-}
-.ad-sum__row:hover { background: var(--ad-hover); }
-.ad-sum__row:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.ad-sum__icon { flex: none; display: grid; place-items: center; color: var(--ad-body); }
-.ad-sum__icon .ad-icon { width: 18px; height: 18px; }
-.ad-sum__label { flex: 1; min-width: 0; }
-.ad-sum__value { flex: none; color: var(--ad-ink); font-size: 15px; font-weight: 650; }
-.ad-sum__sentence.is-past { color: #bf7f78; }
-.ad-sum__sentence.is-ok { color: #6f9a7b; }
-.ad-sum__sentence.is-warn { color: #b39256; }
-
-.ad-attn { flex: 1; min-height: 0; }
-.ad-attn .ad-panel__head { align-items: center; }
-.ad-tabs { display: flex; gap: 28px; padding: 0 20px; border-top: 1px solid var(--ad-row-line); border-bottom: 1px solid var(--ad-row-line); }
-.ad-tab {
-  margin-bottom: -1px;
-  padding: 10px 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--ad-muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.ad-tab:hover { color: var(--ad-ink); }
-.ad-tab.is-active { color: var(--ad-primary); border-bottom-color: var(--ad-primary); }
-.ad-tab:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
-.ad-attn__table th { border-top: 0; }
-.ad-attn__table td { color: var(--ad-body); }
-.ad-attn .ad-empty { padding-top: 16px; }
-@media (max-width: 1100px) {
-  .ad-sum { grid-template-columns: minmax(0, 1fr); }
-  .ad-sum__col + .ad-sum__col { border-left: 0; border-top: 1px solid var(--ad-border); }
-}
-/* deadlines: plain body text; only the word "passed" is red (theme error colour) */
-.ad-sum__passed { color: #ba1a1a; font-weight: 600; }
-/* back to the earlier soft red for "passed"; "View all" sits at the right end of the tabs row */
-.ad-sum__passed { color: #bf7f78; font-weight: 400; }
-.ad-tabs { align-items: center; }
-.ad-tabs__action { margin-left: auto; }
 
 /* coordinator dashboard (req 122): status tables by student type, requests by type, open schedules by advisor */
-.cd-page .ad-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.cd-term { margin: 0; color: var(--ad-body); font-size: 14px; }
-.cd-passed { color: #bf7f78; }
-.cd-page .ad-cols { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-.cd-page .ad-panel__head { align-items: center; }
-.cd-scroll { flex: 1; min-height: 0; overflow: auto; }
-.cd-band {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 48px; gap: 12px;
-  padding: 7px 20px; background: var(--ad-header-band); border-top: 1px solid var(--ad-border); border-bottom: 1px solid var(--ad-border);
-  color: var(--ad-header-text); font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
-}
-.cd-band > span:last-child { text-align: right; }
-.cd-band--2 { grid-template-columns: minmax(0, 1fr) 70px; }
+
 .cd-list { margin: 0; padding: 0; list-style: none; }
+
 .cd-list > li + li { border-top: 1px solid var(--ad-row-line); }
-.cd-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 48px; gap: 12px; align-items: center;
-  padding: clamp(8px, 1.3vh, 11px) 20px; color: var(--ad-body); font-size: 14px; text-decoration: none; transition: background 120ms ease;
-}
-.cd-row--2 { grid-template-columns: minmax(0, 1fr) 70px; }
-a.cd-row:hover { background: var(--ad-hover); color: var(--ad-ink); }
-a.cd-row:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.cd-row__label { color: var(--ad-ink); }
-.cd-row__step { color: var(--ad-muted); font-size: 13px; }
-.cd-row__n { text-align: right; font-weight: 650; color: var(--ad-ink); }
-
-.cd-row.is-zero .cd-row__label, .cd-row.is-zero .cd-row__n { color: var(--ad-muted); font-weight: 400; }
-.cd-page .cd-list .cd-row { padding-top: clamp(5px, 0.9vh, 8px); padding-bottom: clamp(5px, 0.9vh, 8px); }
-.cd-page .ad-cols { flex: 1 1 0; min-height: 0; }
-.cd-page .ad-panel { min-height: 0; }
-.cd-page .cd-list .cd-row { padding-top: 5px; padding-bottom: 5px; font-size: 13.5px; }
-.cd-page .cd-band { padding-top: 6px; padding-bottom: 6px; }
-.cd-page .ad-panel__head { padding-top: 12px; padding-bottom: 10px; }
-
-/* req 122: status rows open their students; requests switch grouping */
-.cd-toggle { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-.cd-toggle:disabled { cursor: default; }
-.cd-toggle.is-open { background: var(--ad-hover); }
-.cd-toggle.is-open .cd-row__label { font-weight: 600; }
-.cd-students { width: 100%; border-collapse: collapse; font-size: 13px; background: #fffdf8; }
-.cd-students th { text-align: left; padding: 5px 20px; color: var(--ad-header-text); font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; border-top: 1px solid var(--ad-row-line); }
-.cd-students td { padding: 6px 20px; border-top: 1px solid var(--ad-row-line); color: var(--ad-body); }
-.cd-students td a { color: var(--ad-ink); text-decoration: none; }
-.cd-students td a:hover { color: var(--ad-primary); text-decoration: underline; }
-.cd-seg { display: flex; gap: 24px; padding: 0 20px; border-top: 1px solid var(--ad-row-line); }
-.cd-seg__btn { margin-bottom: -1px; padding: 9px 0; border: 0; border-bottom: 2px solid transparent; background: none; font: 600 13px var(--ad-font); color: var(--ad-muted); cursor: pointer; }
-.cd-seg__btn:hover { color: var(--ad-ink); }
-.cd-seg__btn.is-on { color: var(--ad-primary); border-bottom-color: var(--ad-primary); }
-.cd-seg__btn:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
-.cd-none { margin: 0; padding: 6px 20px; font-size: 13px; color: var(--ad-muted); }
-.cd-req { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 48px; gap: 10px; align-items: center; padding: 6px 20px; font-size: 13px; color: var(--ad-body); text-decoration: none; }
-.cd-req:hover { background: var(--ad-hover); color: var(--ad-ink); }
-.cd-req:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.cd-req__who { color: var(--ad-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cd-req__what { color: var(--ad-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cd-req__date { text-align: right; color: var(--ad-muted); }
-.cd-page .ad-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-
-.cd-students { margin: 0; padding: 0 0 4px; list-style: none; background: #fffdf8; border-top: 1px solid var(--ad-row-line); }
-.cd-stu { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; padding: 5px 20px 5px 32px; font-size: 13px; color: var(--ad-body); text-decoration: none; white-space: nowrap; }
-.cd-stu:hover { background: var(--ad-hover); color: var(--ad-ink); }
-.cd-stu:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
-.cd-stu__who { color: var(--ad-ink); overflow: hidden; text-overflow: ellipsis; }
-.cd-stu__adv, .cd-stu__step { color: var(--ad-muted); overflow: hidden; text-overflow: ellipsis; }
-
-.cd-stu { display: flex; flex-direction: column; gap: 1px; padding: 6px 20px 6px 32px; white-space: normal; }
-.cd-stu__who { overflow: visible; }
-.cd-stu__id { margin-left: 8px; color: var(--ad-muted); }
-.cd-stu__meta { color: var(--ad-muted); font-size: 12.5px; }
-.cd-req { white-space: normal; }
-.cd-req__who, .cd-req__what { white-space: normal; overflow: visible; }
 
 /* coordinator dashboard v2: gold welcome band, status pills with counts, request cards (site colours and Inter only) */
 .cd2-page { gap: 16px; }
+
 .cd2-hero {
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
   padding: 18px 24px; border-radius: 8px; background: #f4e7a1; color: var(--ad-ink);
 }
+
 .cd2-hero__title { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.02em; }
+
 .cd2-hero__term { margin: 4px 0 0; font-size: 14px; color: #3d3420; }
+
 .cd2-hero__term strong { font-weight: 650; }
+
 .cd2-passed { color: #8f4a42; font-weight: 600; }
-.cd2-hero__who { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; color: #3d3420; }
-.cd2-hero__who strong { font-size: 16px; font-weight: 650; color: var(--ad-ink); }
+
 .cd2-cols { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+
 .cd2-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
 .cd2-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px 10px; }
+
 .cd2-panel__title { margin: 0; font-size: 18px; font-weight: 650; }
+
 .cd2-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 14px; }
+
 .cd2-track + .cd2-track { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ad-row-line); }
-.cd2-track__title, .cd2-group__title {
+
+.cd2-track__title {
   display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
   color: var(--ad-header-text); font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
 }
-.cd2-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.cd2-pill {
-  display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border: 1px solid var(--ad-border); border-radius: 8px;
-  background: #fbf6e6; color: var(--ad-ink); font: 500 14px var(--ad-font); text-align: left; cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-.cd2-pill:hover { background: var(--ad-hover); border-color: var(--ad-primary); }
-.cd2-pill.is-open { background: #f4e7a1; border-color: var(--ad-primary); }
-.cd2-pill:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
-.cd2-pill__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cd2-bar { display: block; height: 4px; border-radius: 999px; background: #ece2c2; overflow: hidden; }
-.cd2-bar > span { display: block; height: 100%; background: var(--ad-primary); border-radius: inherit; }
+
 .cd2-count {
   display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px;
   background: var(--ad-ink); color: #fff; font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none;
 }
+
 .cd2-count--zero { background: #efeadb; color: var(--ad-muted); }
+
 .cd2-zero { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+
 .cd2-zero li { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; font-size: 13px; color: var(--ad-muted); border-bottom: 1px dashed var(--ad-row-line); }
-.cd2-students { margin: 8px 0 0; padding: 4px 0; list-style: none; border: 1px solid var(--ad-row-line); border-radius: 8px; background: #fffdf8; }
-.cd2-stu { display: flex; flex-direction: column; gap: 1px; padding: 6px 12px; font-size: 13px; color: var(--ad-body); text-decoration: none; }
-.cd2-stu:hover { background: var(--ad-hover); }
-.cd2-stu__who { color: var(--ad-ink); font-weight: 500; }
+
 .cd2-muted { color: var(--ad-muted); font-size: 12.5px; }
-.cd2-tools { display: flex; gap: 10px; padding: 0 20px 12px; }
-.cd2-search {
-  flex: 1; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 36px;
-  border: 1px solid var(--ad-border); border-radius: 6px; background: #fff; color: var(--ad-muted);
-}
-.cd2-search:focus-within { border-color: var(--ad-primary); }
-.cd2-search input { flex: 1; min-width: 0; border: 0; outline: 0; font: 14px var(--ad-font); color: var(--ad-ink); background: none; }
-.cd2-group { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ad-muted); }
-.cd2-group select { height: 36px; padding: 0 8px; border: 1px solid var(--ad-border); border-radius: 6px; background: #fff; font: 13px var(--ad-font); color: var(--ad-ink); }
-.cd2-reqs > div + div { margin-top: 12px; }
+
 .cd2-reqlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
 .cd2-req {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
   padding: 8px 12px; border: 1px solid var(--ad-border); border-radius: 8px; background: #fff; transition: background 120ms ease, border-color 120ms ease;
 }
+
 .cd2-req:hover { background: #fbf6e6; border-color: var(--ad-primary); }
+
 .cd2-req__main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+
 .cd2-req__who { color: var(--ad-ink); font-size: 14px; font-weight: 600; }
+
 .cd2-date { padding: 2px 8px; border: 1px solid var(--ad-border); border-radius: 6px; background: #fbf6e6; font-size: 12px; font-weight: 600; color: var(--ad-body); white-space: nowrap; }
+
 @media (max-width: 1100px) {
   .cd2-cols { grid-template-columns: minmax(0, 1fr); flex: 0 0 auto; }
-  .cd2-panel, .cd2-scroll { overflow: visible; }
-  .cd2-pills, .cd2-zero { grid-template-columns: minmax(0, 1fr); }
+
+    .cd2-panel, .cd2-scroll { overflow: visible; }
+
+    .cd2-zero { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* welcome band in the site beige */
 .cd2-hero { background: #f4eddf; }
+
 /* the rest of the coordinator page uses the same site beige instead of yellow */
-.cd2-pill { background: #f4eddf; }
-.cd2-pill:hover { background: #efe5d2; }
-.cd2-pill.is-open { background: #ebe0cb; }
-.cd2-bar { background: #e6dfcc; }
+
 .cd2-date { background: #f4eddf; }
+
 .cd2-req:hover { background: #f4eddf; }
-.cd2-students { background: #faf6ee; }
+
 /* statuses as one list of plain rows: rows with students are dark and clickable, empty ones are grey */
 .cd2-zero li { display: block; padding: 0; border-bottom: 1px dashed var(--ad-row-line); }
+
 .cd2-status {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0;
   border: 0; background: none; font: 14px var(--ad-font); color: var(--ad-ink); text-align: left;
 }
+
 button.cd2-status { cursor: pointer; font-weight: 500; }
+
 button.cd2-status:hover, button.cd2-status.is-open { color: var(--ad-primary); }
+
 button.cd2-status:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
+
 .cd2-status.is-zero { font-size: 13px; color: var(--ad-muted); }
 
 /* count badges in the site gold family instead of black */
 .cd2-count { background: #ebe0cb; color: #6d5e0f; }
+
 .cd2-count--zero { background: #f4f1ea; color: var(--ad-muted); }
 
 /* each student group shows the deadline that applies to it */
-.cd2-track__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
-.cd2-track__head .cd2-track__title { margin: 0; }
-.cd2-due { font-size: 13px; color: var(--ad-body); }
+
 .cd2-passed { color: #bf7f78; font-weight: 400; }
+
 .cd2-hero { padding-top: 16px; padding-bottom: 16px; }
 
 .cd2-hero__term { margin: 6px 0 0; font-size: 15px; color: var(--ad-body); }
 
 /* solid line between the status panel title and the first track */
 .cd2-scroll--line { margin: 0 20px; padding: 12px 0 14px; border-top: 1px solid var(--ad-row-line); }
+
 /* both panel titles sit at the same height, whatever sits beside them */
 .cd2-panel__head { align-items: flex-start; min-height: 46px; }
+
 .cd2-panel__title { line-height: 30px; }
-.cd2-group > span { white-space: nowrap; }
+
 /* requests panel, less crowded: plain rows with dividers instead of boxed cards, date moved into the detail line */
-.cd2-panel__head > .ad-btn { align-self: center; }
-.cd2-tools { gap: 12px; padding: 0 20px 12px; }
-.cd2-search { height: 34px; }
-.cd2-group select { height: 34px; }
-.cd2-reqs > div + div { margin-top: 16px; }
+
 .cd2-reqlist { gap: 0; }
+
 .cd2-req {
   grid-template-columns: minmax(0, 1fr) auto; gap: 16px;
   padding: 8px 8px; border: 0; border-bottom: 1px solid var(--ad-row-line); border-radius: 0; background: none;
 }
+
 .cd2-req:last-child { border-bottom: 0; }
+
 .cd2-req:hover { background: #f4eddf; border-color: var(--ad-row-line); }
+
 .cd2-req__main { gap: 2px; }
+
 .cd2-req__who { font-size: 14px; font-weight: 600; }
+
 .cd2-req .cd2-muted { font-size: 13px; }
-.cd2-search { min-width: 0; }
-.cd2-group { flex-shrink: 0; }
-@media (max-width: 1250px) { .cd2-group > span { display: none; } .cd2-search { min-width: 120px; } }
+
 /* requests header: title left, Group by right; search gets the full row below */
-.cd2-panel__head > .cd2-group { align-self: center; }
-.cd2-group { gap: 8px; }
-.cd2-group > span { display: inline; }
-.cd2-group select { height: 32px; padding: 0 6px; }
-.cd2-search { height: 36px; }
+
 .cd2-panel__title { white-space: nowrap; }
-@media (max-width: 1250px) { .cd2-panel__head .cd2-group > span { display: none; } }
-/* Group by menu: own arrow so text and arrow have equal side space and sit in the vertical middle */
-.cd2-group select {
-  appearance: none; -webkit-appearance: none;
-  height: 32px; padding: 0 30px 0 12px; line-height: 30px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6353' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
-  cursor: pointer;
-}
+
 /* request groups as one-column status rows that open on click */
 .cd2-zero--one { grid-template-columns: minmax(0, 1fr); margin: 0 20px; }
+
 .cd2-zero--one > li { border-bottom: 1px dashed var(--ad-row-line); }
+
 .cd2-zero--one .cd2-reqlist { margin: 0 0 8px; padding: 4px 0; border: 1px solid var(--ad-row-line); border-radius: 8px; background: #fffdf8; }
+
 .cd2-zero--one .cd2-req { padding: 8px 12px; }
+
 .cd2-zero--one { align-content: start; }
+
 .cd2-zero--one .cd2-reqlist > li.cd2-req { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; border-bottom: 1px solid var(--ad-row-line); }
+
 .cd2-zero--one .cd2-reqlist > li.cd2-req:last-child { border-bottom: 0; }
+
 /* requests panel: group rows on top, the longest-waiting requests under them */
 .cd2-scroll--line > .cd2-zero--one { margin: 0; }
+
 .cd2-oldest { margin-top: 20px; }
+
 .cd2-oldest .cd2-reqlist { gap: 0; }
+
 .cd2-oldest .cd2-req { padding: 8px 0; }
+
 /* hero: decorative circles tucked into the right edge */
 .cd2-hero { position: relative; overflow: hidden; }
+
 .cd2-hero > div { position: relative; z-index: 1; }
+
 .cd2-hero__art { position: absolute; right: 0; top: 0; height: 100%; width: auto; pointer-events: none; }
+
 /* dashboard previews: cards take only the height their rows need */
-.cd2-cols--preview { flex: 0 0 auto; align-items: stretch; }
-.cd2-cols--preview .cd2-scroll { overflow: visible; }
-.cd2-cols--preview .cd2-oldest .cd2-req { padding: 10px 0; }
+
 .cd2-track .cd2-zero--one { margin: 6px 0 0; }
-.cd2-cols--preview .cd2-track__title + .cd2-oldest { margin-top: -4px; }
-.cd2-cols--preview .cd2-oldest .cd2-req { padding: 8px 0; }
+
 /* status and request-type rows are links to the filtered page */
 a.cd2-status { text-decoration: none; cursor: pointer; }
+
 a.cd2-status:hover { color: var(--ad-primary); }
+
 a.cd2-status:hover .cd2-count { background: #e3cf9f; }
+
 a.cd2-status:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
+
 /* shared dashboard rows: short text on the right instead of a count; a hidden list kept for measuring */
 .cd2-val { font-size: 13px; color: var(--ad-body); white-space: nowrap; }
+
 .cd2-status.is-zero .cd2-val { color: var(--ad-muted); }
+
 .cd2-oldest-wrap.is-hidden { visibility: hidden; }
+
 .cd2-allclear { margin: 16px 0 0; }
+
 .cd2-track + .cd2-track { margin-top: 12px; padding-top: 10px; }
+
 /* student dashboards: the class happening now or next, in the hero's beige */
 .cd2-next {
   display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 8px;
   background: #f4eddf; color: var(--ad-ink); text-decoration: none; transition: background 120ms ease;
 }
+
 .cd2-next:hover { background: #efe4cf; }
+
 .cd2-next:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
+
 .cd2-next__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+
 .cd2-next__lead { font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: #6d5e0f; }
+
 .cd2-next.is-live .cd2-next__lead { color: #a0611f; }
+
 .cd2-next__slot { font-size: 13px; font-weight: 650; color: var(--ad-muted); }
+
 .cd2-next__course { font-size: 18px; font-weight: 650; line-height: 1.25; }
+
 .cd2-next__type { font-size: 13px; color: var(--ad-body); }
+
 .cd2-next__where { display: flex; gap: 12px; align-items: baseline; margin-top: 6px; font-size: 14px; color: var(--ad-body); }
+
 .cd2-next__where strong { font-size: 16px; color: var(--ad-ink); }
+
 .cd2-next__bar { display: block; height: 4px; margin-top: 10px; border-radius: 999px; background: #e6d9bf; overflow: hidden; }
+
 .cd2-next__bar > span { display: block; height: 100%; border-radius: inherit; background: #c9a227; }
+
 .cd2-next + .cd2-oldest-wrap, .cd2-next + .cd2-allclear { margin-top: 16px; }
+
 /* coordinator: one quiet line under each card title (deadlines on the left, request total on the right) */
 .cd2-panel__head--sub { min-height: 0; padding-bottom: 12px; }
+
 .cd2-panel__sub { margin: 4px 0 0; font-size: 13px; color: var(--ad-body); }
+
 /* more room in the status grid: taller rows, wider column gap, count level with the first line of a long name */
 .cd2-zero--roomy { margin-top: 8px; column-gap: 32px; }
+
 .cd2-zero--roomy .cd2-status { padding: 7px 0; align-items: flex-start; }
+
 .cd2-zero--roomy .cd2-count { flex-shrink: 0; }
+
 .cd2-track__title + .cd2-zero--roomy { margin-top: 6px; }
+
 .cd2-track:has(.cd2-zero--roomy) + .cd2-track { margin-top: 16px; padding-top: 14px; }
+
 .cd2-panel__head--sub .cd2-panel__sub { white-space: nowrap; }
+
 /* status grid: rows and gaps shrink with the screen height so the card never scrolls */
 .cd2-zero--roomy .cd2-status { padding: clamp(3px, 0.75vh, 7px) 0; }
+
 .cd2-track__title + .cd2-zero--roomy { margin-top: clamp(2px, 0.6vh, 6px); }
+
 .cd2-track:has(.cd2-zero--roomy) + .cd2-track { margin-top: clamp(8px, 1.6vh, 16px); padding-top: clamp(8px, 1.4vh, 14px); }
+
 /* normal student: sections in the term card without the solid lines between them */
 .cd2-scroll--plain .cd2-track + .cd2-track { border-top: 0; margin-top: 18px; padding-top: 0; }
-/* normal student: the newest notification under "Latest update" */
-.cd2-update { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 0; padding: 8px 0; color: inherit; text-decoration: none; border-bottom: 1px dashed var(--ad-row-line); }
-a.cd2-update:hover .cd2-req__who { color: var(--ad-primary); }
-a.cd2-update:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: 2px; }
+
 /* normal student term card: every row the same height, size and colour; only the 0 badge stays grey */
 .cd2-scroll--plain .cd2-zero--one .cd2-status { min-height: 34px; align-items: center; font-size: 14px; }
+
 .cd2-scroll--plain .cd2-status.is-zero, .cd2-scroll--plain .cd2-status.is-zero .cd2-val { color: var(--ad-ink); font-size: 14px; }
+
 .cd2-scroll--plain .cd2-val { font-size: 14px; color: var(--ad-body); }
+
 /* student term cards: rows shrink a little on shorter screens so the card never scrolls */
 .cd2-scroll--plain .cd2-zero .cd2-status { min-height: clamp(28px, 4.3vh, 34px); align-items: center; padding: 0; font-size: 14px; }
+
 .cd2-scroll--plain .cd2-track + .cd2-track { margin-top: clamp(10px, 2.2vh, 18px); }
+
 /* student term cards: a little tighter on short screens so they never scroll */
 .cd2-scroll--plain .cd2-zero .cd2-status { min-height: clamp(26px, 4vh, 34px); }
+
 .cd2-scroll--plain .cd2-track + .cd2-track { margin-top: clamp(8px, 1.8vh, 18px); }
+
 .cd2-scroll--plain .cd2-zero + .cd2-zero { margin-top: 0; }
+
 /* list rows that are links themselves (no button), with the beige hover the other lists use */
 .cd2-req--link { color: inherit; text-decoration: none; grid-template-columns: minmax(0, 1fr); }
+
 .cd2-req--link:hover .cd2-req__who { color: var(--ad-primary); }
+
 .cd2-req--link:focus-visible { outline: 2px solid var(--ad-primary); outline-offset: -2px; }
+
 .cd2-reqlist > li:last-child > .cd2-req--link { border-bottom: 0; }
+
 .cd2-reqlist > li > .cd2-req--link { display: grid; border-bottom: 1px solid var(--ad-row-line); }
+
 .cd2-reqlist > li:last-child > .cd2-req--link { border-bottom: 0; }
-/* admin: the "Term dates" section shows only on screens tall enough to hold it, so the card never scrolls */
-@media (max-height: 740px) { .cd2-track--tall { display: none; } }
+
 /* admin "Needs your attention": the double-booked list sits a section gap below the counts, like the other sections */
 .cd2-scroll--plain > .cd2-zero + .cd2-oldest-wrap { margin-top: clamp(8px, 1.8vh, 18px); }
+
 /* a section that follows rows directly inside a card (not wrapped in a track before it) */
 .cd2-scroll--plain > .cd2-zero + .cd2-track--next { margin-top: clamp(8px, 1.8vh, 18px); }
+
 /* advisor: a little more air between rows and sections; grows with the screen height so it never scrolls */
 .cd2-scroll--airy .cd2-zero .cd2-status { min-height: clamp(28px, 5vh, 42px); }
+
 .cd2-scroll--airy .cd2-track__title { margin-bottom: clamp(4px, 1vh, 10px); }
+
 .cd2-scroll--airy .cd2-track + .cd2-track,
 .cd2-scroll--airy > .cd2-zero + .cd2-track--next { margin-top: clamp(10px, 3vh, 28px); }
+
 .cd2-scroll--airy .cd2-oldest-wrap { margin-top: clamp(10px, 3vh, 28px); }
+
 .cd2-scroll--airy .cd2-zero { column-gap: 32px; }
+
 /* advisor: a little more again */
 .cd2-scroll--airy .cd2-zero .cd2-status { min-height: clamp(28px, 6vh, 50px); }
+
 .cd2-scroll--airy .cd2-track__title { margin-bottom: clamp(4px, 1.4vh, 12px); }
+
 .cd2-scroll--airy .cd2-track + .cd2-track,
 .cd2-scroll--airy > .cd2-zero + .cd2-track--next,
 .cd2-scroll--airy .cd2-oldest-wrap { margin-top: clamp(10px, 4vh, 36px); }
+
 .cd2-scroll--airy .cd2-zero .cd2-status { min-height: clamp(28px, 5.7vh, 50px); }
+
 /* admin: taller rows and wider section gaps, the same in both cards (shrinking on short screens) */
 .cd2-scroll--roomy .cd2-zero .cd2-status { min-height: clamp(28px, 6.2vh, 52px); }
+
 .cd2-scroll--roomy .cd2-track + .cd2-track,
 .cd2-scroll--roomy .cd2-oldest-wrap { margin-top: clamp(10px, 3.4vh, 30px); }
+
 .cd2-scroll--roomy .cd2-zero .cd2-status { min-height: clamp(26px, 5.8vh, 50px); }
+
 /* admin term card: three sections fit without a scrollbar; rows and gaps shrink with the screen height */
 .cd2-scroll--fit { overflow: hidden; }
+
 .cd2-scroll--fit .cd2-zero .cd2-status { min-height: clamp(24px, 5.2vh, 50px); }
+
 .cd2-scroll--fit .cd2-track__title { margin-bottom: clamp(2px, 0.8vh, 8px); }
+
 .cd2-scroll--fit .cd2-track + .cd2-track { margin-top: clamp(6px, 2.8vh, 26px); }
+
 /* coordinator status card: every status fits without a scrollbar; labels stay on one line and rows shrink with the screen height */
 .cd2-scroll--status { overflow: hidden; }
+
 .cd2-scroll--status .cd2-zero { column-gap: 24px; }
+
 .cd2-scroll--status .cd2-status { gap: 8px; }
+
 .cd2-scroll--status .cd2-status > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .cd2-scroll--status .cd2-zero--roomy .cd2-status { padding: 0; min-height: clamp(24px, 4.4vh, 42px); align-items: center; }
+
 .cd2-scroll--status .cd2-track + .cd2-track { margin-top: clamp(6px, 2vh, 20px); padding-top: clamp(6px, 1.6vh, 16px); }
+
 /* advisor status card: long status names stay on one line instead of wrapping into taller rows */
 .cd2-scroll--oneline .cd2-zero { column-gap: 24px; }
+
 .cd2-scroll--oneline .cd2-status { gap: 8px; }
+
 .cd2-scroll--oneline .cd2-status > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* admin double-booked list: the clash count sits in a badge on the right, like the count rows above it */
-.cd2-reqlist > li > .cd2-req--count { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+
 /* admin "Needs your attention": taller rows and a wider gap before Double-booked, shrinking on short screens */
 .cd2-scroll--spread .cd2-zero .cd2-status { min-height: clamp(28px, 6.6vh, 58px); }
+
 .cd2-scroll--spread > .cd2-zero + .cd2-oldest-wrap { margin-top: clamp(10px, 4vh, 36px); }
-/* "View all" beside a section title: the olive text link used for Clear All, underlined on hover */
-.cd2-viewall { color: var(--ad-primary, #6d5e0f); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
-.cd2-viewall:hover { text-decoration: underline; }
-.cd2-viewall:focus-visible { outline: 2px solid var(--ad-primary, #6d5e0f); outline-offset: 2px; border-radius: 6px; }
+
 /* admin "Needs your attention": two sections with roomy rows and a wide gap between them */
 .cd2-scroll--spread .cd2-track + .cd2-track { margin-top: clamp(12px, 5vh, 48px); }
+
 .cd2-scroll--spread .cd2-track__title { margin-bottom: clamp(4px, 1.6vh, 14px); }
+
 /* list rows that open a page: an arrow on the right instead of a button (grey 32px icon, beige and outlined on hover) */
 .cd2-reqlist > li > .cd2-req--go { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+
 .cd2-go { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; border: 1px solid transparent; color: #7c7767; transition: background 120ms ease, border-color 120ms ease, color 120ms ease; }
+
 .cd2-req--go:hover .cd2-go { background: #faf3e5; border-color: #cdc6b4; color: #1e1b13; }
+
 /* the arrow lines up with the grey detail line (the second line of the row), not the middle of the row */
 .cd2-req--go .cd2-go { align-self: end; height: 20px; }
+
 @media (max-width: 1100px) {
   .cd2-panel__head--sub .cd2-panel__sub,
-  .cd2-panel__title { white-space: normal; }
+    .cd2-panel__title { white-space: normal; }
 }

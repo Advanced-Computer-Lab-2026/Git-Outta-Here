@@ -1,4 +1,4 @@
-// Requirements: 131, 133, 142 — Summer votes, enrolment and finalization of the offerings
+// Requirements: 132, 135, 148 — Summer votes, enrolment and finalization of the offerings
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

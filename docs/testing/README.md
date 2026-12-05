@@ -36,7 +36,7 @@ npm --prefix server run test -- integration/schedules/slotChanges.test.js -t "TC
 
 ### Test matrix (workbook -> test)
 
-The master list of test cases is `testing/TEST_MASTER.xlsx` (540 cases: the 349 from `test cases - ACL.xlsx`, 158 from the gap analysis and 33 for the Summer term, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
+The master list of test cases is `testing/TEST_MASTER.xlsx` (545 cases: the 349 from `test cases - ACL.xlsx`, 158 from the gap analysis and 38 for the Summer term, the bugs fixed since and the seed rules, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
 
 ```powershell
 python -X utf8 university-advising-system/testing/tools/build_workbook.py "C:\path\to\test cases - ACL.xlsx"
@@ -60,7 +60,7 @@ Sheets: Test Cases (with test data, automation status and file), Test Accounts, 
 | `integration/notifications` | Reqs 116-121: calendar sync, notification events, probation warning, deadline reminders |
 | `integration/history` | Reqs 122-126: pending-work data, schedule activity history |
 | `integration/security` | X-01/X-02: route-by-role matrix (`rbac.test.js`) |
-| `integration/summer` | Reqs 129-142: Summer settings, voting, publishing, registration, payment, requests, finalization (`unit/summerSeating.test.js` covers group choice) |
+| `integration/summer` | Reqs 129-148: Summer settings, voting, publishing, registration, payment, requests, finalization, and the seeded voting list in graduation plans (`unit/summerSeating.test.js` covers group choice) |
 | `integration/crosscutting` | DB-01..DB-07 (seed content), X-01..X-10 |
 | `integration/misc` | remaining single cases |
 | `unit` | pure logic and PDF/email rendering, plus the standalone scripts that used to live in `tests/` |

@@ -46,8 +46,8 @@ One layout serves all four roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLa
 **Other files**
 - `AppSidebar.jsx`: brand link, navigation groups (one open at a time; a toggle opens or closes the group), and the identity link to the profile page.
 - `AccountMenu.jsx`: avatar button; closes on Escape or an outside click; "Account Details" navigates to `profilePath`, "Log out" calls `onLogoutClick`.
-- `ConfirmDialog` (`components/common/ConfirmDialog/ConfirmDialog.jsx`) has an optional `showClose` prop: an x at the top right of the dialog (32px, 6px radius, hover tint, as the Filters panel x; its centre sits on the eyebrow line) that calls `onDismiss`; with `cancelLabel` and `confirmLabel` both null no button row is drawn and the x is the only way out. Only the schedule builder's "Fix before sending" dialog uses it so far.
-- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): renders the shared `ConfirmDialog` with the eyebrow "<role> Account", the title "Log out?" and a danger confirm; Escape, a backdrop click or Cancel call `onCancel`.
+- `ConfirmDialog` (`components/common/ConfirmDialog/ConfirmDialog.jsx`) has an optional `showClose` prop: an x at the top right of the dialog (32px, 6px radius, hover tint, as the Filters panel x; centred on the title line) that calls `onDismiss`; with `cancelLabel` and `confirmLabel` both null no button row is drawn and the x is the only way out. Only the schedule builder's "Fix before sending" dialog uses it so far.
+- `LogoutDialog.jsx` (`{ idPrefix, roleLabel, onCancel, onConfirm }`): renders the shared `ConfirmDialog` with the title "Log out?" and a danger confirm; Escape, a backdrop click or Cancel call `onCancel`.
 - `layoutUtils.js`: `getInitials(name)` returns the first letter of the first and last word, upper-cased.
 
 ## 3. Centralized styles (`styles/`)

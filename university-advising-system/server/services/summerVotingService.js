@@ -1,4 +1,4 @@
-// Requirements: 130, 131, 134 — Summer voting and its results
+// Requirements: 130, 132, 136 — Summer voting and its results
 
 const mongoose = require('mongoose');
 const CourseOffering = require('../models/CourseOffering');
@@ -16,7 +16,7 @@ const courseView = (course) => ({
   creditHours: course.creditHours,
 });
 
-/** Req. 130, 134 — the courses of the voting list the student is allowed to take. */
+/** Req. 130, 136 — the courses of the voting list the student is allowed to take. */
 async function allowedCourses(student, term) {
   const [offerings, transcript] = await Promise.all([
     CourseOffering.find({ term: term._id, publicationStatus: { $ne: 'cancelled' } }).populate('course').lean(),
@@ -28,7 +28,7 @@ async function allowedCourses(student, term) {
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode));
 }
 
-// Req. 134 — the student's own ballot. Other students' votes are never sent.
+// Req. 136 — the student's own ballot. Other students' votes are never sent.
 async function ballot(userId, now = new Date()) {
   const student = await rules.requireAdvisingStudent(userId);
   const term = await rules.getCurrentSummerTerm(now);
@@ -45,7 +45,7 @@ async function ballot(userId, now = new Date()) {
   };
 }
 
-// Req. 134 — replaces the student's vote; an empty list withdraws it.
+// Req. 136 — replaces the student's vote; an empty list withdraws it.
 async function castVote(userId, courseIds, now = new Date()) {
   if (!Array.isArray(courseIds) || courseIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
     throw new ServiceError(400, 'courseIds must be a list of course ids.');
@@ -76,7 +76,7 @@ async function castVote(userId, courseIds, now = new Date()) {
 }
 
 /**
- * Req. 131 — per offering of a Summer term: total votes (once voting has closed) and enrolment. Only totals are
+ * Req. 132 — per offering of a Summer term: total votes (once voting has closed) and enrolment. Only totals are
  * returned, never who voted.
  */
 async function results(termId, now = new Date()) {

@@ -81,8 +81,6 @@ export default function StudentFinancialHub({ mode }) {
   const [downloadingDetailsPdf, setDownloadingDetailsPdf] = useState(false);
   const [detailsPdfError, setDetailsPdfError] = useState(null);
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
-  const [downloadingDocModal, setDownloadingDocModal] = useState(false);
-  const [docModalError, setDocModalError] = useState(null);
   const [recordFilter, setRecordFilter] = useSessionState('student:financial:records', 'ALL');
   const [extraHoursFilter, setExtraHoursFilter] = useSessionState('student:financial:extraHours', 'ALL');
   const [detailTab, setDetailTab] = useState('request');
@@ -126,46 +124,6 @@ export default function StudentFinancialHub({ mode }) {
     fetchData();
   }, [studentId, authLoading]);
 
-  const handleDownloadModalDoc = async () => {
-    if (!activeDocumentModal) return;
-    setDownloadingDocModal(true);
-    setDocModalError(null);
-    try {
-      let targetId = activeDocumentModal.requestId;
-      if (!targetId) {
-        const found =
-          requests.find(
-            (r) =>
-              r.paymentDetails?.transactionReference === activeDocumentModal.reference ||
-              r.deferredDetails?.installmentReference === activeDocumentModal.reference ||
-              r._id === activeDocumentModal.reference
-          ) ||
-          settlementHistory.find(
-            (s) => s.reference === activeDocumentModal.reference || s._id === activeDocumentModal.reference
-          ) ||
-          displaySettlements.find(
-            (d) => d.reference === activeDocumentModal.reference || d._id === activeDocumentModal.reference
-          );
-        targetId = found?._id;
-      }
-
-      if (!targetId) {
-        throw new Error('Unable to resolve record identifier for download.');
-      }
-
-      const isDeferred = activeDocumentModal.type === 'DEFERRED';
-      const fallbackName = isDeferred
-        ? `Deferred_Confirmation_${activeDocumentModal.reference}.pdf`
-        : `Payment_Receipt_${activeDocumentModal.reference}.pdf`;
-
-      await extraHoursService.downloadSettlementDocumentPDF(targetId, fallbackName);
-    } catch (err) {
-      setDocModalError(err.message || 'Failed to download official document PDF.');
-    } finally {
-      setDownloadingDocModal(false);
-    }
-  };
-
   const walletBalance = walletData?.balance ?? 0;
   const walletReady = walletLoaded && !failed.wallet;
   const loadError = failed.requests || failed.wallet || failed.settlements
@@ -198,9 +156,6 @@ export default function StudentFinancialHub({ mode }) {
     }
   };
 
-  const pendingRequests = requests.filter(
-    (r) => r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment'
-  );
   const settledRequests = requests.filter(
     (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment'
   );
@@ -223,8 +178,6 @@ export default function StudentFinancialHub({ mode }) {
       canViewVoucher: !isPaid
     };
   });
-
-  const settledCount = displaySettlements.length;
 
   const isPaidRecord = (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Paid';
   const isDeferredRecord = (r) => r.settlementStatus === 'Deferred to Next Installment' || r.settlementStatus === 'Deferred to Next Installment';
@@ -295,17 +248,6 @@ export default function StudentFinancialHub({ mode }) {
   const isAwaitingPayment = (r) =>
     r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment';
 
-  // Status is plain text; only "Awaiting Payment" is coloured because it needs the student to act.
-  const getRequestStatus = (req) => {
-    if (req.settlementStatus === 'Paid') return { label: 'Paid', color: '#171717' };
-    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', color: '#171717' };
-    if (req.settlementStatus === 'Refunded') return { label: 'Refunded', color: '#171717' };
-    if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', color: '#B45309' };
-    if (req.status === 'PENDING') return { label: 'Under Review', color: '#171717' };
-    const raw = String(req.status || '');
-    return { label: raw.charAt(0) + raw.slice(1).toLowerCase(), color: '#171717' };
-  };
-
   // Status shown on the list rows and the details header (dot + label, like the other request pages).
   const getRequestDisplay = (req) => {
     if (req.settlementStatus === 'Paid') return { label: 'Paid', tone: 'approved' };
@@ -349,7 +291,6 @@ export default function StudentFinancialHub({ mode }) {
         isModal
         onClose={() => {
           setActiveDocumentModal(null);
-          setDocModalError(null);
         }}
       />
     );
@@ -785,7 +726,6 @@ export default function StudentFinancialHub({ mode }) {
                                 method: r.settlementOptionLabel || optStyle.label,
                                 date: r.settledAt ? new Date(r.settledAt).toLocaleDateString() : new Date().toLocaleDateString()
                               });
-                              setDocModalError(null);
                             }}
                             className="student-financial-hub__doc-button"
                           >
@@ -824,7 +764,6 @@ export default function StudentFinancialHub({ mode }) {
           isModal
           onClose={() => {
             setActiveDocumentModal(null);
-            setDocModalError(null);
           }}
         />
       )}

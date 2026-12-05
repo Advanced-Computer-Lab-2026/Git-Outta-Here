@@ -1,4 +1,4 @@
-// Requirements: 129–138 — how Summer pages word dates, money and voting state
+// Requirements: 129–144 — how Summer pages word dates, money and voting state
 
 export const dateTime = (value) => {
   const d = new Date(value);

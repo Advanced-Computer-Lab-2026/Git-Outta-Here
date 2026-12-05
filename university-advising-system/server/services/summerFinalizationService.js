@@ -1,4 +1,4 @@
-// Requirements: 133, 137, 142 — finalizing Summer offerings and students' Summer schedules
+// Requirements: 135, 140, 148 — finalizing Summer offerings and students' Summer schedules
 
 const mongoose = require('mongoose');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -19,7 +19,7 @@ const notices = require('./summerNotificationService');
 const templates = require('./notificationTemplates');
 
 /**
- * Req. 133 — cancels one offering: frees its seats, refunds every paid registration to the wallet, closes the
+ * Req. 135 — cancels one offering: frees its seats, refunds every paid registration to the wallet, closes the
  * others and removes the course from finalized Summer schedules. Returns what each affected student was refunded.
  */
 async function cancelOffering(offeringId, term, now) {
@@ -76,7 +76,7 @@ async function cancelOffering(offeringId, term, now) {
   });
 }
 
-// Req. 133
+// Req. 135
 async function finalizeOfferings(termId, now = new Date()) {
   const term = await rules.requireSummerTerm(termId);
   if (!rules.registrationDeadlinePassed(term, now)) {
@@ -113,7 +113,7 @@ async function finalizeOfferings(termId, now = new Date()) {
     const refunded = result.affected.reduce((sum, a) => sum + a.refunded, 0);
     cancelled.push({ courseCode: result.courseCode, paid, minEnrollment: minimum, refunded });
     for (const entry of result.affected) {
-      // Req. 142
+      // Req. 148
       // eslint-disable-next-line no-await-in-loop
       await notices.toStudent(
         entry.student,
@@ -147,7 +147,7 @@ const paidRegistrations = (filter, session = null) => SummerRegistration.find({ 
   .sort({ createdAt: 1 })
   .session(session);
 
-// Req. 137-a — the students with paid Summer courses: an advisor's own students, or all for the coordinator.
+// Req. 140 — the students with paid Summer courses: an advisor's own students, or all for the coordinator.
 async function schedules(user) {
   const term = await rules.getCurrentSummerTerm();
   if (!term) return { term: null, students: [] };
@@ -187,7 +187,7 @@ async function schedules(user) {
 }
 
 /**
- * Req. 137-a — turns the student's paid Summer courses, in the groups they already hold, into the processed
+ * Req. 140 — turns the student's paid Summer courses, in the groups they already hold, into the processed
  * schedule of the Summer term. Groups are not changed.
  */
 async function finalizeSchedule(user, studentIdentifier) {

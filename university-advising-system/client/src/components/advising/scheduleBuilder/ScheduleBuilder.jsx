@@ -117,7 +117,7 @@ export default function ScheduleBuilder({ userRole = 'ADVISOR' }) {
   if (!studentId) {
     return (
       <>
-        {/* Req. 137: paid Summer courses waiting for a final schedule review */}
+        {/* Req. 140: paid Summer courses waiting for a final schedule review */}
         <SummerSchedules />
         <AdviseePicker
           userRole={userRole}

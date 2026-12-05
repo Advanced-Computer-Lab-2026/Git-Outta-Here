@@ -237,7 +237,7 @@ exports.update = async (req, res, next) => {
 
 exports.remove = async (req, res, next) => {
   try {
-    // Reqs. 129, 133 — deleting a Summer term with registrations or published offerings would orphan payments.
+    // Reqs. 129, 135 — deleting a Summer term with registrations or published offerings would orphan payments.
     if (await SummerRegistration.exists({ term: req.params.id })
       || await CourseOffering.exists({ term: req.params.id, publicationStatus: 'published', minEnrollment: { $ne: null } })) {
       return errorResponse(res, 'This Summer term has published offerings or registrations and cannot be deleted', 409);

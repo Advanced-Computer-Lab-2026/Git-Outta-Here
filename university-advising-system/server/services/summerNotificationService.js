@@ -1,4 +1,4 @@
-// Requirements: 131, 133, 138–142 — Summer term notices (in-app and email)
+// Requirements: 131, 134, 142–148 — Summer term notices (in-app and email)
 
 const Student = require('../models/Student');
 const User = require('../models/User');
@@ -28,7 +28,7 @@ async function toStudent(studentRef, payload, { email = false } = {}) {
   }
 }
 
-/** Reqs. 139, 140 — every active advising student, in-app and by email. */
+/** Reqs. 145, 146 — every active advising student, in-app and by email. */
 async function toAllAdvisingStudents(payload) {
   const students = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' }).select('_id').lean();
   for (const student of students) {

@@ -1,4 +1,4 @@
-// Requirements: 89, 91, 93, 133, 136 — Summer tuition payments by wallet or card, and wallet refunds
+// Requirements: 89, 91, 93, 135, 139 — Summer tuition payments by wallet or card, and wallet refunds
 
 const mongoose = require('mongoose');
 const SummerRegistration = require('../models/SummerRegistration');
@@ -41,7 +41,7 @@ async function creditWallet(userId, amount, description, metadata, session) {
   return wallet;
 }
 
-// Req. 136
+// Req. 139
 async function payWithWallet(userId, registrationId) {
   const student = await rules.requireAdvisingStudent(userId);
   const result = await registrationService.inTransaction(async (session) => {
@@ -84,7 +84,7 @@ const requireStripe = () => {
   return stripe;
 };
 
-// Req. 136 — the same Stripe Checkout flow as extra hours (Req. 91).
+// Req. 139 — the same Stripe Checkout flow as extra hours (Req. 91).
 async function createCheckout(userId, registrationId) {
   const stripe = requireStripe();
   const student = await rules.requireAdvisingStudent(userId);
@@ -116,7 +116,7 @@ const cardDetails = (session) => {
 };
 
 /**
- * Req. 136 — called when Stripe sends the student back. A paid session pays the seat if it is still held; if the
+ * Req. 139 — called when Stripe sends the student back. A paid session pays the seat if it is still held; if the
  * seat was released or the course cancelled meanwhile, the money goes to the wallet instead. Safe to call twice.
  */
 async function confirmCheckout(userId, sessionId) {
@@ -171,7 +171,7 @@ async function confirmCheckout(userId, sessionId) {
   return outcome;
 }
 
-// Req. 136 — what the Payments page lists: seats waiting for payment, and the wallet balance.
+// Req. 139 — what the Payments page lists: seats waiting for payment, and the wallet balance.
 async function pendingPayments(userId, now = new Date()) {
   const student = await rules.requireAdvisingStudent(userId);
   const [pending, wallet, cardPayments] = await Promise.all([

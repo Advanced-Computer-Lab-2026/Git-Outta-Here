@@ -25,7 +25,7 @@ const { SETTLEMENT_STATUSES } = require('../constants/statuses');
 const { getStripe } = require('../utils/stripe');
 const summerRequestService = require('../services/summerRequestService');
 
-// Req. 138 — an add summer course request is not an extra-hours purchase: it is never paid, deferred, cancelled or
+// Reqs. 142–144 — an add summer course request is not an extra-hours purchase: it is never paid, deferred, cancelled or
 // refunded here.
 const SUMMER_REQUEST_MESSAGE = 'This is an add summer course request. It has no extra-hours payment, cancellation or refund.';
 const { AdvisorScopeError, requireAdvisor, assignedStudentIds, isAssigned } = require('../utils/advisorScope');
@@ -278,7 +278,7 @@ exports.getAll = async (req, res, next) => {
       if (advisorId) query.advisor = advisorId;
     }
 
-    // Req. 138: the coordinator sees an add summer course request once the advisor forwards it.
+    // Req. 143: the coordinator sees an add summer course request once the advisor forwards it.
     if (req.user.role === 'COORDINATOR' || req.user.role === 'ADMINISTRATOR') query.status = { $ne: 'AWAITING_ADVISOR' };
     if (decision && !(req.user.role !== 'ADVISOR' && decision.toUpperCase() === 'AWAITING_ADVISOR')) query.status = decision.toUpperCase();
     if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
@@ -351,7 +351,7 @@ exports.update = async (req, res, next) => {
 
     const request = await ExtraHoursRequest.findById(id);
     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
-    // Req. 138-b — a forwarded add summer course request has its own rules and no settlement.
+    // Req. 143 — a forwarded add summer course request has its own rules and no settlement.
     if (request.isSummer) {
       if (request.status !== 'PENDING') {
         return errorResponse(res, 'This add summer course request is not waiting for a coordinator decision.', 400);
@@ -1394,7 +1394,7 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
 
 // Req. 95 — Helper: Build chronological decision & status history
 // Computes the comprehensive timeline for newly created and existing/seeded requests
-// Req. 138 — how each event of an add summer course request is titled in its history.
+// Reqs. 142–144 — how each event of an add summer course request is titled in its history.
 const SUMMER_EVENTS = {
   SUBMITTED: ['Add Summer Course Request Submitted', 'The student asked to add a course above the Summer credit-hour limit.'],
   ADVISOR_FORWARDED: ['Forwarded to the Coordinator', 'The advisor forwarded the request.'],

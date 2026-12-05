@@ -299,7 +299,7 @@
   white-space: pre-line;
 }
 
-/* Req. 138: marks an add summer course request among the extra-hours requests. */
+/* Req. 142: marks an add summer course request among the extra-hours requests. */
 .summer-tag {
   display: inline-block;
   margin-left: 8px;

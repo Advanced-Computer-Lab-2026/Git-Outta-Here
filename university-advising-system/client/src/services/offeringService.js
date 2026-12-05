@@ -9,10 +9,6 @@ export const offeringService = {
     const { data } = await api.get(`/offerings?termId=${termId}`, { params });
     return data?.data !== undefined ? data.data : data;
   },
-  getSlots: async (offeringId) => {
-    const { data } = await api.get(`/offerings/${offeringId}/slots`);
-    return data?.data !== undefined ? data.data : data;
-  },
   getById: async (id) => {
     const { data } = await api.get(`/offerings/${id}`);
     return data?.data !== undefined ? data.data : data;
@@ -20,7 +16,7 @@ export const offeringService = {
   create: async (data) => (await api.post('/offerings', data)).data,
   update: async (id, data) => (await api.put(`/offerings/${id}`, data)).data,
   delete: async (id) => (await api.delete(`/offerings/${id}`)).data,
-  // Req. 132: publishing a Summer offering also sends its minimum enrolment.
+  // Req. 133: publishing a Summer offering also sends its minimum enrolment.
   toggleStatus: async (id, status, { minEnrollment } = {}) => {
     const body = { status, minEnrollment };
     try {

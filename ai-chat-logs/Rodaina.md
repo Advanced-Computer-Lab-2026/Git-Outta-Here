@@ -25,3 +25,9 @@ This file will contain links to AI chat logs used by team member Rodaina Soliman
 | Claude |[Frontend Refactor](https://claude.ai/code/cshk_01VwxDZiTmUHB4dB3qRQhJ7pWtBDekVRz6GaQ89Zwf5Ne1)| Frontend refactor |
 | Claude | [Backend Refactor](https://claude.ai/code/cshk_01VwxDZkLFMFYu7cHFF6pUq1WFPhPioUJX8YDksjy2VGho) | Backend refactor and testing |
 | Claude | [Frontend fixes](https://claude.ai/code/cshk_01VwxDZn58Zfe9EnFmSX2swRKiTqKteSKRFMqt5DNGmxPn) | Debugging downloads and adjusting frontend |
+
+## Sprint 3
+
+| AI Model | URL | Purpose |
+| :--- | :--- | :--- |
+| Claude Code | [Debugging and Fixing](https://claude.ai/code/cshk_01VwxDZjM4BrpUZZe4tDw54r4vSR2MLjZ5NdB4J5qJfjvA) | Fixing issues with requirements |

@@ -27,7 +27,7 @@ Assigns (or reassigns) a normal student to a standard schedule group based on a 
 - **Response**: `200 OK` with templates as `{ _id, studyGroup, major, semester, term, slots, label }`.
 
 ### 2. `GET /:studentId/weekly`
-Retrieves the processed weekly calendar for a student. While a Summer term is active by its dates this is the schedule of that term; otherwise Summer schedules are ignored (Req. 137-b, `utils/currentSchedule.js`).
+Retrieves the processed weekly calendar for a student. While a Summer term is active by its dates this is the schedule of that term; otherwise Summer schedules are ignored (Req. 141, `utils/currentSchedule.js`).
 - **Auth**: Owner (Student) or Staff.
 - **Status Gating**: 
   - `NORMAL` students only see schedules with status `Processed`.

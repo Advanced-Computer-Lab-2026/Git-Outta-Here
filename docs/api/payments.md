@@ -9,7 +9,7 @@ Extra credit hours (Req. 83-102): an advisor requests them, the coordinator deci
 - Routes with roles: [endpoint_index.md](endpoint_index.md).
 - Summer tuition is not an extra-hours purchase: its endpoints are in [summer.md](summer.md) and use the same wallet, `Payment` and Stripe Checkout.
 
-## Add summer course requests (`isSummer: true`, Req. 138)
+## Add summer course requests (`isSummer: true`, Req. 142-144)
 They are stored as `ExtraHoursRequest` documents but follow their own flow: `AWAITING_ADVISOR` -> `PENDING` (advisor forwards) or `REJECTED` (advisor declines) -> `APPROVED` or `REJECTED` (coordinator), or `CANCELLED` when still undecided at the Summer registration deadline.
 - `POST /` refuses a Summer term (`400`).
 - `GET /` lists them with the other requests, but the coordinator and administrator do not see `AWAITING_ADVISOR` ones.

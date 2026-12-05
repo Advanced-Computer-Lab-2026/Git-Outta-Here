@@ -1,4 +1,4 @@
-// Requirements: 129–142 — the Summer term from its settings to the finalized schedules.
+// Requirements: 129–148 — the Summer term from its settings to the finalized schedules.
 // The tests run in order and move the Summer term through its phases by moving its dates.
 const { ACCOUNTS, api, model, service, tokenFor, connect, disconnect, studentByStudentId } = require('../../helpers');
 const factories = require('../../helpers/factories');
@@ -137,7 +137,7 @@ describe('Req. 129, 130 — settings and the voting list', () => {
   });
 });
 
-describe('Req. 131, 134, 139 — voting', () => {
+describe('Req. 131, 132, 136, 145 — voting', () => {
   const ids = (...keys) => keys.map((key) => String(courses[key]._id));
 
   test('TC-512: voting is refused before it starts', async () => {
@@ -199,7 +199,7 @@ describe('Req. 131, 134, 139 — voting', () => {
   });
 });
 
-describe('Req. 132, 140 — publishing', () => {
+describe('Req. 133, 146 — publishing', () => {
   test('TC-518: publishing needs enough votes and a minimum enrolment within capacity', async () => {
     const ineligible = await api.patch(`/api/offerings/${offerings.LOCKED._id}/publish`, admin, { status: 'published', minEnrollment: 1 });
     expect(ineligible.status).toBe(409);
@@ -217,7 +217,7 @@ describe('Req. 132, 140 — publishing', () => {
   });
 });
 
-describe('Req. 135, 136, 141 — registration, seats and payment', () => {
+describe('Req. 137, 138, 139, 147 — registration, seats and payment', () => {
   test('TC-542: nothing can be registered before voting closes, even in an offering already marked published', async () => {
     await votingOpen();
     expect((await overview('sara')).offerings).toEqual([]);
@@ -309,7 +309,7 @@ describe('Req. 135, 136, 141 — registration, seats and payment', () => {
   });
 });
 
-describe('Req. 138 — add summer course requests', () => {
+describe('Reqs. 142–144 — add summer course requests', () => {
   let requestId;
   const request = (studentKey, key) => api.post('/api/summer/requests', tokens[studentKey], { offeringId: String(offerings[key]._id), reason: 'To graduate on time' });
 
@@ -368,7 +368,7 @@ describe('Req. 138 — add summer course requests', () => {
   });
 });
 
-describe('Req. 133, 137, 142 — finalization', () => {
+describe('Req. 134, 135, 140, 141, 148 — finalization', () => {
   const finalize = () => api.post(`/api/summer/terms/${term._id}/finalize`, coordinator);
 
   beforeAll(async () => {

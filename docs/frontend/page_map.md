@@ -17,7 +17,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 
 | Route | Access | Page component | Layout | Shared components | Services |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `/student/dashboard` | Student | `StudentDashboard` | `StudentLayout` | `AccountProfileView`, `DownloadIconButton`, `DownloadScheduleButton`, `Message`, `ProfileSchedule`, `ProfileView`, `ScheduleGrid`, `StatusText`, `ToastContainer`, `TransferIcons` | `adminService`, `api`, `calendarService`, `extraHoursService`, `graduationService`, `notificationService`, `profileService`, `realtime`, `scheduleService`, `termService` |
+| `/student/dashboard` | Student | `StudentDashboard` | `StudentLayout` | `AccountProfileView`, `DownloadIconButton`, `DownloadScheduleButton`, `Message`, `ProfileSchedule`, `ProfileView`, `ScheduleGrid`, `StatusText`, `ToastContainer`, `TransferIcons` | `adminService`, `api`, `calendarService`, `extraHoursService`, `graduationService`, `profileService`, `scheduleService`, `termService` |
 | `/student/profile` | Student | `ProfilePage` | `StudentLayout` | `AccountProfileView`, `DownloadIconButton`, `DownloadScheduleButton`, `Message`, `ProfileSchedule`, `ProfileView`, `ScheduleGrid`, `StatusText`, `ToastContainer`, `TransferIcons` | `profileService`, `scheduleService`, `termService` |
 | `/student/courses` | Student | `CoursesPage` | `StudentLayout` | – | `authStorage` |
 | `/student/academic-records` | Student | `StudentAcademicRecordsView` (`studentId="me"`) | `StudentLayout` | `DownloadIconButton`, `Dropdown`, `Message`, `Table`, `ToastContainer`, `TransferIcons` | `authStorage` |
@@ -120,7 +120,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/requests/mandatory-removal/:requestId` | Coordinator | `MandatoryRemovalRequestDetailsPage` | `CoordinatorLayout` | `AdminCard`, `MandatoryRemovalStatus`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `mandatoryCourseService` |
 | `/coordinator/requests/slot-changes` | Coordinator | `CoordinatorSlotChangeRequestsPage` | – | `ConfirmDialog`, `FilterDrawer`, `Icons`, `InteractiveLoadingScreen`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `Table`, `ToastContainer` | `coordinatorService` |
 | `/coordinator/requests/slot-changes/:requestId` | Coordinator | `CoordinatorSlotChangeRequestDetailsPage` | – | `AdminCard`, `ConfirmDialog`, `CourseSlotSchedule`, `InteractiveLoadingScreen`, `Message`, `MessageSlot`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock`, `ToastContainer` | `coordinatorService`, `studentService` |
-| `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `DatePicker`, `FilterDrawer`, `Icons`, `InteractiveLoadingScreen`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `graduationService` |
+| `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `DatePicker`, `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `graduationService` |
 | `/coordinator/graduation-plans/:planId` | Coordinator | `CoordinatorGraduationPlanDetailsPage` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `DatePicker`, `Dropdown`, `ExportIconButton`, `ExtraHoursFinancialsView`, `Filter`, `Message`, `Notice`, `PageHeading`, `PillButton`, `SearchBar`, `StateBlock`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `extraHoursService`, `graduationService` |
 | `/coordinator/financials` | Coordinator | `FinancialRecordsPage` | `CoordinatorLayout` | – | – |
 | `/coordinator/activity/:activityId` | Coordinator | `ScheduleActivityDetails` (`role="coordinator"`) | `CoordinatorLayout` | `ScheduleActivityDetails`, `ScheduleGrid` | `activitylogService` |
@@ -158,8 +158,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/admin/offerings/new` | Administrator | `OfferingsPage` | `AdminLayout` | `ConfirmDialog`, `DeadlineNotice`, `Dropdown`, `Filter`, `Icons`, `Loading`, `Message`, `MessageSlot`, `Modal`, `OfferingFormModal`, `SearchBar`, `Table`, `ToastContainer` | `adminService`, `authService`, `authStorage`, `courseService`, `offeringService`, `summerService`, `userService` |
 | `/admin/offerings/:id/edit` | Administrator | `OfferingsPage` | `AdminLayout` | `ConfirmDialog`, `DeadlineNotice`, `Dropdown`, `Filter`, `Icons`, `Loading`, `Message`, `MessageSlot`, `Modal`, `OfferingFormModal`, `SearchBar`, `Table`, `ToastContainer` | `adminService`, `authService`, `authStorage`, `courseService`, `offeringService`, `summerService`, `userService` |
 | `/admin/offerings` | Administrator | `OfferingsPage` | `AdminLayout` | `ConfirmDialog`, `DeadlineNotice`, `Dropdown`, `Filter`, `Icons`, `Loading`, `Message`, `MessageSlot`, `Modal`, `OfferingFormModal`, `SearchBar`, `Table`, `ToastContainer` | `adminService`, `authService`, `authStorage`, `courseService`, `offeringService`, `summerService`, `userService` |
-| `/admin/offerings/:id` | Administrator | `OfferingDetailsPage` | `AdminLayout` | `ConfirmDialog`, `CourseSlotSchedule`, `Dropdown`, `Message`, `Modal`, `OfferingFormModal`, `SlotFormModal`, `SummerPublishDialog`, `ToastContainer` | `adminService`, `courseService`, `offeringService`, `summerService` |
-| `/offerings/:id` | Administrator | `OfferingDetailsPage` | `AdminLayout` | `ConfirmDialog`, `CourseSlotSchedule`, `Dropdown`, `Message`, `Modal`, `OfferingFormModal`, `SlotFormModal`, `SummerPublishDialog`, `ToastContainer` | `adminService`, `courseService`, `offeringService`, `summerService` |
+| `/admin/offerings/:id` | Administrator | `OfferingDetailsPage` | `AdminLayout` | `ConfirmDialog`, `CourseSlotSchedule`, `Dropdown`, `Message`, `Modal`, `SlotFormModal`, `SummerPublishDialog`, `ToastContainer` | `offeringService`, `summerService` |
+| `/offerings/:id` | Administrator | `OfferingDetailsPage` | `AdminLayout` | `ConfirmDialog`, `CourseSlotSchedule`, `Dropdown`, `Message`, `Modal`, `SlotFormModal`, `SummerPublishDialog`, `ToastContainer` | `offeringService`, `summerService` |
 | `/admin/import` | Administrator | `ImportCoursesPage` | `AdminLayout` | `Message`, `ToastContainer`, `TransferIcons` | `api` |
 | `/admin/profile` | Administrator | `AdminProfilePage` | `AdminLayout` | `AccountProfileView`, `ProfileView`, `RecentActivityCard` | `activitylogService`, `profileService`, `termService` |
 | `/admin/notifications` | Administrator | `NotificationsView` | `AdminLayout` | `NotificationsView` | – |
@@ -207,7 +207,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /activity`
 - `GET /activity/:id`
 - `GET /activity/student/:id`
-- `POST /activity`
 
 ### `adminService`
 
@@ -221,17 +220,14 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `DELETE /advisors/students/:id/draft/courses/:id`
 - `DELETE /advisors/students/:id/draft/slots/:id`
 - `DELETE /graduation/:id`
-- `GET /activity/student/:id`
 - `GET /advisors/academic-history/:id`
 - `GET /advisors/advisees`
 - `GET /advisors/advising-students`
 - `GET /advisors/advisor-students`
 - `GET /advisors/courses/:id/available-slots`
-- `GET /advisors/dashboard`
 - `GET /advisors/mandatory-candidates/:id`
 - `GET /advisors/scheduling-preferences/:id`
 - `GET /advisors/students/:id/bachelor-eligibility`
-- `GET /advisors/students/:id/credit-hours`
 - `GET /advisors/students/:id/draft`
 - `GET /advisors/students/:id/draft/validate`
 - `GET /advisors/students/:id/eligible-courses`
@@ -244,8 +240,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /slot-changes/advising-requests`
 - `GET /slot-changes/advising-requests/:id`
 - `GET /terms`
-- `POST /advisors/students/:id/add-bachelor-project`
-- `POST /advisors/students/:id/add-mandatory-courses`
 - `POST /advisors/students/:id/create-draft-schedule`
 - `POST /advisors/students/:id/draft/courses`
 - `POST /advisors/students/:id/draft/courses/:id/slots`
@@ -288,7 +282,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `DELETE /advisors/:id`
 - `GET /advisors`
-- `GET /advisors/lookup`
 - `GET /advisors/registered-staff`
 - `GET /courses`
 - `GET /exit-exams`
@@ -301,7 +294,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /students`
 - `GET /terms`
 - `POST /advisors`
-- `POST /advisors/students/:id/create-draft-schedule`
 - `POST /slot-changes/advising-requests/:id/decision`
 - `PUT /exit-exams/:id/decision`
 - `PUT /extra-hours/:id`
@@ -310,15 +302,11 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `DELETE /courses/:id`
 - `GET /courses`
-- `GET /courses/:id`
 - `POST /courses`
-- `POST /courses/import`
 - `PUT /courses/:id`
 
 ### `extraHoursService`
 
-- `GET /extra-hours/:id`
-- `GET /extra-hours/:id/document`
 - `GET /extra-hours/:id/history`
 - `GET /extra-hours/checkout/:id/confirm`
 - `GET /extra-hours/financials`
@@ -326,23 +314,20 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /extra-hours/my`
 - `GET /extra-hours/my/settlements`
 - `PATCH /extra-hours/:id/cancel`
-- `POST /extra-hours`
 - `POST /extra-hours/:id/checkout`
 - `POST /extra-hours/:id/pay`
 - `POST /extra-hours/:id/refund`
 - `POST /extra-hours/:id/settlement-choice`
-- `PUT /extra-hours/:id/withdraw`
 
 ### `graduationService`
 
 - `GET /exit-exams/mine`
 - `GET /graduation/:id`
 - `GET /graduation/my-plan`
-- `GET /graduation/plan`
+- `GET /graduation/plannable-offerings`
 - `GET /graduation/rejected`
 - `GET /graduation/rejected/:id`
 - `GET /graduation/submitted`
-- `POST /graduation/plan`
 - `PUT /graduation/:id/decision`
 
 ### `mandatoryCourseService`
@@ -351,7 +336,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /mandatory-courses/requests`
 - `GET /mandatory-courses/requests/:id`
 - `PATCH /mandatory-courses/requests/:id/respond`
-- `POST /mandatory-courses/removal-request`
 
 ### `notificationService`
 
@@ -365,7 +349,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `DELETE /offerings/:id/slots/:id`
 - `GET /offerings`
 - `GET /offerings/:id`
-- `GET /offerings/:id/slots`
 - `GET /offerings?termId=:id`
 - `PATCH /offerings/:id/publication`
 - `PATCH /offerings/:id/publish`
@@ -394,7 +377,6 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `PATCH /schedules/swaps/:id/complete`
 - `PATCH /schedules/swaps/:id/withdraw`
 - `POST /schedules/:id/accept`
-- `POST /schedules/assign-group`
 - `POST /schedules/slots/request`
 - `POST /schedules/swaps`
 
@@ -402,15 +384,10 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `GET /advisors`
 - `GET /advisors/students/:id/profile`
-- `GET /exit-exams`
-- `GET /extra-hours`
-- `GET /mandatory-courses`
-- `GET /slot-changes`
 - `GET /students`
 - `GET /students/:id`
 - `GET /students/advising-details/:id`
 - `GET /students/filter`
-- `GET /students/search`
 - `PATCH /students/:id/advisor`
 
 ### `summerService`

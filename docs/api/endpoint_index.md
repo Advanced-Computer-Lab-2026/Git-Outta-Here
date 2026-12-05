@@ -255,6 +255,7 @@ Details: [graduation.md](graduation.md)
 | DELETE | `/api/graduation/:id` | ADVISOR | `deleteDraftPlan` |
 | POST | `/api/graduation/:id/submit` | ADVISOR | `submitPlan` |
 | PUT | `/api/graduation/:id/decision` | COORDINATOR | `decidePlan` |
+| GET | `/api/graduation/plannable-offerings` | ADVISOR | `getPlannableOfferings` |
 | GET | `/api/graduation/my-plan` | STUDENT | `getMyPlan` |
 | GET | `/api/graduation/submitted` | ADVISOR, COORDINATOR | `getSubmitted` |
 | GET | `/api/graduation/rejected` | COORDINATOR | `getRejectedRecords` |
@@ -305,7 +306,6 @@ Details: [activities.md](activities.md)
 | GET | `/api/activity` | COORDINATOR, ADMINISTRATOR | `getAll` |
 | GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR | `getByStudentId` |
 | GET | `/api/activity/:activityId` | COORDINATOR, ADMINISTRATOR | `getById` |
-| POST | `/api/activity` | COORDINATOR, ADMINISTRATOR, ADVISOR | `create` |
 
 ## `/api/preferences` (preferenceRoutes.js)
 

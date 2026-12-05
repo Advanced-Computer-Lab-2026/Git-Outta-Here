@@ -55,6 +55,14 @@ describe('Seeding checks (DB-01 .. DB-07)', () => {
     expect(await model('Course').countDocuments({ courseType: 'elective' })).toBe(10);
   });
 
+  test('TC-547: normal students are seeded without a transcript; advising students keep theirs', async () => {
+    const idsOf = async (studentType) => (await model('Student').find({ studentType })).map((s) => s._id);
+    const normal = await idsOf('NORMAL');
+    expect(normal).toHaveLength(15);
+    expect(await model('AcademicRecord').countDocuments({ student: { $in: normal } })).toBe(0);
+    expect(await model('AcademicRecord').countDocuments({ student: { $in: await idsOf('ADVISING') } })).toBeGreaterThan(0);
+  });
+
   test('DB-04, DB-05, DB-06: 7 advisor accounts (6 active, 1 inactive), 1 coordinator, 1 administrator', async () => {
     expect(await model('User').countDocuments({ role: 'ADVISOR' })).toBe(7);
     expect(await model('User').countDocuments({ role: 'ADVISOR', status: 'ACTIVE' })).toBe(6);

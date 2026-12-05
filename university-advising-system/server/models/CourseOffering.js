@@ -1,6 +1,6 @@
 
 // Requirements: 22–27 — course offerings
-// Summer additions: Requirements 130, 132, 133
+// Summer additions: Requirements 130, 133, 135
 
 const mongoose = require('mongoose');
 
@@ -48,7 +48,7 @@ const courseOfferingSchema = new mongoose.Schema(
       ref: 'User',
     },
 
-    // Req. 132 — a Summer offering is cancelled at finalization when fewer students than this paid.
+    // Req. 133 — a Summer offering is cancelled at finalization when fewer students than this paid.
     minEnrollment: {
       type: Number,
       min: 1,

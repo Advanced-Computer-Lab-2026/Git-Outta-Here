@@ -1,4 +1,4 @@
-// Requirements: 129, 135, 136 — Summer seating, price and settings rules (no database)
+// Requirements: 129, 137, 139 — Summer seating, price and settings rules (no database)
 const path = require('path');
 
 const SERVICES = path.resolve(__dirname, '..', '..', 'server', 'services');
@@ -9,7 +9,7 @@ const slot = (day, startTime, endTime, assignedCount = 0, maxCapacity = 10) => (
 const group = (groupNumber, ...slots) => ({ groupNumber, slots });
 const held = (courseCode, groupNumber, groups, locked = false) => ({ id: courseCode, courseCode, groupNumber, groups, locked });
 
-describe('Req. 135 — choosing a group', () => {
+describe('Req. 137 — choosing a group', () => {
   const sunday = slot('Sunday', '08:15', '09:45');
   const monday = slot('Monday', '08:15', '09:45');
 
@@ -33,7 +33,7 @@ describe('Req. 135 — choosing a group', () => {
   });
 });
 
-describe('Reqs. 129, 136 — price and settings', () => {
+describe('Reqs. 129, 139 — price and settings', () => {
   test('TC-540: a course costs 800 per credit hour, or 1000 when previously failed', () => {
     const course = { courseCode: 'CSEN 401', creditHours: 4 };
     expect(rules.priceOf(course, { passed: new Set(), failed: new Set() }).amount).toBe(3200);

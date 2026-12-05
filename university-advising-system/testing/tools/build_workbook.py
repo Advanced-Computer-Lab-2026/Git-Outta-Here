@@ -49,6 +49,8 @@ def read_source(path):
     return data
 
 
+LAST_REQ = 148  # highest requirement number; the Traceability sheet lists 1 to this
+
 # --------------------------------------------------------------------------- test data per requirement
 DATA = {
     '1': 'Student: nadia.hassan@student.guc.edu.eg / ' + PW + ' (normal); ahmed.ali@student.guc.edu.eg (advising). Advisor: mina.abdelmassih@guc.edu.eg / Advisor@123. Inactive: hossam.medhat@student.guc.edu.eg / ' + PW + ', filius.flitwick@guc.edu.eg / Advisor@123',
@@ -179,21 +181,9 @@ DATA = {
     '126': 'Coordinator; export current history view',
     '127': 'Coordinator; export filtered financial records',
     '128': 'Administrator; valid_test_courses.csv and invalid_test_courses.csv (testing/data)',
-    '129': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '130': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '131': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '132': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '133': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '134': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '135': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '136': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '137': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '138': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '139': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '140': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '141': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
-    '142': 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories',
 }
+SUMMER_DATA = 'Advising students ahmed.ali, sara.hassan, salma.elghroury (advisor mina); seeded Summer 2027 term re-dated by the test; courses built by factories'
+DATA.update({str(n): SUMMER_DATA for n in range(129, 149)})
 OVERRIDES = {
     'TC-005': 'hossam.medhat@student.guc.edu.eg / ' + PW + ' (INACTIVE) and filius.flitwick@guc.edu.eg / Advisor@123 (INACTIVE)',
     'TC-408': 'Omar Samy Fouad 67-10103 (omar.samy@student.guc.edu.eg / ' + PW + '), GPA 3.69, semester 3',
@@ -308,12 +298,12 @@ def main():
     readme = wb.create_sheet('README')
     for line in [
         'Test master workbook - University Advising System (generated; do not edit by hand)',
-        'Source: test cases - ACL.xlsx (349 original cases) + 158 approved gap-analysis cases (TC-350 to TC-509) + 33 Summer term cases (TC-510 to TC-542, Reqs 129-142).',
+        'Source: test cases - ACL.xlsx (349 original cases) + 158 approved gap-analysis cases (TC-350 to TC-509) + 38 Summer term, bug-fix and seed-rule cases (TC-510 to TC-547).',
         'Regenerate: python -X utf8 testing/tools/build_workbook.py "<path to test cases - ACL.xlsx>"',
         'Automation status comes from scanning testing/**/*.test.js for TC-xxx tokens in test names.',
         'Run the tests: npm --prefix server run test  (in-memory MongoDB, seeded with server/seed/seed.js; no dev data is touched).',
         'Test Accounts and Seed Reference list the exact users, passwords and IDs. State-specific data a test needs is built by the test factories, as noted per case.',
-        'Statuses follow requirements.xlsx (server/constants/statuses.js). Reqs 129-142 are described in docs/requirements/summer_term.md.',
+        'Statuses follow requirements.xlsx (server/constants/statuses.js). Reqs 129-148 are described in docs/extra features/summer_term.md.',
     ]:
         readme.append([line])
     readme.column_dimensions['A'].width = 160
@@ -394,10 +384,10 @@ def main():
     trace = {}
     for r in out:
         for n in re.findall(r'\d+', r[3]):
-            if 1 <= int(n) <= 142:
+            if 1 <= int(n) <= LAST_REQ:
                 trace.setdefault(int(n), []).append(r)
     tr_rows = []
-    for n in range(1, 143):
+    for n in range(1, LAST_REQ + 1):
         cs = trace.get(n, [])
         tr_rows.append([n, len(cs), sum(1 for c in cs if c[10] == 'Automated'), sum(1 for c in cs if c[10] == 'Pending'),
                         sum(1 for c in cs if c[10] in ('Manual only', 'Dropped')), ', '.join(c[0] for c in cs)])

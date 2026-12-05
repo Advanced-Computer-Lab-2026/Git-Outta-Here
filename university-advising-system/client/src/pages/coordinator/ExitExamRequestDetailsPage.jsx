@@ -200,7 +200,6 @@ export default function ExitExamRequestDetailsPage() {
       {pending && (
         <ConfirmDialog
           idPrefix="exit-exam-decision"
-          eyebrow="Exit Exam"
           title={pending === 'APPROVED' ? 'Approve this request?' : 'Reject this request?'}
           description={
             pending === 'APPROVED'

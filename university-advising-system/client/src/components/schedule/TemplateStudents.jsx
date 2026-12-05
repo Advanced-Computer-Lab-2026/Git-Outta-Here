@@ -407,7 +407,6 @@ export default function TemplateStudents() {
       {bulkCount !== null && (
         <ConfirmDialog
           idPrefix="bulk-assign"
-          eyebrow={`Group ${template.studyGroup}`}
           title={bulk.title}
           description={bulkMax > 0 ? bulk.description : bulk.empty}
           tone={bulk.confirmClass.includes('danger') ? 'danger' : 'primary'}
@@ -446,7 +445,6 @@ export default function TemplateStudents() {
       {toMove && (
         <ConfirmDialog
           idPrefix="move-student"
-          eyebrow={`Group ${template.studyGroup}`}
           title={`Move ${toMove.fullName}`}
           description="Choose a group to move this student to."
           tone="primary"
@@ -485,7 +483,6 @@ export default function TemplateStudents() {
       {toRemove && (
         <ConfirmDialog
           idPrefix="remove-student"
-          eyebrow={`Group ${template.studyGroup}`}
           title="Remove this student from the group?"
           description={`${toRemove.fullName} will move back to the unassigned list.`}
           tone="danger"

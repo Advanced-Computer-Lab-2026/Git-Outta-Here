@@ -56,13 +56,19 @@ async function currentCourseCodes(studentId) {
   return new Set((latest?.slots || []).map((slot) => String(slot.courseCode || '').trim().toUpperCase()).filter(Boolean));
 }
 
-// Req. 75, 103 — the courses that have a published offering in each term, keyed by the term's name in lower case.
-// A draft offering, or none at all, keeps a course out of that term.
-async function publishedCoursesByTerm() {
-  const offerings = await CourseOffering.find({ publicationStatus: 'published' })
-    .select('course term')
+// Reqs. 75, 103, 133 — the offerings a plan may use: published ones, and for a Summer term also the courses on its
+// voting list (draft), because Summer courses are published only after voting. A cancelled offering never counts.
+async function plannableOfferings() {
+  const offerings = await CourseOffering.find({ publicationStatus: { $in: ['published', 'draft'] } })
+    .select('course term publicationStatus')
     .populate('term', 'name')
     .lean();
+  return offerings.filter((o) => o.publicationStatus === 'published' || /^summer\s/i.test(String(o.term?.name || '').trim()));
+}
+
+// The plannable courses of each term, keyed by the term's name in lower case.
+async function plannableCoursesByTerm() {
+  const offerings = await plannableOfferings();
   const byTerm = new Map();
   for (const offering of offerings) {
     const key = String(offering.term?.name || '').trim().toLowerCase();
@@ -72,6 +78,15 @@ async function publishedCoursesByTerm() {
   }
   return byTerm;
 }
+
+// Reqs. 103, 133 — the same list for the plan builder, since advisors do not see draft offerings elsewhere.
+exports.getPlannableOfferings = async (req, res, next) => {
+  try {
+    return successResponse(res, await plannableOfferings(), 'Fetched plannable offerings successfully');
+  } catch (err) {
+    next(err);
+  }
+};
 
 // Req. 60, 103 — the term of the bachelor project does not use the credit allowance. Beside the project it holds what
 // the schedule builder allows with it: at most two core and two humanities courses and no electives. Those courses are
@@ -115,7 +130,7 @@ async function validatePlannedTerms(student, plannedTerms) {
   const studentCreditLimit = getCreditLimit(student);
   const scheduledCourseCodesByTermIndex = {};
   const startOrder = await currentTermOrder();
-  const publishedByTerm = await publishedCoursesByTerm();
+  const plannableByTerm = await plannableCoursesByTerm();
 
   // Req. 103, 107 — planned terms are real Winter / Spring / Summer terms, not in the past.
   for (const term of plannedTerms) {
@@ -154,8 +169,8 @@ async function validatePlannedTerms(student, plannedTerms) {
       const codeUpper = course.courseCode.trim().toUpperCase();
       scheduledCourseCodesByTermIndex[termIdx].add(codeUpper);
 
-      // 1. Published offering check: the course is offered, and published, in this exact term. The bachelor project
-      // has no offering (Req. 60): it is planned once, in a Winter or Spring term.
+      // 1. Offering check: the course is published in this exact term, or on its voting list when it is a Summer. The
+      // bachelor project has no offering (Req. 60): it is planned once, in a Winter or Spring term.
       if (codeUpper === advisingService.BACHELOR_PROJECT_CODE) {
         if (!/^(Winter|Spring)\s/i.test(String(term.termName).trim())) {
           throw new Error('The bachelor project can only be planned in a Winter or Spring term.');
@@ -164,7 +179,7 @@ async function validatePlannedTerms(student, plannedTerms) {
         projectPlanned = true;
         holdsProject = true;
       } else {
-        if (!publishedByTerm.get(String(term.termName).trim().toLowerCase())?.has(String(course._id))) {
+        if (!plannableByTerm.get(String(term.termName).trim().toLowerCase())?.has(String(course._id))) {
           throw new Error(`Course ${course.courseCode} has no published offering in ${term.termName}.`);
         }
         if (!item.isExitExam) coursesWithProject.push({ courseCode: course.courseCode, courseName: course.courseName });

@@ -1,4 +1,4 @@
-// Requirements: 91, 136 — the Stripe client (test mode)
+// Requirements: 91, 139 — the Stripe client (test mode)
 
 /** The Stripe client, or null when no secret key is configured. */
 const getStripe = () => {

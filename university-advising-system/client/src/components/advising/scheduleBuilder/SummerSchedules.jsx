@@ -1,4 +1,4 @@
-// Requirements: 137 — reviewing and finalizing paid Summer schedules, in Advising Schedules
+// Requirements: 140 — reviewing and finalizing paid Summer schedules, in Advising Schedules
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Table from '../../common/Table/Table';

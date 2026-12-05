@@ -80,7 +80,7 @@ function titleCase(value) {
  * as Expired (same rule as the advisor page and slot change requests).
  */
 function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
-  // Req. 138: an add summer course request expires at the Summer registration deadline, not the advising one.
+  // Req. 143: an add summer course request expires at the Summer registration deadline, not the advising one.
   if (req.isSummer && req.status === 'CANCELLED') return 'EXPIRED';
   if (req.status === 'PENDING') {
     const termId = String(req.term?._id || req.term || '');
@@ -629,7 +629,6 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           state={dialogState}
           onClose={() => setDialogState({ ...dialogState, isOpen: false })}
           idPrefix="extra-hours-decision"
-          eyebrow="Extra Credit Hours"
         />
       </section>
     );

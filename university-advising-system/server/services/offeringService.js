@@ -1,4 +1,4 @@
-// Requirements: 22–27, 130, 132 — course offering management
+// Requirements: 22–27, 130, 133 — course offering management
 
 const mongoose = require('mongoose');
 const Course = require('../models/Course');
@@ -50,7 +50,7 @@ function getSlotInstructors(s) {
  * Detects schedule conflicts (room double-bookings and instructor overlaps) across slots.
  * Returns a Map: offeringIdString -> Set of conflict message strings.
  */
-/** A slot of an offering cancelled at Summer finalization (Req. 133) frees its room and instructor. */
+/** A slot of an offering cancelled at Summer finalization (Req. 135) frees its room and instructor. */
 const isInUse = (slot) => slot.offering?.publicationStatus !== 'cancelled';
 
 function detectScheduleConflicts(allSlots = []) {
@@ -654,7 +654,7 @@ async function assertCanPublish(offering) {
 }
 
 /**
- * Applies a publication change after its rules. A Summer offering has its own (Req. 132): it is published after
+ * Applies a publication change after its rules. A Summer offering has its own (Req. 133): it is published after
  * voting with a minimum enrolment, never withdrawn while students are registered, and cancelled only by
  * finalization once published. Returns the Summer term when this change published a Summer offering.
  */
@@ -862,7 +862,7 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
   const instructor = updateData.instructor !== undefined ? String(updateData.instructor ?? '').trim() : undefined;
   const maxCapacity = updateData.maxCapacity !== undefined ? Number(updateData.maxCapacity) : (updateData.capacity !== undefined ? Number(updateData.capacity) : undefined);
 
-  // Req. 132 — registered Summer students keep the times they registered for.
+  // Req. 133 — registered Summer students keep the times they registered for.
   const retimed = (day && day !== slot.day) || (startTime && startTime !== slot.startTime)
     || (endTime && endTime !== slot.endTime) || (type && type !== slot.type)
     || (groupNumber && groupNumber !== slot.groupNumber);

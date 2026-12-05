@@ -1,4 +1,4 @@
-// Requirements: 129, 132, 134, 135 — shared Summer term rules: settings, phases, eligibility and price
+// Requirements: 129, 133, 136, 137 — shared Summer term rules: settings, phases, eligibility and price
 
 const mongoose = require('mongoose');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -117,7 +117,7 @@ async function transcriptOf(studentId, session = null) {
 }
 
 /**
- * Reqs. 134, 135 — why the student may not vote for or register in a course, or null when they may.
+ * Reqs. 136, 137 — why the student may not vote for or register in a course, or null when they may.
  * The recommended semester is deliberately not a restriction.
  */
 function ineligibilityReason(course, student, transcript) {

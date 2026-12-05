@@ -83,6 +83,16 @@ describe('Req 123-125: schedule activity history', () => {
     for (const route of routes.slice(2)) expect((await api.get(route, coordinator)).status).toBe(200);
   });
 
+  test('TC-543: no role can write a history entry by hand', async () => {
+    const student = await model('Student').findOne({ studentId: '67-10001' });
+    const before = await model('ActivityLog').countDocuments({});
+    for (const token of [coordinator, admin, await tokenFor(A.advisorMina.email)]) {
+      const res = await api.post('/api/activity', token, { studentId: String(student._id), action: 'PROCESSED', scheduleVersion: 1 });
+      expect(res.status).toBe(404);
+    }
+    expect(await model('ActivityLog').countDocuments({})).toBe(before);
+  });
+
   test('TC-339, TC-123: the global history covers all advising students and both administrator and coordinator can open it', async () => {
     for (const token of [coordinator, admin]) {
       const res = await api.get('/api/activity', token);

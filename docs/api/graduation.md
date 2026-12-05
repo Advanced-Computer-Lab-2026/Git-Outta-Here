@@ -49,7 +49,7 @@ Creates (or overwrites the same advisor's existing draft for the student) a priv
 - **Body**: `{ "studentId": "<student _id>", "plannedTerms": [{ "termName", "termSeason", "academicYear", "courses": [{ "courseId", "isExitExam" }] }] }`.
 - **Validation** (`validatePlannedTerms`):
   1. `termName` is `Winter|Spring|Summer YYYY`, matches `termSeason`, and is not before the current term.
-  2. Each course has a **published** course offering in that exact term (`CourseOffering` with `publicationStatus: 'published'` whose term has that name). A draft offering, or none, fails with `Course <code> has no published offering in <term>.`
+  2. Each course has a **published** course offering in that exact term, or, for a Summer term, an offering on its voting list (draft; never cancelled). The offering's term must have the planned term's name. Otherwise, including a draft offering outside Summer, it fails with `Course <code> has no published offering in <term>.`
   3. Each course is offered in the term's season (`offeringSeason`).
   4. Each prerequisite is passed already or scheduled in an **earlier** planned term.
   5. The credits of a term do not exceed the student's limit: the allowance of their semester (34/30/28/24, 25% less on probation) plus approved extra hours, at most 34.
@@ -85,6 +85,9 @@ Every rejection as a read-only record of the plan as it was rejected, newest fir
 
 ### `GET /rejected/:id` (COORDINATOR)
 One rejection record by its `<planId>-r<n>` id. **Errors**: `404` malformed id, unknown plan, or an entry that is not a rejection.
+
+### `GET /plannable-offerings` (ADVISOR, Req. 103, 133)
+- The offerings the plan builder may use: every published one, and the draft ones of Summer terms. Each has `course`, `term.name` and `publicationStatus`. **Returns**: `200` with the list.
 
 ### `GET /my-plan` (STUDENT, Req. 114)
 The student's latest accepted plan (without `decisionHistory`), or `null` with the message `No accepted graduation plan yet`. **Errors**: `403` no student profile.

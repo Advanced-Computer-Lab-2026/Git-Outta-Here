@@ -48,7 +48,7 @@ const StudentSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  // Req. 135 — bumped inside every Summer registration transaction, so two simultaneous requests of one student
+  // Req. 137 — bumped inside every Summer registration transaction, so two simultaneous requests of one student
   // cannot both pass the credit-hour and clash checks.
   summerSeatVersion: {
     type: Number,

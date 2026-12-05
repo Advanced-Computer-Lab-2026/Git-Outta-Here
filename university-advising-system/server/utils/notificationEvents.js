@@ -1,4 +1,4 @@
-// Requirements: 117–121, 131, 133, 137–142 — notification type and event catalogue
+// Requirements: 117–121, 131, 134, 140–148 — notification type and event catalogue
 
 /**
  * Reqs 117 / 119 / 120 / 121 — notification vocabulary.
@@ -29,7 +29,7 @@ const TYPE = Object.freeze({
   GRADUATION_PLAN: 'GRADUATION_PLAN',
   EXIT_EXAM: 'EXIT_EXAM',
   MANDATORY_REMOVAL: 'MANDATORY_REMOVAL',
-  // Reqs. 131, 133, 137–142 — Summer term: voting, registration (seats, requests, cancellations) and payment.
+  // Reqs. 131, 134, 140–148 — Summer term: voting, registration (seats, requests, cancellations) and payment.
   SUMMER_VOTING: 'SUMMER_VOTING',
   SUMMER_REGISTRATION: 'SUMMER_REGISTRATION',
   SUMMER_PAYMENT: 'SUMMER_PAYMENT',

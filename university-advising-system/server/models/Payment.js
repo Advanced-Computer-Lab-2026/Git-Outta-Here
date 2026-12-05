@@ -1,4 +1,4 @@
-// Requirements: 91, 93, 94, 136 — extra-hours and Summer tuition payments
+// Requirements: 91, 93, 94, 139 — extra-hours and Summer tuition payments
 
 const mongoose = require('mongoose');
 
@@ -17,7 +17,7 @@ const PaymentSchema = new mongoose.Schema({
     required: function requiresExtraHoursRequest() { return !this.summerRegistration; },
     index: true
   },
-  // Req. 136 — set instead of extraHoursRequest for Summer tuition.
+  // Req. 139 — set instead of extraHoursRequest for Summer tuition.
   summerRegistration: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'SummerRegistration',

@@ -1,4 +1,4 @@
-// Requirements: 117–121, 131, 133, 137–142 — notification message builders
+// Requirements: 117–121, 131, 134, 140–148 — notification message builders
 
 /**
  * Reqs 117 / 119 / 120 / 121 — notification copy.
@@ -367,7 +367,7 @@ const graduationPlanDecision = ({ status, note }) =>
     ? graduationPlanAccepted({ note })
     : graduationPlanRejected({ note });
 
-// ── Summer term (Reqs. 131, 133, 137–142) ───────────────────────────────────
+// ── Summer term (Reqs. 131, 134, 140–148) ───────────────────────────────────
 
 const dateTime = (value) => new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',

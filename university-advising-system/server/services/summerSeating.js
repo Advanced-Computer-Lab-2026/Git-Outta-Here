@@ -1,4 +1,4 @@
-// Requirements: 135 — choosing a clash-free group for a Summer course. Pure functions, no database access.
+// Requirements: 137 — choosing a clash-free group for a Summer course. Pure functions, no database access.
 
 const toMinutes = (time) => {
   const [h, m] = String(time).split(':').map(Number);

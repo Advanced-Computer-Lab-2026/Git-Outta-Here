@@ -578,7 +578,6 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
         {isConfirmingRefund && (refundStatus === 'success' ? (
           <ConfirmDialog
             idPrefix="eh-reverse"
-            eyebrow="Extra Hours Financials"
             title={isCancelAction ? 'Request cancelled' : 'Charge reversed'}
             description={isCancelAction
               ? 'The request is cancelled and the student will not be charged.'
@@ -591,7 +590,6 @@ export default function ExtraHoursFinancialsView({ userRole = 'COORDINATOR' }) {
         ) : (
           <ConfirmDialog
             idPrefix="eh-reverse"
-            eyebrow="Extra Hours Financials"
             title={refundStatus === 'error'
               ? (isCancelAction ? 'Could not cancel the request' : 'Could not reverse the charge')
               : confirmTitle}

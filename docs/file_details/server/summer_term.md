@@ -1,6 +1,6 @@
-# Summer Term (Req. 129-142)
+# Summer Term (Req. 129-148)
 
-Contract: [`docs/api/summer.md`](../../api/summer.md). Requirements and workflow: [`docs/requirements/summer_term.md`](../../requirements/summer_term.md).
+Contract: [`docs/api/summer.md`](../../api/summer.md). Requirements and workflow: [`docs/extra features/summer_term.md`](../../extra%20features/summer_term.md).
 
 ## Related Files
 

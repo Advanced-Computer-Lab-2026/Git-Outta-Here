@@ -16,8 +16,6 @@ module.exports = {
   GMAIL_USER: process.env.GMAIL_USER,
   GMAIL_APP_PASSWORD: process.env.GMAIL_APP_PASSWORD,
   EMAIL_FROM: process.env.EMAIL_FROM,
-  PAYMENT_SECRET_KEY: process.env.PAYMENT_SECRET_KEY,
-  PAYMENT_PUBLIC_KEY: process.env.PAYMENT_PUBLIC_KEY,
   // Req. 116 - third-party calendar synchronization
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,

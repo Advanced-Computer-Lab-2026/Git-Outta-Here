@@ -16,13 +16,6 @@ export const activitylogService = {
   getByStudentId: async (studentId) => {
     const response = await api.get(`/activity/student/${studentId}`);
     return response.data;
-  },
-
-  // Create a log (System / Manual testing)
-  create: async (logData) => {
-    // logData should look like: { studentId, action, scheduleVersion, reopeningReason }
-    const response = await api.post('/activity', logData);
-    return response.data;
   }
 };
 

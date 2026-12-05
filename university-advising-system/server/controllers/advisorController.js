@@ -1038,14 +1038,13 @@ exports.getMandatoryCourseCandidates = async (req, res, next) => {
       });
     }
 
-    // 2-5. Fetch Draft, Removals, Records, Curriculum, Published Offerings and the removal history in parallel
+    // 2-5. Fetch Removals, Records, Curriculum, Published Offerings and the removal history in parallel
     const offeringFilter = { publicationStatus: 'published' };
     if (activeTermDoc) {
       offeringFilter.term = activeTermDoc._id;
     }
 
-    const [draft, approvedRemovals, academicRecords, curriculumCourses, publishedOfferings, removalByCourse] = await Promise.all([
-      DraftSchedule.findOne({ student: student._id }).lean(),
+    const [approvedRemovals, academicRecords, curriculumCourses, publishedOfferings, removalByCourse] = await Promise.all([
       // The removed courses' details come with the removals, so no second query is needed for them.
       MandatoryCourseRemovalRequest.find({
         student: student._id,

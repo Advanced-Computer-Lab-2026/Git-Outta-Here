@@ -34,7 +34,7 @@ export const STUDENT_ROUTES = {
   GRADUATION_PLAN: '/student/graduation',
   EXIT_EXAM: '/student/graduation',
   PROBATION_WARNING: '/student/profile',
-  // Reqs. 139–142 — Summer notices open the page where the student acts on them.
+  // Reqs. 145–148 — Summer notices open the page where the student acts on them.
   SUMMER_VOTING: '/student/summer-voting',
   SUMMER_REGISTRATION: '/student/summer-courses',
   SUMMER_PAYMENT: '/student/transactions',
@@ -48,7 +48,7 @@ export const ADVISOR_ROUTES = {
   SLOT_CHANGE: '/advisor/requests/slot-changes',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
   ADVISOR_DEADLINE_REMINDER: '/advisor/students',
-  // Req. 138 — Summer course requests waiting for the advisor.
+  // Req. 142 — Summer course requests waiting for the advisor.
   EXTRA_HOURS: '/advisor/requests/extra-hours',
 };
 
@@ -61,12 +61,12 @@ export const COORDINATOR_ROUTES = {
   REFUND: '/coordinator/extra-hours-financials',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
   ADVISOR_DEADLINE_REMINDER: '/coordinator/requests',
-  // Reqs. 139–141
+  // Reqs. 131, 134
   SUMMER_VOTING: '/coordinator/summer-finalize',
   SUMMER_REGISTRATION: '/coordinator/summer-finalize',
 };
 
-// Reqs. 139, 140 — the administrator publishes the Summer offerings.
+// Reqs. 131, 133 — the administrator publishes the Summer offerings.
 export const ADMINISTRATOR_ROUTES = {
   SUMMER_VOTING: '/admin/offerings',
   SUMMER_REGISTRATION: '/admin/offerings',

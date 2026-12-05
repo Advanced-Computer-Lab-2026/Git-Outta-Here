@@ -41,7 +41,7 @@ describe('Advising Schedule Phase 3 Tests (Requirements 79 - 82)', () => {
   let advisorUser, advisorToken, studentUser, studentToken;
   let testStudent, activeTerm;
   let prereqCourse, mainCourse, unpublishedCourse, clashingCourse;
-  let mainOffering, unpublishedOffering;
+  let mainOffering;
   let lectureSlot1, tutorialSlot1, labSlot1;
   let clashingLectureSlot;
 
@@ -165,7 +165,7 @@ describe('Advising Schedule Phase 3 Tests (Requirements 79 - 82)', () => {
       publicationStatus: 'published',
     });
 
-    unpublishedOffering = await CourseOffering.create({
+    await CourseOffering.create({
       course: unpublishedCourse._id,
       term: activeTerm._id,
       instructors: ['Dr. Unpublished'],

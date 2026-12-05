@@ -4,10 +4,9 @@ import { createPortal } from 'react-dom';
 /**
  * The one confirmation dialog for the whole app (styles: styles/components/confirm-dialog.css).
  * Rendered in a portal on document.body so it is always centred on the screen.
- * An icon tile sits beside the eyebrow and the title, the description is under them, then any extra
+ * An icon tile sits beside the title (no label above it), the description is under them, then any extra
  * content, an outlined black-stroke Cancel and one confirm.
  *
- *  eyebrow        small label above the title: the topic or account ("Administrator Account")
  *  tone           'danger' (red outline, destructive) | 'primary' (olive fill) | 'dark' (black fill)
  *  cancelLabel    pass null to show only the confirm button (for example "Done" or "OK")
  *  secondaryLabel optional third action, rendered as a danger outline between Cancel and the confirm
@@ -18,7 +17,6 @@ import { createPortal } from 'react-dom';
  */
 export default function ConfirmDialog({
   idPrefix = 'confirm',
-  eyebrow = '',
   title,
   description,
   children,
@@ -64,7 +62,6 @@ export default function ConfirmDialog({
         <div className="confirm-dialog__header">
           <div className="confirm-dialog__icon" aria-hidden="true">!</div>
           <div className="confirm-dialog__heading">
-            {eyebrow && <p className="confirm-dialog__eyebrow">{eyebrow}</p>}
             <h2 id={`${idPrefix}-title`}>{title}</h2>
           </div>
           {showClose && (
@@ -114,7 +111,7 @@ const DESTRUCTIVE = /delete|reject|withdraw|remove|discard|cancel|revoke|decline
  * A 'confirm' dialog shows Cancel and the confirm; an 'alert' only shows OK.
  * The tone is 'danger' for destructive labels (Delete, Reject, Withdraw ...) and 'primary' otherwise.
  */
-export function StateConfirmDialog({ state, onClose, idPrefix, eyebrow }) {
+export function StateConfirmDialog({ state, onClose, idPrefix }) {
   if (!state?.isOpen) return null;
   const isConfirm = state.type === 'confirm';
   const label = isConfirm ? (state.confirmLabel || 'Confirm') : 'OK';
@@ -122,7 +119,6 @@ export function StateConfirmDialog({ state, onClose, idPrefix, eyebrow }) {
   return (
     <ConfirmDialog
       idPrefix={idPrefix}
-      eyebrow={state.eyebrow || eyebrow}
       title={state.title}
       description={state.message}
       cancelLabel={isConfirm ? 'Cancel' : null}

@@ -22,7 +22,6 @@ import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
 import './adminCourses.css';
 
-import './OfferingsPage.css';
 import './offeringsTheme.css';
 import { useSessionState } from '../../hooks/useSessionState';
 const parseWarning = (conf) => {
@@ -79,7 +78,6 @@ export default function OfferingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [statusTogglingId, setStatusTogglingId] = useState(null);
 
   // Duplication Modal State
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
@@ -89,10 +87,7 @@ export default function OfferingsPage() {
   const [duplicateError, setDuplicateError] = useState('');
   const [duplicateResults, setDuplicateResults] = useState(null);
 
-  // Conflicts & Publishing Guard State
-  const [publishGuardOffering, setPublishGuardOffering] = useState(null);
-
-  // Req. 131: votes and eligibility of a Summer term's offerings, keyed by offering id.
+  // Req. 132: votes and eligibility of a Summer term's offerings, keyed by offering id.
   const [summerResults, setSummerResults] = useState({});
 
   useEffect(() => {
@@ -213,49 +208,6 @@ export default function OfferingsPage() {
     }
   };
 
-  const handleQuickToggleStatus = async (offering) => {
-    const nextStatus = offering.publicationStatus === 'published' ? 'draft' : 'published';
-    if (nextStatus === 'draft') {
-      const hasAssigned =
-        (offering.slots && offering.slots.some((s) => Number(s.assignedCount || 0) > 0)) ||
-        Number(offering.summary?.totalAssigned || 0) > 0;
-      if (hasAssigned) {
-        showError(
-          `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then unpublish it.`,
-          'Cannot unpublish'
-        );
-        return;
-      }
-    }
-    if (nextStatus === 'published' && Array.isArray(offering.conflicts) && offering.conflicts.length > 0) {
-      setPublishGuardOffering(offering);
-      return;
-    }
-    await executeToggleStatus(offering, nextStatus);
-  };
-
-  const executeToggleStatus = async (offering, nextStatus) => {
-    setStatusTogglingId(offering._id);
-    setError(null);
-    try {
-      await offeringService.toggleStatus(offering._id, nextStatus);
-      showSuccess(
-        nextStatus === 'published'
-          ? `${offering.course?.courseCode || 'The offering'} now appears in schedule creation, graduation planning and slot-change requests.`
-          : `${offering.course?.courseCode || 'The offering'} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
-        nextStatus === 'published' ? 'Offering published' : 'Offering unpublished'
-      );
-      if (currentTerm?._id) {
-        await fetchOfferings(currentTerm._id);
-      }
-    } catch (err) {
-      const message = err.response?.data?.message || err.message || 'Failed to update publication status.';
-      showError(message);
-    } finally {
-      setStatusTogglingId(null);
-    }
-  };
-
   const handleDuplicateSubmit = async (e) => {
     e.preventDefault();
     const effectiveTargetId = targetTermId;
@@ -329,14 +281,6 @@ export default function OfferingsPage() {
       setError(err.message || 'Failed to load offerings.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const clearFilters = () => {
-    setSearchTerm('');
-    setPublicationFilter('all');
-    if (currentTerm?._id) {
-      fetchOfferings(currentTerm._id);
     }
   };
 
@@ -455,7 +399,7 @@ export default function OfferingsPage() {
     if (off.publicationStatus === 'cancelled') return { key: 'cancelled', label: 'Cancelled', tone: 'is-conflict' };
     if (Array.isArray(off.conflicts) && off.conflicts.length > 0) return { key: 'conflict', label: 'Conflict', tone: 'is-conflict' };
     if (off.publicationStatus === 'published') return { key: 'published', label: 'Published', tone: 'is-published' };
-    // Req. 131: below the minimum votes once voting has ended.
+    // Req. 132: below the minimum votes once voting has ended.
     if (summerResults[String(off._id)]?.eligibleToOffer === false) {
       return { key: 'ineligible', label: 'Ineligible to Offer', tone: 'is-conflict' };
     }
@@ -524,7 +468,7 @@ export default function OfferingsPage() {
       key: 'instructors',
       render: (_, off) => (Array.isArray(off.instructors) && off.instructors.length > 0 ? off.instructors.join(', ') : '—'),
     },
-    // Req. 131: vote counts appear once voting has ended.
+    // Req. 132: vote counts appear once voting has ended.
     ...(isSummer ? [{
       title: 'Votes',
       key: 'votes',
@@ -921,36 +865,9 @@ export default function OfferingsPage() {
         </Modal>
       )}
 
-      {/* Publishing guard: an offering with timetable clashes needs a second confirmation */}
-      {publishGuardOffering && (
-        <ConfirmDialog
-          idPrefix="offering-guard"
-          eyebrow="Course Offerings"
-          title="Publish despite timetable conflicts?"
-          description={`${publishGuardOffering.course?.courseCode || 'This offering'} has ${publishGuardOffering.conflicts?.length} timetable ${publishGuardOffering.conflicts?.length === 1 ? 'clash' : 'clashes'} in ${currentTerm?.name || 'this term'}. Publishing it will expose the conflicting slots to students.`}
-          tone="danger"
-          confirmLabel="Publish Anyway"
-          busy={statusTogglingId === publishGuardOffering._id}
-          onCancel={() => setPublishGuardOffering(null)}
-          onConfirm={async () => {
-            const off = publishGuardOffering;
-            setPublishGuardOffering(null);
-            await executeToggleStatus(off, 'published');
-          }}
-        >
-          <ul className="confirm-dialog__list">
-            {(publishGuardOffering.conflicts || []).map((warning, idx) => {
-              const { type, details } = parseWarning(warning);
-              return <li key={idx}><strong>{type}:</strong> {details}</li>;
-            })}
-          </ul>
-        </ConfirmDialog>
-      )}
-
       {offeringToDelete && (
         <ConfirmDialog
           idPrefix="offering-delete"
-          eyebrow="Course Offerings"
           title="Delete this course offering?"
           description={`${offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} and its slots will be permanently removed. This cannot be undone.`}
           tone="danger"

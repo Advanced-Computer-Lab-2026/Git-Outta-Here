@@ -111,7 +111,6 @@ function ReviewIssuesDialog({ blocking, warnings, onCancel, onSend }) {
   return (
     <ConfirmDialog
       idPrefix="review-issues"
-      eyebrow="Advising Schedule"
       title={canSend ? 'Send for review?' : 'Fix before sending'}
       tone="dark"
       cancelLabel={canSend ? 'Cancel' : null}
@@ -134,7 +133,6 @@ function SaveReminderDialog({ busy, onClose, onLeave, onSave }) {
   return (
     <ConfirmDialog
       idPrefix="save-reminder"
-      eyebrow="Advising Schedule"
       title="Save the draft before leaving?"
       description="You changed slots since the last save."
       tone="primary"
@@ -152,7 +150,6 @@ function ProcessDialog({ studentName, onCancel, onConfirm }) {
   return (
     <ConfirmDialog
       idPrefix="process"
-      eyebrow="Advising Schedule"
       title={`Process ${studentName}'s schedule?`}
       description="The schedule becomes final. The student can view and download it, and can no longer ask for slot changes."
       tone="dark"
@@ -654,7 +651,6 @@ export default function SlotsScreen({ builder }) {
       {clearing && (
         <ConfirmDialog
           idPrefix="clear-schedule"
-          eyebrow="Advising Schedule"
           title={`Clear ${studentName}'s schedule?`}
           description="Every slot is removed from the schedule and its seat is released. The courses stay in the draft."
           tone="danger"

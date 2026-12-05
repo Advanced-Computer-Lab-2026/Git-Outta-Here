@@ -116,7 +116,7 @@ exports.getWeeklySchedule = async (req, res, next) => {
     }
 
           // 1. Try to find a Processed Schedule first
-    // Req. 137-b: only the active term's schedule — the Summer one while a Summer term is active.
+    // Req. 141: only the active term's schedule — the Summer one while a Summer term is active.
     const currentFilter = await currentScheduleFilter(student._id);
     let schedule = await ProcessedSchedule
       .findOne(currentFilter)

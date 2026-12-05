@@ -21,7 +21,7 @@ const FIRST_GRADUATING_SEMESTER = 9;
 
 // Requests that are decided and still hold their hours: approved and not reversed (awaiting payment, failed, paid or
 // deferred), or cancelled while the payment or deferral waits for the coordinator's reversal.
-// A Summer add course request (Req. 138) is never an extra-hours holding.
+// A Summer add course request (Req. 142) is never an extra-hours holding.
 const REGULAR = { isSummer: { $ne: true } };
 const DECIDED_HOLDING = [
   { ...REGULAR, status: 'APPROVED', settlementStatus: { $nin: ['Refunded', 'Cancelled'] } },

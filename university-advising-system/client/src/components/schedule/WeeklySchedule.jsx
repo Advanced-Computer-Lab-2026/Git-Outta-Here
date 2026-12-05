@@ -312,7 +312,6 @@ export default function WeeklySchedule({ adminView = false, studentId: studentId
       {slotToChange && (
         <ConfirmDialog
           idPrefix="slot-change-request"
-          eyebrow="Slot change request"
           title={`Request a change for ${slotToChange.courseCode}?`}
           tone="primary"
           confirmLabel={sendingRequest ? 'Sending…' : 'Send request'}

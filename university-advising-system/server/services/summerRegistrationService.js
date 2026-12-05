@@ -1,4 +1,4 @@
-// Requirements: 133, 135, 137, 141 — Summer registration, seat holds and the waiting list
+// Requirements: 135, 137, 138, 140, 147 — Summer registration, seat holds and the waiting list
 
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
@@ -28,7 +28,7 @@ async function inTransaction(work) {
   }
 }
 
-/** Courses an approved "add summer course request" lets the student take above the limit (Req. 138). */
+/** Courses an approved "add summer course request" lets the student take above the limit (Req. 143). */
 async function approvedAboveLimit(studentId, termId, session = null) {
   const requests = await ExtraHoursRequest.find({ student: studentId, term: termId, isSummer: true, status: 'APPROVED' })
     .select('courses.course')
@@ -109,7 +109,7 @@ async function loadOpenOffering(offeringId, session, now) {
 }
 
 /**
- * Req. 135 — registers a student for a published Summer offering, or puts them on its waiting list.
+ * Req. 137, 138 — registers a student for a published Summer offering, or puts them on its waiting list.
  * The system chooses the group, and may move another not-yet-finalized Summer course to make room.
  */
 async function seatStudent({ studentId, offeringId, waitlist = false, now = new Date() }) {
@@ -227,7 +227,7 @@ async function closeRegistration(registrationId, { from, status, reason, now = n
 }
 
 /**
- * Req. 135 — hands freed seats of an offering to its waiting list, first come first served. A waiting student who
+ * Req. 138 — hands freed seats of an offering to its waiting list, first come first served. A waiting student who
  * cannot take the seat right now (clash, limit) keeps their place and the next one is tried.
  */
 async function promoteWaitlist(offeringId, now = new Date()) {
@@ -259,7 +259,7 @@ async function promoteWaitlist(offeringId, now = new Date()) {
 
 const courseCodeOf = async (courseId) => (await Course.findById(courseId).select('courseCode').lean())?.courseCode || 'the course';
 
-/** Req. 141 — releases every unpaid seat whose hold ran out, then offers the seats to the waiting lists. */
+/** Req. 147 — releases every unpaid seat whose hold ran out, then offers the seats to the waiting lists. */
 async function releaseExpiredSeats(now = new Date()) {
   const due = await SummerRegistration.find({ status: 'Pending_Payment', paymentDeadline: { $lte: now } }).select('_id').lean();
   const offerings = new Set();
@@ -286,14 +286,14 @@ async function releaseExpiredSeats(now = new Date()) {
   return released;
 }
 
-// Req. 135
+// Req. 137, 138
 async function register(userId, { offeringId, waitlist }) {
   const student = await rules.requireAdvisingStudent(userId);
   const { registration, course, moved } = await seatStudent({ studentId: student._id, offeringId, waitlist: waitlist === true });
   return { registration, courseCode: course.courseCode, moved };
 }
 
-/** Req. 135 — gives up an unpaid seat or leaves a waiting list. */
+/** Req. 138, 139 — gives up an unpaid seat or leaves a waiting list. */
 async function withdraw(userId, registrationId) {
   const student = await rules.requireAdvisingStudent(userId);
   if (!mongoose.Types.ObjectId.isValid(registrationId)) throw new ServiceError(400, 'A valid registration id is required.');
@@ -346,7 +346,7 @@ async function registrationViews(studentId, termId) {
 }
 
 /**
- * Req. 135 — everything the Summer Courses page needs: the term, the published courses the student may take (each
+ * Req. 137 — everything the Summer Courses page needs: the term, the published courses the student may take (each
  * with what registering would do), their registrations and their add summer course requests.
  */
 async function overview(userId, now = new Date()) {

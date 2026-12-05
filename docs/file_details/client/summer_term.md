@@ -1,6 +1,6 @@
-# Summer Term (Req. 129-142)
+# Summer Term (Req. 129-148)
 
-Server contract: [`docs/api/summer.md`](../../api/summer.md). Workflow: [`docs/requirements/summer_term.md`](../../requirements/summer_term.md).
+Server contract: [`docs/api/summer.md`](../../api/summer.md). Workflow: [`docs/extra features/summer_term.md`](../../extra%20features/summer_term.md).
 
 ## Shared pieces
 | File | What it holds |

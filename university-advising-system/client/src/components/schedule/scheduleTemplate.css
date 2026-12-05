@@ -265,11 +265,6 @@
   background: #5a4d0c;
 }
 
-.template-students__move-confirm:disabled {
-  cursor: not-allowed;
-  opacity: 0.45; /* same as the filter drawer's disabled Apply */
-}
-
 .template-list__actions {
   width: 100%;
   display: flex;

@@ -1,4 +1,4 @@
-// Requirements: 130, 131, 134 — Summer course votes
+// Requirements: 130, 132, 136 — Summer course votes
 
 const mongoose = require('mongoose');
 

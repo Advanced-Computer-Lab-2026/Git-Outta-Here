@@ -1,4 +1,4 @@
-// Requirements: 83–88, 95, 96, 138 — extra credit hours requests
+// Requirements: 83–88, 95, 96, 142–144 — extra credit hours requests
 
 const mongoose = require('mongoose');
 const { SETTLEMENT_STATUSES } = require('../constants/statuses');
@@ -75,7 +75,7 @@ const ExtraHoursRequestSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
-  // Req. 138 — an "add summer course request": it lets one course be taken above the Summer credit-hour limit. It is
+  // Reqs. 142–144 — an "add summer course request": it lets one course be taken above the Summer credit-hour limit. It is
   // sent by the student (AWAITING_ADVISOR), forwarded by the advisor (PENDING) and decided by the coordinator. It has
   // no settlement of its own and never counts toward regular extra-hour limits or financial records.
   isSummer: {

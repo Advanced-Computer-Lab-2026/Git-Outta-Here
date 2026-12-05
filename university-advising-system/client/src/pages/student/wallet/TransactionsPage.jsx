@@ -47,7 +47,7 @@ const sameFilters = (a, b) => ['kind', 'term'].every(
 
 /**
  * Payments (Reqs 89-94), in the sidebar under Financials & Fees, at /student/transactions. One page, three tabs:
- * - Awaiting payment (default): held Summer seats first (Req. 136: pay from the wallet or by card before the hold
+ * - Awaiting payment (default): held Summer seats first (Req. 139: pay from the wallet or by card before the hold
  *   ends), then one row per approved extra-hours request not yet paid or deferred, failed card
  *   payments first. Pay / Defer, or Retry after a failed payment, opens Pay or Defer, the only place a fee is paid or
  *   deferred (Reqs 90-93).
@@ -85,7 +85,7 @@ export default function TransactionsPage() {
   const [stripeError, setStripeError] = useState('');
   const { showSuccess, showError } = useToast();
 
-  // Req. 136: held Summer seats waiting for payment, and Summer card payments.
+  // Req. 139: held Summer seats waiting for payment, and Summer card payments.
   const [summer, setSummer] = useState({ pending: [], cardPayments: [] });
   const [summerError, setSummerError] = useState('');
   const [walletPayment, setWalletPayment] = useState(null);
@@ -106,7 +106,7 @@ export default function TransactionsPage() {
 
   useEffect(() => { loadSummer(); }, [loadSummer]);
 
-  // Back from Stripe for a Summer course (Req. 136).
+  // Back from Stripe for a Summer course (Req. 139).
   useEffect(() => {
     if (authLoading || (!summerSession && !summerCancelled)) return;
     if (summerCancelled) {

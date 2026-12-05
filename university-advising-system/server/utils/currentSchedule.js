@@ -1,4 +1,4 @@
-// Requirements: 31, 137 — which processed schedule is the student's current one when a Summer term exists
+// Requirements: 31, 141 — which processed schedule is the student's current one when a Summer term exists
 
 const AcademicTerm = require('../models/AcademicTerm');
 
@@ -17,7 +17,7 @@ async function activeSummerTerm(now = new Date()) {
 const regularScheduleFilter = (studentId) => ({ student: studentId, term: { $not: SUMMER_TERM_NAME } });
 
 /**
- * Req. 137-b — the filter for the student's current schedule: the Summer one while a Summer term is active,
+ * Req. 141 — the filter for the student's current schedule: the Summer one while a Summer term is active,
  * otherwise the regular ones, so a Summer schedule never replaces a Winter or Spring schedule early or late.
  */
 async function currentScheduleFilter(studentId) {

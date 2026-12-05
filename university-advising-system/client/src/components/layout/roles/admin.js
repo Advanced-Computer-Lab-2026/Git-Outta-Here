@@ -80,6 +80,7 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/admin/terms/new') return 'Create Term';
   if (/^\/admin\/terms\/[^/]+\/edit$/.test(pathname)) return 'Edit Academic Term';
   if (pathname === '/admin/courses') return 'Course Catalog';
+  if (pathname === '/admin/import') return 'Bulk Course Import';
   if (pathname === '/admin/courses/new') return 'Create Course';
   if (/^\/admin\/courses\/[^/]+\/edit$/.test(pathname)) return 'Edit Course';
   if (pathname.startsWith('/admin/students/') && pathname.endsWith('/history')) return 'Scheduling History';

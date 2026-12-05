@@ -17,7 +17,6 @@ One page, **Payments**, holds three tabs: **Awaiting payment** (the fees still t
 | | `pages/student/wallet/FeeDetailsCard.jsx` | The one card of Receipt, Refund and Deferred Payment Details, laid out like the request card of Extra Hours Financials: pressable tabs (the details tab named by the page, then *Courses*), the shared `DownloadIconButton` absolutely placed at the right end of the tab line (none when `download` is null), the facts in the `acct-grid`, and in the Courses tab the history icon on the table's header line, which opens the request's status and decision history on Extra Hours Financials (`/student/extra-hours?request=<id>&view=history`, Req 95). |
 | | `pages/student/wallet/FeeCoursesTable.jsx` | The courses a fee covers, in the Courses tab of `FeeDetailsCard`: the same table as the Requested courses tab of Extra Hours Financials (Course, Name, Course Type New or Repeated, Hours, Price per hour, Subtotal, and a Total row in the header band colour), with per-course prices from the matching request's `itemizedCost`. With no saved courses it reads "No course breakdown was saved for this fee." |
 | | `pages/student/wallet/PayOrDeferPage.jsx` | Pay or Defer (Reqs 90-93): renders `Payment` for one request, with `confirmDeferral` and `stripeCancelled` (from `?stripe_cancelled=1`, opening `?step=pay` with Pay by card selected). The screen is kept in the URL: `?step=pay` is the payment-method screen, pushed by Continue so the browser Back button returns to the first screen; Esc pops it (or replaces it when the page was opened on it directly; there is no in-page Back button), and a reload of `?step=pay` with no choice made lands on the first screen (unless `stripe_cancelled=1`). Cancel goes back. Success returns to Payments (replacing this entry in history), which opens Receipt Details over the Transactions tab for a payment, or Deferred Payment Details over the Deferred tab for a deferral. A request that is already settled or missing shows a message and a Back to payments link. |
-| | `pages/student/wallet/AwaitingPaymentsPage.jsx` | No longer routed: its table moved into the Awaiting payment tab of `TransactionsPage.jsx`. Kept until its deletion is confirmed. |
 | | `pages/student/wallet/walletData.js` | `useWalletData` loads `GET /wallet/history/:studentId`, `GET /extra-hours/my` and, when asked, `GET /extra-hours/my/settlements`; a failed source shows one error banner with Try again. Helpers: `needsSettlement`, `failureReason`, `relatedRequestId` (reads the request id from a refund's id or a payment's "Request #<id>" text), `documentFromSettlement` (builds the receipt dialog data; a refund record is dated on the refund). |
 | | `pages/student/wallet/wallet.css` | Styles for Payments and Pay or Defer, plus theme overrides of `Payment` and `PaymentReceipt` scoped to `.wallet-page` / `.wallet-settle` (no stripe, `#cdc6b4` borders, olive primary, black-stroke outline buttons). |
 | | `pages/student/StudentFinancialHub.jsx` | `/student/extra-hours`: lists the student's extra-hours requests with a status filter (All, Action Required, Settled) in a table (Request, Term, Hours, Total Cost, Status, Submitted; the courses show only in the request's Requested courses tab; a cancelled request reads Cancelled and a withdrawn one Withdrawn, on the list and in the details) and opens one request in one account card with two tabs, Request details and Requested courses (itemized `Table` with a history icon that opens the status and decision history page, `?view=history`, the same page the Coordinator has), plus the settlement document download. It does not pay or defer and has no Pay / Defer button: a waiting fee is paid or deferred from the Awaiting payment tab of Payments. Its older wallet mode is no longer routed. |
@@ -31,18 +30,15 @@ The old student Requests page (`pages/student/RequestsPage.jsx`, `/student/reque
 ## 2. Payment and settlement calls
 
 `services/extraHoursService.js`:
-- `submitRequest(data)` → `POST /extra-hours`
 - `getMyRequests()` → `GET /extra-hours/my`
-- `getRequestById(id)` → `GET /extra-hours/:id`
 - `getRequestHistory(id)` → `GET /extra-hours/:id/history`
 - `getMySettlements()` → `GET /extra-hours/my/settlements`
-- `getSettlementDocument(id)` → `GET /extra-hours/:id/document`; `downloadSettlementDocumentPDF(id, fallbackName)` downloads it as a PDF
+- `downloadSettlementDocumentPDF(id, fallbackName)` → `GET /extra-hours/:id/document/pdf` (the official document as a PDF)
 - `chooseSettlement(id, choice)` → `POST /extra-hours/:id/settlement-choice`
 - `payRequest(id, paymentData)` → `POST /extra-hours/:id/pay`
 - `createCheckout(id)` → `POST /extra-hours/:id/checkout`
 - `confirmCheckout(sessionId)` → `GET /extra-hours/checkout/:sessionId/confirm`
 - `cancelRequest(id, reason)` → `PATCH /extra-hours/:id/cancel` (advisor or student cancellation; a settled request becomes pending coordinator reversal)
-- `withdrawRequest(id, reason)` → `PUT /extra-hours/:id/withdraw` (advisor withdrawal before coordinator approval, Req 96)
 - `getFinancialRecords()` → `GET /extra-hours/financials`
 - `refundOrCancelRecord(id)` → `POST /extra-hours/:id/refund` (coordinator reversal)
 

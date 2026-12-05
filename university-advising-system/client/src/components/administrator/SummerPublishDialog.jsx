@@ -1,4 +1,4 @@
-// Requirements: 132 — publishing a Summer offering with its minimum enrolment
+// Requirements: 133 — publishing a Summer offering with its minimum enrolment
 
 import React, { useState } from 'react';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';

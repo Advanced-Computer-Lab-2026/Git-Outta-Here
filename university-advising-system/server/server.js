@@ -1,4 +1,4 @@
-// Requirements: none — application entry point (starts the schedulers for Reqs 118, 121 and 131–141)
+// Requirements: none — application entry point (starts the schedulers for Reqs 118, 121 and 131–147)
 
 const dns = require('dns');
 const net = require('net');
@@ -90,7 +90,7 @@ app.use('/api/activity', activityRoutes);
 app.use('/api/preferences', preferenceRoutes); // Req 57
 app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
-app.use('/api/summer', summerRoutes); // Reqs. 129–142
+app.use('/api/summer', summerRoutes); // Reqs. 129–148
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes);
 
@@ -114,7 +114,7 @@ if (config.NODE_ENV !== 'test') {
   swapExpiryService.startExpirationScheduler();
   // Reqs. 16, 17 — pending mandatory-course removal requests expire at the advising deadline.
   removalRequestExpiryService.startExpirationScheduler();
-  // Reqs. 131–141 — Summer notices, seat holds and waiting lists.
+  // Reqs. 131–147 — Summer notices, seat holds and waiting lists.
   summerSchedulerService.startScheduler();
 
   server.listen(config.PORT, () => {

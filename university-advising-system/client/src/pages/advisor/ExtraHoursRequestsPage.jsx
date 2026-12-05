@@ -69,7 +69,7 @@ const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
  */
 function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
   if (req.status === 'CANCELLED') {
-    // Req. 138: an add summer course request is only cancelled by expiring at the registration deadline.
+    // Req. 143: an add summer course request is only cancelled by expiring at the registration deadline.
     if (req.isSummer) return 'EXPIRED';
     return req.settlementStatus ? 'CANCELLED' : 'WITHDRAWN';
   }
@@ -175,7 +175,7 @@ export default function AdvisorExtraHoursRequestsPage() {
 
   const openRequest = (req) => setSearchParams({ request: req._id });
 
-  // Req. 138: the advisor forwards an add summer course request to the coordinator, or declines it.
+  // Req. 143: the advisor forwards an add summer course request to the coordinator, or declines it.
   const [advisorNote, setAdvisorNote] = useState('');
   const [summerChoice, setSummerChoice] = useState(null);
   const [summerBusy, setSummerBusy] = useState(false);
@@ -243,7 +243,6 @@ export default function AdvisorExtraHoursRequestsPage() {
   const withdrawDialog = withdrawing && (
     <ConfirmDialog
       idPrefix="withdraw-petition"
-      eyebrow="Extra Credit Hours"
       title="Withdraw this petition?"
       description={(
         <>

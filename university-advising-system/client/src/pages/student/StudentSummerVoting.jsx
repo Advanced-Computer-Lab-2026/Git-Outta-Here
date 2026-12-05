@@ -1,4 +1,4 @@
-// Requirements: 130, 131, 139 — Summer course voting
+// Requirements: 130, 136, 145 — Summer course voting
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';

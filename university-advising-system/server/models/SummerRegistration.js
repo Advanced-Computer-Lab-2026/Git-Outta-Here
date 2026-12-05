@@ -1,4 +1,4 @@
-// Requirements: 133, 135, 136, 137, 141, 142 — Summer course registrations and waiting list
+// Requirements: 135, 137, 138, 139, 140, 147, 148 — Summer course registrations and waiting list
 
 const mongoose = require('mongoose');
 const { SUMMER_REGISTRATION_STATUSES } = require('../constants/statuses');

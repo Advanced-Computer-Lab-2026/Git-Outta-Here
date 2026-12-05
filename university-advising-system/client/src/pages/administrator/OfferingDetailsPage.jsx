@@ -1,17 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { offeringService } from '../../services/offeringService';
-import adminService from '../../services/adminService';
 import { useToast } from '../../context/ToastContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import SlotFormModal from '../../components/administrator/SlotFormModal';
-import OfferingFormModal from '../../components/administrator/OfferingFormModal';
 import CourseSlotSchedule from '../../components/administrator/CourseSlotSchedule';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import './adminOfferings.css';
 import './offeringsTheme.css';
 
-import './OfferingDetailsPage.css';
 import SummerPublishDialog from '../../components/administrator/SummerPublishDialog';
 import { summerService } from '../../services/summerService';
 import { votingStateOf } from '../../utils/summerFormat';
@@ -153,19 +150,16 @@ export default function OfferingDetailsPage() {
   const [offering, setOffering] = useState(null);
   const [slots, setSlots] = useState([]);
   const [termSlots, setTermSlots] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const [isSlotModalOpen, setIsSlotModalOpen] = useState(false);
   const [slotEditingData, setSlotEditingData] = useState({});
-  const [isEditOfferingModalOpen, setIsEditOfferingModalOpen] = useState(false);
   const [actionError, setActionError] = useState('');
   const [confirmation, setConfirmation] = useState(null);
   const [targetGroupCount, setTargetGroupCount] = useState(1);
   const { showSuccess, showError } = useToast();
-  // Reqs. 131, 132: this offering's votes and eligibility when its term is a Summer term.
+  // Reqs. 132, 133: this offering's votes and eligibility when its term is a Summer term.
   const [summerResult, setSummerResult] = useState(null);
   const summerState = votingStateOf(offering?.term);
 
@@ -212,12 +206,8 @@ export default function OfferingDetailsPage() {
       setLoading(true);
       setError(null);
 
-      // Fetch offering details (which includes slots and summary) plus terms/courses for editing
-      const [res, termsData, coursesData] = await Promise.all([
-        offeringService.getById(id),
-        adminService.getTerms().catch(() => []),
-        adminService.getCourses().catch(() => [])
-      ]);
+      // Fetch offering details (which includes slots and summary)
+      const res = await offeringService.getById(id);
 
       const offeringData = res?.data || res;
 
@@ -246,8 +236,6 @@ export default function OfferingDetailsPage() {
       setOffering(offeringData);
       setSlots(offeringSlots);
       setTargetGroupCount(resolvedGroupCount);
-      setTerms(Array.isArray(termsData) ? termsData : []);
-      setCourses(Array.isArray(coursesData) ? coursesData : []);
 
       const resolvedTermId = offeringData.term?._id || offeringData.term?.id || offeringData.term;
       if (resolvedTermId) {
@@ -360,32 +348,6 @@ export default function OfferingDetailsPage() {
     }
   };
 
-  const handleUpdateOffering = async (formData) => {
-    try {
-      const payload = {
-        instructors: (formData.instructors || []).map((name) => String(name).trim()).filter(Boolean),
-        eligibleGroups: (formData.eligibleGroups || []).map((group) => ({
-          major: String(group.major || 'CS').trim().toUpperCase(),
-          semester: Number(group.semester) || 1,
-        })),
-        publicationStatus: formData.publicationStatus || offering?.publicationStatus || 'draft',
-      };
-      await offeringService.update(id, payload);
-      showSuccess(`The instructors, eligible groups and publication status of ${courseLabel} were saved.`, 'Offering updated');
-      setIsEditOfferingModalOpen(false);
-      await loadData();
-    } catch (err) {
-      console.error('Failed to update offering:', err);
-      const details = err.response?.data?.details;
-      const message = err.response?.data?.message || err.message || 'Failed to update offering.';
-      const fullMsg = Array.isArray(details) && details.length > 0
-        ? `${message}\n• ${details.join('\n• ')}`
-        : message;
-      notifyError(fullMsg);
-      throw new Error(fullMsg);
-    }
-  };
-
   const handleDeleteOffering = async () => {
     try {
       await offeringService.delete(id);
@@ -488,7 +450,7 @@ export default function OfferingDetailsPage() {
       }
     }
 
-    // Req. 132: a Summer offering is published after voting, with enough votes.
+    // Req. 133: a Summer offering is published after voting, with enough votes.
     if (type === 'status' && summerState && offering?.publicationStatus !== 'published') {
       if (offering.publicationStatus === 'cancelled') {
         notifyError('This offering was cancelled at finalization and cannot be published again.');
@@ -788,21 +750,6 @@ export default function OfferingDetailsPage() {
         termSlots={termSlots}
       />
 
-      {/* Edit Offering Info Modal (Unified Modal for Instructors & Groups) */}
-      {isEditOfferingModalOpen && (
-        <OfferingFormModal
-          isOpen={isEditOfferingModalOpen}
-          presentation="modal"
-          isEditing={true}
-          onClose={() => setIsEditOfferingModalOpen(false)}
-          onSubmit={handleUpdateOffering}
-          courses={courses}
-          terms={terms}
-          currentTerm={offering.term}
-          initialData={offering}
-        />
-      )}
-
       {confirmation?.type === 'status' && summerState && offering.publicationStatus === 'draft' && (
         <SummerPublishDialog
           courseCode={courseCode}
@@ -836,7 +783,6 @@ export default function OfferingDetailsPage() {
         return (
           <ConfirmDialog
             idPrefix="offering-confirm"
-            eyebrow={confirmation.type === 'delete-slot' ? 'Course Offering Slot' : 'Course Offering'}
             title={title}
             description={description}
             tone={isDelete || guarded ? 'danger' : 'primary'}

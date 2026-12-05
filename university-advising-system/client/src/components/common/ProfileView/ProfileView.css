@@ -281,24 +281,6 @@
   overflow-wrap: anywhere;
 }
 
-.profile-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.profile-status__dot {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-radius: 50%;
-  background: var(--pv-danger);
-}
-
-.profile-status--danger {
-  color: var(--pv-danger);
-}
-
 .profile-state--error {
   padding: 18px 22px;
   border: 1px solid var(--pv-danger-border);
@@ -327,33 +309,33 @@
 
 @media (max-width: 760px) {
   .profile-dossier__header,
-  .profile-dossier__section {
-    padding: 22px;
-  }
+    .profile-dossier__section {
+      padding: 22px;
+    }
 
-  .profile-dossier__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px 24px;
-  }
+    .profile-dossier__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 24px;
+    }
 }
 
 @media (max-width: 520px) {
   .profile-dossier__grid,
-  .profile-dossier__grid--cols-2 {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
+    .profile-dossier__grid--cols-2 {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+    }
 
-  .profile-dossier__field--action {
-    justify-self: start;
-  }
+    .profile-dossier__field--action {
+      justify-self: start;
+    }
 
-  .profile-dossier__avatar {
-    width: 56px;
-    height: 56px;
-    flex-basis: 56px;
-    font-size: 20px;
-  }
+    .profile-dossier__avatar {
+      width: 56px;
+      height: 56px;
+      flex-basis: 56px;
+      font-size: 20px;
+    }
 }
 
 /* ── ProfileView: styles moved out of inline style props ── */

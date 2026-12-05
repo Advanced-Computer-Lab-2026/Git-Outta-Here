@@ -13,7 +13,7 @@ Handles the delivery and management of system notifications.
 
 #### `activityRoutes.js`
 Handles the auditing of system activities (e.g., advisor assignments).
-- `GET /`, `GET /student/:studentId`, `GET /:activityId`, `POST /` → `activityController` (audit-log list, per-student history, one entry, manual entry).
+- `GET /`, `GET /student/:studentId`, `GET /:activityId` → `activityController` (audit-log list, per-student history, one entry). Entries cannot be created through the API.
 
 #### `calendarRoutes.js` (Req. 116)
 Handles third-party calendar connection and schedule synchronization. All routes are `STUDENT`-only and authenticated.

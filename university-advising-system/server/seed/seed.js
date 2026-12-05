@@ -307,25 +307,15 @@ async function seedNormalStudents() {
 }
 
 /**
- * 6. Transcripts / Academic Records Seeding
+ * 6. Transcripts / Academic Records Seeding (advising students only; normal students have no transcript)
  * Deterministic, progression-correct completed history:
  * - Completed per student for semesters < currentSemester with year+season taken
  * - Winter (odd sem) / Spring (even sem); Summer reserved for retakes
  * - Current courses are derived from processed schedules at read time (grades "-")
  */
 async function seedTranscripts() {
-  const allStudents = await Student.find({}).populate({ path: 'user', select: 'email' }).lean();
+  const allStudents = await Student.find({ studentType: 'ADVISING' }).populate({ path: 'user', select: 'email' }).lean();
   const allCourses = await Course.find({}).lean();
-  const coursesById = new Map(allCourses.map((c) => [c._id.toString(), c]));
-  const processed = await ProcessedSchedule.find({}).lean();
-  const processedByStudent = new Map();
-  processed.forEach((p) => {
-    const key = p.student.toString();
-    const prev = processedByStudent.get(key);
-    if (!prev || new Date(p.updatedAt || p.createdAt || 0) >= new Date(prev.updatedAt || prev.createdAt || 0)) {
-      processedByStudent.set(key, p);
-    }
-  });
 
   const passingGrades = ['A', 'A-', 'B+', 'B', 'B-', 'C+'];
   const recordsToInsert = [];
@@ -584,8 +574,10 @@ async function seedCourseSlots(termMap, offeringMap) {
     }
   }
 
-  // Ensure every published course offering has all required component slots seeded without location or instructor overlaps
-  const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
+  // Ensure every published offering, and every offering on a Summer voting list (Req. 130: it must be publishable after
+  // voting), has all required component slots seeded without location or instructor overlaps
+  const summerTermIds = (await AcademicTerm.find({ termType: 'SUMMER' }).select('_id').lean()).map((t) => t._id);
+  const offeringsNeedingSlots = await CourseOffering.find({ $or: [{ publicationStatus: 'published' }, { term: { $in: summerTermIds } }] })
     .populate('course')
     .lean();
   const autoSlots = [];
@@ -642,8 +634,8 @@ async function seedCourseSlots(termMap, offeringMap) {
     return null;
   }
 
-  for (let i = 0; i < publishedOfferings.length; i++) {
-    const off = publishedOfferings[i];
+  for (let i = 0; i < offeringsNeedingSlots.length; i++) {
+    const off = offeringsNeedingSlots[i];
     const course = off.course;
     if (!course) continue;
     const existing = await CourseSlot.find({ offering: off._id }).lean();
@@ -682,7 +674,7 @@ async function seedCourseSlots(termMap, offeringMap) {
 
   if (autoSlots.length > 0) {
     await CourseSlot.insertMany(autoSlots);
-    console.log(`Auto-seeded ${autoSlots.length} missing course slots for published offerings`);
+    console.log(`Auto-seeded ${autoSlots.length} missing course slots`);
   }
 }
 

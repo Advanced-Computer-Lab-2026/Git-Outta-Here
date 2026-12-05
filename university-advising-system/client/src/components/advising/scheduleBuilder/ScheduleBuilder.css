@@ -128,6 +128,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
 .schedule-bachelor__row {
   display: flex;
   align-items: center;
@@ -167,24 +168,13 @@
 
 @media (max-width: 640px) {
   .schedule-bachelor__row {
-    flex-direction: column;
-    align-items: stretch;
-  }
+      flex-direction: column;
+      align-items: stretch;
+    }
 
-  .schedule-bachelor__controls {
-    flex-wrap: wrap;
-  }
-}
-
-.schedule-courses__select {
-  height: 34px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-input);
-  border-radius: var(--radius-xs);
-  background: var(--color-surface);
-  color: var(--color-ink-warm);
-  font: inherit;
-  font-size: var(--text-sm);
+    .schedule-bachelor__controls {
+      flex-wrap: wrap;
+    }
 }
 
 .schedule-courses__title {
@@ -207,8 +197,6 @@
   min-height: 32px;
   width: 40px;
 }
-
-
 
 .schedule-courses__course {
   color: var(--color-ink-warm);
@@ -243,11 +231,6 @@
   color: var(--color-body-warm);
   font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.schedule-slots__course .schedule-courses__select {
-  min-width: 420px;
-  max-width: 100%;
 }
 
 .schedule-slots__actions {
@@ -476,11 +459,6 @@
 
 /* ---------- Removal dialogs ---------- */
 
-/* Red star beside a required field's label. */
-.schedule-courses__required {
-  color: var(--color-danger);
-}
-
 /* ---------- Loading placeholder (shape of the course page) ---------- */
 
 .schedule-builder__skeleton {
@@ -517,8 +495,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .schedule-builder__skeleton-bar {
-    animation: none;
-  }
+      animation: none;
+    }
 }
 
 /* ---------- Advisee picker ---------- */
@@ -532,9 +510,9 @@
 
 @media (max-width: 720px) {
   .admin-students__filters--students .admin-students__type-filter.schedule-picker__status {
-    flex: 1 1 100%;
-    width: 100%;
-  }
+      flex: 1 1 100%;
+      width: 100%;
+    }
 }
 
 /* Send for review is an olive button, like Apply Filters. */
@@ -553,7 +531,7 @@
   opacity: 0.5;
 }
 
-/* Req. 137: Summer schedules above the advisee list. */
+/* Req. 140: Summer schedules above the advisee list. */
 .summer-schedules {
   display: flex;
   flex-direction: column;

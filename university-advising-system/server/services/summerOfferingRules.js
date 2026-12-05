@@ -1,4 +1,4 @@
-// Requirements: 130, 132 — what a Summer term allows on its course offerings
+// Requirements: 130, 133 — what a Summer term allows on its course offerings
 
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseSlot = require('../models/CourseSlot');
@@ -28,7 +28,7 @@ function assertVotingListOpen(term, now = new Date()) {
   }
 }
 
-/** An offering students registered for, or wait for, changes only through Summer finalization (Req. 133). */
+/** An offering students registered for, or wait for, changes only through Summer finalization (Req. 135). */
 async function assertNoRegistrations(offeringId, action) {
   const count = await SummerRegistration.countDocuments({ courseOffering: offeringId, status: { $in: SUMMER_ACTIVE_STATUSES } });
   if (count) {
@@ -48,7 +48,7 @@ function capacityOf(slots) {
 const votesFor = (termId, courseId) => SummerVote.countDocuments({ term: termId, courses: courseId });
 
 /**
- * Req. 132 — a Summer offering is published after voting, with enough votes and a minimum enrolment its groups can
+ * Req. 133 — a Summer offering is published after voting, with enough votes and a minimum enrolment its groups can
  * hold. Returns that minimum.
  */
 async function assertCanPublishSummer(offering, term, minEnrollment, now = new Date()) {
@@ -79,7 +79,7 @@ async function assertCanPublishSummer(offering, term, minEnrollment, now = new D
   return minimum;
 }
 
-/** Req. 140 — announced once, when the first offering of the term is published. */
+/** Req. 146 — announced once, when the first offering of the term is published. */
 async function announceRegistrationOpen(term) {
   const claimed = await AcademicTerm.updateOne(
     { _id: term._id, 'summer.registrationOpenNotifiedAt': null },

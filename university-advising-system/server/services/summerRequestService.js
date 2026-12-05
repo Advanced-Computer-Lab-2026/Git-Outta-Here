@@ -1,4 +1,4 @@
-// Requirements: 138 — "add summer course request": taking one course above the Summer credit-hour limit
+// Requirements: 142–144 — "add summer course request": taking one course above the Summer credit-hour limit
 
 const mongoose = require('mongoose');
 
@@ -37,7 +37,7 @@ async function openTermOf(request, now = new Date()) {
   return term;
 }
 
-// Req. 138-a
+// Req. 142
 async function create(userId, { offeringId, reason } = {}, now = new Date()) {
   if (!mongoose.Types.ObjectId.isValid(offeringId)) throw new ServiceError(400, 'A valid offeringId is required.');
   const student = await rules.requireAdvisingStudent(userId);
@@ -105,7 +105,7 @@ const findSummerRequest = async (id) => {
   return request;
 };
 
-// Req. 138-b — the advisor forwards the request to the coordinator, or declines it.
+// Req. 143 — the advisor forwards the request to the coordinator, or declines it.
 async function advisorDecision(user, requestId, { decision, note } = {}) {
   const choice = String(decision || '').toUpperCase();
   if (!['FORWARD', 'DECLINE'].includes(choice)) throw new ServiceError(400, 'decision must be FORWARD or DECLINE.');
@@ -138,7 +138,7 @@ async function advisorDecision(user, requestId, { decision, note } = {}) {
   return request;
 }
 
-// Req. 138-b, 138-c — called by the extra-hours decision route (Req. 87) for a forwarded request.
+// Req. 143, 144 — called by the extra-hours decision route (Req. 87) for a forwarded request.
 async function coordinatorDecision(request, status, note, userId) {
   await openTermOf(request);
   const approved = status === 'APPROVED';
@@ -156,7 +156,7 @@ async function coordinatorDecision(request, status, note, userId) {
   return request;
 }
 
-/** Req. 138 — requests still undecided at the registration deadline expire. */
+/** Req. 143 — requests still undecided at the registration deadline expire. */
 async function expireRequests(term) {
   const open = await ExtraHoursRequest.find({ term: term._id, isSummer: true, status: { $in: UNDECIDED } });
   for (const request of open) {

@@ -45,7 +45,7 @@ const SCHEDULE_STATUSES = [
   'Reopened',
 ];
 
-// Reqs. 135–137: a Summer course registration. Pending_Payment and Paid hold a seat; Waitlisted holds none.
+// Reqs. 137–140: a Summer course registration. Pending_Payment and Paid hold a seat; Waitlisted holds none.
 const SUMMER_REGISTRATION_STATUSES = ['Waitlisted', 'Pending_Payment', 'Paid', 'Expired', 'Cancelled', 'Refunded'];
 const SUMMER_SEAT_STATUSES = ['Pending_Payment', 'Paid'];
 const SUMMER_ACTIVE_STATUSES = ['Waitlisted', ...SUMMER_SEAT_STATUSES];

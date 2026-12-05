@@ -190,32 +190,3 @@ exports.getByStudentId = async (req, res, next) => {
     next(err);
   }
 };
-
-// Req. 123
-exports.create = async (req, res, next) => {
-  try {
-    const { studentId, action, scheduleVersion, reopeningReason } = req.body;
-    
-    // The staff member is taken from the authenticated user session (req.user)
-    // NEVER trust the frontend to send the userId for an audit log.
-    const userId = req.user.id; 
-
-    // Validation (Safety check)
-    if (!studentId || !action || !scheduleVersion) {
-      return errorResponse(res, 'Missing required fields', 400);
-    }
-
-    const newLog = await ActivityLog.create({
-      studentId,
-      action,
-      scheduleVersion,
-      userId,
-      reopeningReason: reopeningReason || null,
-       actionDate: Date.now()
-    });
-
-    return successResponse(res, newLog, 'Activity log recorded successfully', 201);
-  } catch (err) {
-    next(err);
-  }
-};

@@ -439,7 +439,7 @@ describe('Req. 90 / 92: settlement and deferred-charge rules', () => {
 });
 
 describe('Req. 96 / 97: request lifecycle values', () => {
-  test('a request can be pending, approved, rejected, withdrawn or cancelled, or wait for the advisor (Req. 138)', () => {
+  test('a request can be pending, approved, rejected, withdrawn or cancelled, or wait for the advisor (Req. 142)', () => {
     expect(ExtraHoursRequest.schema.paths.status.enumValues).toEqual(['AWAITING_ADVISOR', 'PENDING', 'APPROVED', 'REJECTED', 'WITHDRAWN', 'CANCELLED']);
   });
 

@@ -1,4 +1,4 @@
-// Requirements: 131, 133, 135, 138, 139, 140, 141 — timed Summer events
+// Requirements: 131, 134, 138, 143, 145, 146, 147 — timed Summer events
 
 const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
@@ -22,7 +22,7 @@ async function claim(term, key, now) {
   return result.modifiedCount === 1;
 }
 
-// Req. 139, 131-a
+// Req. 131, 145
 async function votingNotices(term, now) {
   const { votingStart, votingEnd } = term.summer;
   const state = rules.votingState(term, now);
@@ -39,7 +39,7 @@ async function votingNotices(term, now) {
   }
 }
 
-// Req. 140, 133-a, 138
+// Req. 134, 143, 146
 async function registrationNotices(term, now) {
   const { registrationDeadline } = term.summer;
   const published = await CourseOffering.exists({ term: term._id, publicationStatus: 'published' });
@@ -69,7 +69,7 @@ async function registrationNotices(term, now) {
   }
 }
 
-// Req. 141 — one warning when a third of the hold time is left.
+// Req. 147 — one warning when a third of the hold time is left.
 async function seatWarnings(term, now) {
   const window = (term.summer.seatHoldMinutes * 60000) / 3;
   const due = await SummerRegistration.find({

@@ -2,7 +2,7 @@
 
 const mongoose = require('mongoose');
 
-// Reqs. 129–142 — the voting and registration settings of a Summer term, and a stamp for every notice that must be
+// Reqs. 129–148 — the voting and registration settings of a Summer term, and a stamp for every notice that must be
 // sent only once.
 const SummerSettingsSchema = new mongoose.Schema({
   votingStart: { type: Date, required: true },
