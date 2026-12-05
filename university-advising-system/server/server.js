@@ -42,7 +42,22 @@ const preferenceRoutes = require('./routes/preferenceRoutes');
 const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
 const probationRoutes = require('./routes/probationRoutes');
 const advisingReminderService = require('./services/advisingReminderService');
+const foodOrderRoutes = require('./routes/foodOrderRoutes');
 const app = express();
+
+const allowedOrigins = Array.from(
+  new Set([
+    config.CLIENT_URL,
+    config.CHEF_URL,
+  ].filter(Boolean))
+);
+
+const isAllowedOrigin = (origin, callback) => {
+  // Allow non-browser / same-origin / server-to-server requests with no Origin header
+  if (!origin) return callback(null, true);
+  if (allowedOrigins.includes(origin)) return callback(null, true);
+  return callback(new Error(`Origin ${origin} not allowed by CORS`));
+};
 
 // Database Connection
 if (config.NODE_ENV !== 'test') {
@@ -51,7 +66,7 @@ if (config.NODE_ENV !== 'test') {
 
 // Middleware
 app.use(cors({
-  origin: config.CLIENT_URL,
+  origin: isAllowedOrigin,
   credentials: true,
   // Req. 116 - let the SPA read the .ics download filename/metadata.
   exposedHeaders: ['Content-Disposition', 'X-Calendar-Timezone', 'X-Calendar-Event-Count'],
@@ -90,6 +105,8 @@ app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes);
+// Mini Talabat — campus food ordering & Chef portal API
+app.use('/api/food-orders', foodOrderRoutes);
 
 // Error Handling Middleware
 app.use(errorHandler);
