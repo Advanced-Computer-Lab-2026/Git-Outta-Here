@@ -65,7 +65,7 @@ describe('Req 1: log in', () => {
     const token = await tokenFor(A.nadia.email);
     await model('User').updateOne({ email: A.nadia.email }, { status: 'INACTIVE' });
     const res = await api.get('/api/auth/me', token);
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(401);
   });
 });
 
@@ -93,9 +93,9 @@ describe('Req 2: reset password with a one-time password', () => {
 
   test('TC-009: an invalid or expired OTP is rejected and the password does not change', async () => {
     await setOtp('654321', -1000);
-    expect([400, 401]).toContain((await reset('654321', 'Another#123')).status);
+    expect((await reset('654321', 'Another#123')).status).toBe(400);
     await setOtp('654321');
-    expect([400, 401]).toContain((await reset('000000', 'Another#123')).status);
+    expect((await reset('000000', 'Another#123')).status).toBe(401);
     expect((await reset('1234', 'Another#123')).status).toBe(400);
     expect((await login(email, 'BrandNew#1')).status).toBe(200);
   });
@@ -103,7 +103,7 @@ describe('Req 2: reset password with a one-time password', () => {
   test('TC-010: an OTP cannot be used twice', async () => {
     await setOtp('111222');
     expect((await reset('111222', 'FirstUse#1')).status).toBe(200);
-    expect([400, 401]).toContain((await reset('111222', 'SecondUse#1')).status);
+    expect((await reset('111222', 'SecondUse#1')).status).toBe(400);
   });
 
   test('TC-351: a new password that is too short is rejected and nothing changes', async () => {
@@ -215,7 +215,7 @@ describe('Req 5: notifications', () => {
   test('TC-353: a user cannot mark another user\'s notification as read', async () => {
     const [n] = await make(A.sara.email, 1);
     const res = await api.patch(`/api/notifications/${n._id}/read`, await tokenFor(A.ahmed.email));
-    expect([403, 404]).toContain(res.status);
+    expect(res.status).toBe(404);
     expect((await model('Notification').findById(n._id)).isRead).toBe(false);
   });
 

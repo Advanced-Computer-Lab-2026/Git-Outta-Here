@@ -30,6 +30,12 @@ for (const [k, v] of oldDesc) { const parts = k.split('/'); byTail.set(parts.sli
 
 // ── 2) descriptions for directories and for files introduced by the refactor ──
 const DIR = {
+  'src/components/advising/scheduleBuilder': 'Screens, cards and the state hook of the advising schedule builder',
+  'src/components/common/LoadingScreen': 'Interactive loading screen (mini-game) and the route wrapper that shows it',
+  'src/components/common/Message': 'The one success / error / warning message',
+  'src/components/common/MiniGame': 'Mini-game page opened from the top bar',
+  'src/components/common/StatusText': 'Status shown as coloured text with a dot',
+  'src/pages/student/wallet': 'Student awaiting payments, transactions and receipts pages',
   'public': 'Static assets available to the browser',
   'src': 'Frontend source code',
   'src/assets': 'Static media files',
@@ -71,6 +77,25 @@ const DIR = {
   'src/components/common/Toast': 'Toast notification display',
 };
 const FILE = {
+  'src/assets/icons/gameicon.png': 'Icon of the mini-game button in the top bar',
+  'src/components/common/LoadingScreen/InteractiveLoadingScreen.jsx': 'Loading screen with a progress strip and one of three mini-games',
+  'src/components/common/LoadingScreen/interactiveLoadingScreen.css': 'Styles for InteractiveLoadingScreen.jsx',
+  'src/components/common/LoadingScreen/RouteLoadingGate.jsx': 'Shows the loading screen while the first requests of a page are running',
+  'src/components/common/Message/Message.jsx': 'Success, error and warning message with an optional bold lead-in and dismiss button',
+  'src/components/common/MiniGame/MiniGamePage.jsx': 'The mini-game as a page, with an Exit button',
+  'src/components/common/StatusText/StatusText.jsx': 'Coloured status text with a dot; also the workflow status colours',
+  'src/context/LoadingContext.jsx': 'Counts running requests for the loading screen',
+  'src/pages/administrator/DashboardHero.jsx': 'Welcome band, list rows, next class card and helpers shared by the dashboards',
+  'src/pages/administrator/adminOverview.css': 'Styles shared by all role dashboards',
+  'src/pages/student/AdvisingStudentDashboard.jsx': 'Dashboard of an advising student',
+  'src/pages/student/AdvisingStudentsList.css': 'Styles for the advising students list',
+  'src/pages/student/NormalStudentDashboard.jsx': 'Dashboard of a normal (group schedule) student',
+  'src/pages/student/StudentDashboard.jsx': 'Picks the advising or normal student dashboard from the profile',
+  'src/pages/student/StudentScheduleHistoryPage.jsx': 'Slot-change requests of the signed-in student (Req 41)',
+  'src/pages/student/StudentSlotChangeDetailsPage.jsx': 'One of the own slot-change requests, with withdraw while pending (Reqs 41, 42)',
+  'src/pages/student/StudentSwapRequestSchedule.jsx': 'Schedule offered by an eligible swap request, with the swap action (Reqs 36, 37)',
+  'src/utils/courseOrder.js': 'Sorts course codes in catalogue order',
+  'src/utils/sounds.js': 'Web Audio sounds for notifications and messages',
   'src/components/administrator/ui/AdminCard.jsx': 'White card surface used on administrator pages',
   'src/components/administrator/ui/index.jsx': 'Exports the shared administrator primitives (loads adminUI.css)',
   'src/components/administrator/ui/Notice.jsx': 'Alert banner (error, success, warning)',

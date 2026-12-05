@@ -11,14 +11,15 @@ university-advising-system/testing/
 │   └── perFile.js                  # Gives each test file a private copy of the seeded database; sets test env values
 ├── helpers/
 │   ├── index.js                    # ACCOUNTS, tokenFor, api.get/post/put/patch/del, model(), connect()
-│   └── factories.js                # Builders for test states (courses, extra-hours requests, wallets, passed electives) and clean-up of seeded schedules and swaps
+│   ├── factories.js                # Builders for test states (courses, extra-hours requests, wallets, passed electives) and clean-up of seeded schedules and swaps
+│   └── clientSource.js             # Runs plain functions and services cut out of client source files, so tests check the real client code
 ├── integration/                    # Express app through supertest + in-memory database, one folder per feature group
 │   ├── auth/  users/  catalogue/  schedules/  advising/  finance/  graduation/  notifications/  history/
 │   ├── security/                   # rbac.test.js (route x role matrix) and knownGaps.json (empty: no route lets a denied role through)
 │   ├── crosscutting/  misc/        # DB-01..DB-07, X-01..X-10 and single cases
 │   └── *.test.js                   # the original Jest suites (advising phases 1-3, extra hours, graduation, notifications)
 ├── unit/                           # Pure logic and mocks
-│   └── ported/                     # The standalone scripts of the old tests/ folder, lifted into Jest unchanged
+│   └── ported/                     # The standalone scripts of the old tests/ folder, lifted into Jest
 ├── data/
 │   ├── curriculum.json             # Course hours and prerequisites from the MET/DMET curriculum sheet
 │   ├── proposed_test_cases.json    # The 131 gap-analysis cases (TC-350 to TC-480)

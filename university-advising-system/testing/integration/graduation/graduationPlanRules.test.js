@@ -171,18 +171,18 @@ describe('Req 104-106: update, delete and privacy', () => {
     const update = await api.put(`/api/graduation/${planId}`, mariam, { plannedTerms: [term(remaining.slice(0, 1))] });
     const del = await api.del(`/api/graduation/${planId}`, mariam);
     planId = (await create(mina, [term(remaining)])).body.data._id; // the bug let the other advisor delete it
-    expect([403, 404]).toContain(update.status);
-    expect([403, 404]).toContain(del.status);
+    expect(update.status).toBe(404);
+    expect(del.status).toBe(404);
   });
 
   test('TC-313: another advisor cannot open the draft', async () => {
     const res = await api.get(`/api/graduation/${planId}`, mariam);
-    expect([403, 404]).toContain(res.status);
+    expect(res.status).toBe(404);
   });
 
   test('TC-315, TC-189: neither the student nor the coordinator can open a private draft', async () => {
-    expect([403, 404]).toContain((await api.get(`/api/graduation/${planId}`, dinaToken)).status);
-    expect([403, 404]).toContain((await api.get(`/api/graduation/${planId}`, coordinator)).status);
+    expect((await api.get(`/api/graduation/${planId}`, dinaToken)).status).toBe(404);
+    expect((await api.get(`/api/graduation/${planId}`, coordinator)).status).toBe(404);
   });
 
   test('TC-186, TC-188: a submitted plan can be neither updated nor deleted', async () => {

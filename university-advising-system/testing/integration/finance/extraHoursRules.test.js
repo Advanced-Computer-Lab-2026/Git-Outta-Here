@@ -110,7 +110,7 @@ describe('Req 83: request extra credit hours - limits and prices', () => {
     const c = await F.course({ creditHours: 2 });
     const res = await create(kirollos, '67-10001', [c]);
     await model('ExtraHoursRequest').deleteMany({});
-    expect([400, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 });
 

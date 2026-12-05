@@ -283,7 +283,7 @@ describe('Req 16 / 17: academic terms', () => {
     ];
     for (const body of bad) {
       const res = await api.post('/api/terms', admin, body);
-      expect([400, 422]).toContain(res.status);
+      expect(res.status).toBe(400);
       expect(await model('AcademicTerm').countDocuments({ name: body.name })).toBe(0);
     }
   });

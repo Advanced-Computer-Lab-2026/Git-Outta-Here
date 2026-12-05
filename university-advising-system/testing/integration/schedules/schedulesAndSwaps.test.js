@@ -31,7 +31,7 @@ describe('Req 31: weekly schedule', () => {
 
   test('TC-065, TC-242: an advising student cannot see an incomplete draft (also by direct request)', async () => {
     const res = await schedule(sara, '67-10002');
-    expect([403, 404]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   test('TC-066: once the draft is Ready for Student Review the student sees it', async () => {
@@ -46,7 +46,7 @@ describe('Req 31: weekly schedule', () => {
   test('TC-379: reopening hides the schedule again until it is ready', async () => {
     const student = await model('Student').findOne({ studentId: '67-10002' });
     await model('ProcessedSchedule').updateOne({ student: student._id }, { scheduleStatus: 'Draft' });
-    expect([403, 404]).toContain((await schedule(sara, '67-10002')).status);
+    expect((await schedule(sara, '67-10002')).status).toBe(403);
     await model('ProcessedSchedule').updateOne({ student: student._id }, { scheduleStatus: 'Ready for Student Review' });
   });
 
@@ -58,7 +58,7 @@ describe('Req 31: weekly schedule', () => {
 
   test('TC-068: the administrator has read-only access (no write endpoint accepts the administrator)', async () => {
     const res = await api.post('/api/schedules/assign-group', admin, { studentId: '67-20003', studyGroup: '1', term: 'Winter 2026' });
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   test('TC-378: a normal student cannot read another student\'s weekly schedule', async () => {
@@ -380,7 +380,7 @@ describe('Req 35-39: whole-schedule swaps', () => {
   test('TC-082, TC-083, TC-388: only an open request can be withdrawn, and only by its owner', async () => {
     const student = await model('Student').findOne({ studentId: '70-20012' });
     const fresh = await model('SwapRequest').create({ requester: student._id, requesterGroup: '1', desiredGroups: ['3'], term: 'Winter 2026', status: 'Open' });
-    expect([403, 400]).toContain((await api.patch(`/api/schedules/swaps/${fresh._id}/withdraw`, kareem)).status);
+    expect((await api.patch(`/api/schedules/swaps/${fresh._id}/withdraw`, kareem)).status).toBe(403);
     expect((await model('SwapRequest').findById(fresh._id)).status).toBe('Open');
     expect((await api.patch(`/api/schedules/swaps/${fresh._id}/withdraw`, mona)).status).toBe(200);
     expect((await model('SwapRequest').findById(fresh._id)).status).toBe('Withdrawn');

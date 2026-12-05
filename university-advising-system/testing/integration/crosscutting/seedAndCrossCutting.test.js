@@ -77,7 +77,6 @@ describe('X-01: changing the student ID in a URL never exposes another student',
     const urls = [
       '/api/schedules/67-10001/weekly',
       '/api/schedules/67-10001/courses',
-      '/api/schedules/67-10001/swap-eligible-groups',
       '/api/advisors/academic-history/67-10001',
       '/api/advisors/transcript/67-10001/2025-2026',
       '/api/advisors/transcript/67-10001/2025-2026/pdf',
@@ -86,15 +85,16 @@ describe('X-01: changing the student ID in a URL never exposes another student',
     ];
     for (const url of urls) {
       const res = await api.get(url, sara);
-      expect([401, 403, 404]).toContain(res.status);
+      expect(res.status).toBe(403);
     }
+    expect((await api.get('/api/schedules/67-10001/swap-eligible-groups', sara)).status).toBe(404);
   });
 
   test('X-01: another student\'s extra-hours request and graduation plan are not readable', async () => {
     const F = require('../../helpers/factories');
     const request1 = await F.extraHoursRequest({ studentId: '67-10001', status: 'APPROVED', settlementStatus: 'Awaiting Payment Choice' });
-    expect([401, 403, 404]).toContain((await api.get(`/api/extra-hours/${request1._id}`, await tokenFor(A.sara.email))).status);
-    expect([401, 403, 404]).toContain((await api.get(`/api/extra-hours/${request1._id}/history`, await tokenFor(A.sara.email))).status);
+    expect((await api.get(`/api/extra-hours/${request1._id}`, await tokenFor(A.sara.email))).status).toBe(403);
+    expect((await api.get(`/api/extra-hours/${request1._id}/history`, await tokenFor(A.sara.email))).status).toBe(403);
   });
 });
 
@@ -107,15 +107,14 @@ describe('X-06 / X-07 / X-09 / X-10: robustness', () => {
     expect(res.body.message).toMatch(/expired|invalid/i);
   });
 
-  test('X-07: a large CSV import (3,000 rows) is handled or refused with a clear message', async () => {
+  test('X-07: a large CSV import (3,000 rows) is imported in full', async () => {
     const header = 'courseCode,courseName,creditHours,courseType,faculty,major,recommendedSemesters,offeringSeason,prerequisites';
     const rows = Array.from({ length: 3000 }, (_, i) => `BIG ${1000 + i},Big course ${i},2,elective,MET,CS,3,Winter,`);
     const file = path.join(os.tmpdir(), `big-${Date.now()}.csv`);
     fs.writeFileSync(file, [header, ...rows].join('\n'));
     const res = await request(getApp()).post('/api/courses/import-csv').set(bearer(await tokenFor(A.admin.email))).attach('file', file);
-    expect([201, 400, 413]).toContain(res.status);
-    if (res.status === 400) expect(res.body.message).toBeTruthy();
-    if (res.status === 201) expect(await model('Course').countDocuments({ courseCode: /^BIG / })).toBe(3000);
+    expect(res.status).toBe(201);
+    expect(await model('Course').countDocuments({ courseCode: /^BIG / })).toBe(3000);
   });
 
   test('X-09: each user receives only their own notifications', async () => {

@@ -72,13 +72,13 @@ beforeAll(async () => {
 });
 afterAll(disconnect);
 
-describe('X-02: role escalation - a role that is not allowed gets 401/403', () => {
+describe('X-02: role escalation - a role that is not allowed gets 403', () => {
   for (const [tc, req, method, url, allowed] of ROUTES) {
     for (const role of ALL_ROLES.filter((r) => !allowed.includes(r))) {
       const key = `${method} ${url}|${role}`;
       const run = async () => {
         const res = await api[method === 'delete' ? 'del' : method](url, tokens[role], {});
-        expect([401, 403]).toContain(res.status);
+        expect(res.status).toBe(403);
       };
       const name = `${tc} (Req ${req}): ${role} cannot ${method.toUpperCase()} ${url}`;
       if (KNOWN_GAPS.has(key)) test.failing(`${name} [KNOWN BUG BUG-002]`, run);

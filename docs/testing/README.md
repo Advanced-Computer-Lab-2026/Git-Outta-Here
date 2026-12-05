@@ -71,6 +71,8 @@ The tests found 37 backend bugs; all are fixed and each has a normal passing tes
 ### Environment notes
 
 - The seed holds requests, schedules and plans for manual demos. A test that needs to start without them removes them in its setup (`clearSchedules` and `clearSwapRequests` in `testing/helpers/factories.js`, or a `deleteMany`). `passElectives` gives a student the four electives a submitted graduation plan needs.
+- Client rules are tested on the real client source: `testing/helpers/clientSource.js` evaluates a top-level declaration or a service object taken from a client file (used by `unit/ported/mandatoryRemovalList.test.js` and `unit/ported/slotChangeCourseFilter.test.js`). Do not copy client logic into a test.
+- A refused request is asserted with the one status the API answers (for example `403`), not a list of acceptable ones. The exception is `TC-367` (invalid course type), which currently answers `500`.
 - Tests that depend on a deadline create or move term dates themselves; the seeded ACTIVE term's dates are relative to the day the seed runs.
 - `submitPlan` skips the "every remaining course assigned" check when `NODE_ENV` is `test`; the graduation tests switch `config.NODE_ENV` to `development` to exercise the real rule (see BUG-028).
 
