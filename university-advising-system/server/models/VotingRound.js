@@ -28,6 +28,7 @@ const VotingRoundSchema = new mongoose.Schema({
       votedAt: { type: Date, default: Date.now },
     }
   ],
+  reminderSentAt: { type: Date, default: null },
 }, { timestamps: true });
 
 module.exports = mongoose.model('VotingRound', VotingRoundSchema);
