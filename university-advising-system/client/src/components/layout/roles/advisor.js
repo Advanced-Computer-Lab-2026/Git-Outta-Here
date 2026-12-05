@@ -4,7 +4,7 @@ const navigationGroups = [
   {
     key: 'overview',
     label: 'Overview',
-    items: [{ to: '/advisor/dashboard', label: 'Dashboard' }],
+    items: [{ to: '/advisor/dashboard', label: 'Dashboard' }, { to: '/advisor/calendar', label: 'Calendar Sync' }],
   },
   {
     key: 'people',
@@ -16,6 +16,7 @@ const navigationGroups = [
     label: 'Academic',
     items: [
       { to: '/advisor/schedule-builder', label: 'Advising Schedules' },
+      { to: '/advisor/office-hours', label: 'Office Hours' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
     ],
   },
@@ -74,6 +75,12 @@ function handleBack({ navigate, pathname, search, locationState }) {
     else navigate('/advisor/requests/slot-changes');
     return;
   }
+  // A meeting returns to the tab it was opened from; opened directly, it goes up to Office Hours.
+  if (pathname.startsWith('/advisor/office-hours/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/office-hours');
+    return;
+  }
   if (pathname.includes('/students/')) {
     navigate('/advisor/students');
     return;
@@ -83,6 +90,9 @@ function handleBack({ navigate, pathname, search, locationState }) {
 
 function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
+  if (pathname === '/advisor/calendar') return 'Calendar Sync';
+  if (pathname === '/advisor/office-hours') return 'Office Hours';
+  if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';
   if (pathname === '/advisor/students') return 'Advisees';
   if (/^\/advisor\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';

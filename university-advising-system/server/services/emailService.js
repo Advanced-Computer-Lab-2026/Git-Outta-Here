@@ -1,4 +1,4 @@
-// Requirements: 2, 13, 118, 121, 145–148 — transactional email
+// Requirements: 2, 13, 118, 121, 145–148, 150–152 — transactional email
 
 const nodemailer = require('nodemailer');
 const config = require('../config/env');
@@ -104,7 +104,9 @@ class EmailService {
       }
       // Reqs. 145–148 — Summer notices carry the same title and text as the in-app notification.
       case 'SUMMER_NOTICE':
-        subject = extra.subject || 'Summer term update';
+      // Reqs. 150–152 — meeting changes and reminders.
+      case 'MEETING_NOTICE':
+        subject = extra.subject || (template === 'SUMMER_NOTICE' ? 'Summer term update' : 'Meeting update');
         body = `Hello ${name},
 
 ${extra.message || ''}

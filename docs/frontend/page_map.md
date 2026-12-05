@@ -17,6 +17,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 
 | Route | Access | Page component | Layout | Shared components | Services |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| `/student/calendar/callback` | Any signed-in user | `CalendarCallback` | – | – | – |
 | `/student/dashboard` | Student | `StudentDashboard` | `StudentLayout` | `AccountProfileView`, `DownloadIconButton`, `DownloadScheduleButton`, `Message`, `ProfileSchedule`, `ProfileView`, `ScheduleGrid`, `StatusText`, `ToastContainer`, `TransferIcons` | `adminService`, `api`, `calendarService`, `extraHoursService`, `graduationService`, `profileService`, `scheduleService`, `termService` |
 | `/student/profile` | Student | `ProfilePage` | `StudentLayout` | `AccountProfileView`, `DownloadIconButton`, `DownloadScheduleButton`, `Message`, `ProfileSchedule`, `ProfileView`, `ScheduleGrid`, `StatusText`, `ToastContainer`, `TransferIcons` | `profileService`, `scheduleService`, `termService` |
 | `/student/courses` | Student | `CoursesPage` | `StudentLayout` | – | `authStorage` |
@@ -35,8 +36,9 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | `StatusText`, `Table` | `graduationService` |
 | `/student/requests` | Student | Redirects to `/student/schedule-history` | – | – | – |
 | `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `ConfirmDialog`, `DeadlineNotice`, `Dropdown`, `Icons`, `Message`, `ScheduleGrid`, `SwapScheduleCarousel`, `ToastContainer` | `api`, `scheduleService` |
-| `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `DownloadIconButton`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
-| `/student/calendar/callback` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `DownloadIconButton`, `Loading`, `Message`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `scheduleService` |
+| `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `DownloadIconButton`, `Dropdown`, `LoadState`, `Loading`, `Message`, `ReminderPreferencesCard`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `meetingService`, `scheduleService`, `summerService` |
+| `/student/office-hours` | Student | `OfficeHoursView` (`role="student"`) | `StudentLayout` | `AvailabilityTab`, `BookingTab`, `ConfirmDialog`, `DatePicker`, `FilterDrawer`, `FollowUpsTab`, `Icons`, `LoadState`, `Loading`, `MeetingsTab`, `Message`, `MessageSlot`, `OfficeHoursView`, `StatusText`, `Table`, `ToastContainer` | `meetingService`, `summerService` |
+| `/student/office-hours/:meetingId` | Student | `MeetingDetails` (`role="student"`) | `StudentLayout` | `ConfirmDialog`, `DatePicker`, `DownloadIconButton`, `Dropdown`, `Icons`, `LoadState`, `Loading`, `MeetingDetails`, `MeetingDialogs`, `MeetingRecordCard`, `Message`, `MessageSlot`, `StatusText`, `ToastContainer`, `TransferIcons` | `meetingService`, `summerService` |
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
 | `/student/mini-game` | Student | `MiniGamePage` (`wrapperClass="acct-page"`) | `StudentLayout` | `InteractiveLoadingScreen`, `MiniGamePage` | – |
 | `/student/awaiting-payments` | Student | Redirects to `/student/transactions` | – | – | – |
@@ -98,6 +100,9 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/advisor/requests/exit-exams/new` | Advisor | `AdvisorExitExamRequestPage` | `AdvisorLayout` | `DeadlineNotice`, `Dropdown`, `Icons`, `Message`, `Table`, `ToastContainer` | `advisorService` |
 | `/advisor/requests/exit-exams/:requestId` | Advisor | `AdvisorExitExamRequestDetailsPage` | `AdvisorLayout` | `StatusText` | `advisorService` |
 | `/advisor/requests/extra-hours` | Advisor | `AdvisorExtraHoursRequestsPage` | `AdvisorLayout` | `ConfirmDialog`, `DatePicker`, `DeadlineNotice`, `Dropdown`, `ExportIconButton`, `ExtraHoursFinancialsView`, `Filter`, `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `advisorService`, `extraHoursService`, `summerService` |
+| `/advisor/office-hours` | Advisor | `OfficeHoursView` (`role="advisor"`) | `AdvisorLayout` | `AvailabilityTab`, `BookingTab`, `ConfirmDialog`, `DatePicker`, `FilterDrawer`, `FollowUpsTab`, `Icons`, `LoadState`, `Loading`, `MeetingsTab`, `Message`, `MessageSlot`, `OfficeHoursView`, `StatusText`, `Table`, `ToastContainer` | `meetingService`, `summerService` |
+| `/advisor/office-hours/:meetingId` | Advisor | `MeetingDetails` (`role="advisor"`) | `AdvisorLayout` | `ConfirmDialog`, `DatePicker`, `DownloadIconButton`, `Dropdown`, `Icons`, `LoadState`, `Loading`, `MeetingDetails`, `MeetingDialogs`, `MeetingRecordCard`, `Message`, `MessageSlot`, `StatusText`, `ToastContainer`, `TransferIcons` | `meetingService`, `summerService` |
+| `/advisor/calendar` | Advisor | `CalendarSyncPage` | `AdvisorLayout` | `ConfirmDialog`, `DownloadIconButton`, `Dropdown`, `LoadState`, `Loading`, `Message`, `ReminderPreferencesCard`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `meetingService`, `scheduleService`, `summerService` |
 | `/advisor/profile` | Advisor | `AdvisorProfilePage` | `AdvisorLayout` | `AccountProfileView`, `AdvisorStudentsCard`, `ProfileView` | `advisorService`, `profileService`, `termService` |
 | `/advisor/notifications` | Advisor | `NotificationsView` | `AdvisorLayout` | `NotificationsView` | – |
 | `/advisor/mini-game` | Advisor | `MiniGamePage` | `AdvisorLayout` | `InteractiveLoadingScreen`, `MiniGamePage` | – |
@@ -125,6 +130,9 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/financials` | Coordinator | `FinancialRecordsPage` | `CoordinatorLayout` | – | – |
 | `/coordinator/activity/:activityId` | Coordinator | `ScheduleActivityDetails` (`role="coordinator"`) | `CoordinatorLayout` | `ScheduleActivityDetails`, `ScheduleGrid` | `activitylogService` |
 | `/coordinator/activity` | Coordinator | `ActivityHistoryPage` | `CoordinatorLayout` | `DatePicker`, `Dropdown`, `ExportIconButton`, `Filter`, `ScheduleActivityHistory`, `SearchBar`, `Table`, `TransferIcons` | `activitylogService` |
+| `/coordinator/office-hours` | Coordinator | `OfficeHoursView` (`role="coordinator"`) | `CoordinatorLayout` | `AvailabilityTab`, `BookingTab`, `ConfirmDialog`, `DatePicker`, `FilterDrawer`, `FollowUpsTab`, `Icons`, `LoadState`, `Loading`, `MeetingsTab`, `Message`, `MessageSlot`, `OfficeHoursView`, `StatusText`, `Table`, `ToastContainer` | `meetingService`, `summerService` |
+| `/coordinator/office-hours/:meetingId` | Coordinator | `MeetingDetails` (`role="coordinator"`) | `CoordinatorLayout` | `ConfirmDialog`, `DatePicker`, `DownloadIconButton`, `Dropdown`, `Icons`, `LoadState`, `Loading`, `MeetingDetails`, `MeetingDialogs`, `MeetingRecordCard`, `Message`, `MessageSlot`, `StatusText`, `ToastContainer`, `TransferIcons` | `meetingService`, `summerService` |
+| `/coordinator/calendar` | Coordinator | `CalendarSyncPage` | `CoordinatorLayout` | `ConfirmDialog`, `DownloadIconButton`, `Dropdown`, `LoadState`, `Loading`, `Message`, `ReminderPreferencesCard`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `meetingService`, `scheduleService`, `summerService` |
 | `/coordinator/profile` | Coordinator | `CoordinatorProfilePage` | `CoordinatorLayout` | `AccountProfileView`, `ProfileView`, `RecentActivityCard` | `activitylogService`, `profileService`, `termService` |
 | `/coordinator/notifications` | Coordinator | `NotificationsView` | `CoordinatorLayout` | `NotificationsView` | – |
 | `/coordinator/schedule-templates` | Coordinator | `ScheduleTemplate` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `Dropdown`, `Icons`, `Message`, `Notice`, `PageHeading`, `PillButton`, `ScheduleTemplate`, `StateBlock`, `Table`, `TemplateGrid`, `ToastContainer` | `offeringService`, `templateService`, `termService` |
@@ -193,9 +201,9 @@ Routes whose pages (or the components they render) use the filter bar:
 
 | Portal | Routes |
 | :--- | :--- |
-| Student | `/student/schedule-history`, `/student/registered-courses`, `/student/transactions`, `/student/transactions/deferred/:id`, `/student/transactions/receipts/:id`, `/student/transactions/refunds/:id`, `/student/extra-hours` |
-| Advisor | `/advisor/students`, `/advisor/schedule-builder`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours` |
-| Coordinator | `/coordinator/students`, `/coordinator/students/:id/advisor`, `/coordinator/students/:id/history`, `/coordinator/advisors`, `/coordinator/pending-work`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/slot-changes`, `/coordinator/graduation-plans`, `/coordinator/graduation-plans/:planId`, `/coordinator/activity`, `/coordinator/schedule-templates`, `/coordinator/schedule-builder`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
+| Student | `/student/schedule-history`, `/student/registered-courses`, `/student/office-hours`, `/student/transactions`, `/student/transactions/deferred/:id`, `/student/transactions/receipts/:id`, `/student/transactions/refunds/:id`, `/student/extra-hours` |
+| Advisor | `/advisor/students`, `/advisor/schedule-builder`, `/advisor/requests/slot-changes`, `/advisor/graduation-plans`, `/advisor/requests/exit-exams`, `/advisor/requests/extra-hours`, `/advisor/office-hours` |
+| Coordinator | `/coordinator/students`, `/coordinator/students/:id/advisor`, `/coordinator/students/:id/history`, `/coordinator/advisors`, `/coordinator/pending-work`, `/coordinator/requests/mandatory-removal`, `/coordinator/requests/slot-changes`, `/coordinator/graduation-plans`, `/coordinator/graduation-plans/:planId`, `/coordinator/activity`, `/coordinator/office-hours`, `/coordinator/schedule-templates`, `/coordinator/schedule-builder`, `/coordinator/extra-hours-financials`, `/coordinator/requests/extra-hours`, `/coordinator/requests/exit-exams` |
 | Administrator | `/admin/students`, `/admin/students/:id/history`, `/admin/users`, `/admin/terms/new`, `/admin/terms/:id/edit`, `/admin/terms`, `/admin/courses/new`, `/admin/courses/:id/edit`, `/admin/courses`, `/admin/offerings/new`, `/admin/offerings/:id/edit`, `/admin/offerings`, `/admin/activity`, `/admin/extra-hours-financials` |
 
 ## Service endpoints
@@ -336,6 +344,27 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /mandatory-courses/requests`
 - `GET /mandatory-courses/requests/:id`
 - `PATCH /mandatory-courses/requests/:id/respond`
+
+### `meetingService`
+
+- `DELETE /meetings/:id/change-requests`
+- `DELETE /meetings/slots/:id`
+- `GET /meetings`
+- `GET /meetings/:id`
+- `GET /meetings/:id/calendar.ics`
+- `GET /meetings/:id/reschedule-slots`
+- `GET /meetings/follow-ups`
+- `GET /meetings/reminder-preferences`
+- `GET /meetings/slots/available`
+- `GET /meetings/slots/mine`
+- `PATCH /meetings/slots/:id`
+- `POST /meetings`
+- `POST /meetings/:id/cancel`
+- `POST /meetings/:id/change-requests`
+- `POST /meetings/:id/change-requests/decision`
+- `POST /meetings/slots`
+- `PUT /meetings/:id/record`
+- `PUT /meetings/reminder-preferences`
 
 ### `notificationService`
 

@@ -33,6 +33,8 @@ const TYPE = Object.freeze({
   SUMMER_VOTING: 'SUMMER_VOTING',
   SUMMER_REGISTRATION: 'SUMMER_REGISTRATION',
   SUMMER_PAYMENT: 'SUMMER_PAYMENT',
+  // Reqs. 150–154 — office hour and coordinator meetings.
+  MEETING: 'MEETING',
   // Advisor-facing events (Req. 119). Delivered with `notifyAdvisor`, never
   // through the student `TYPE_AUDIENCE` gate.
   ADVISOR_ASSIGNED: 'ADVISOR_ASSIGNED',
@@ -68,6 +70,11 @@ const EVENT = Object.freeze({
   // Req. 121 — advising-deadline reminder for an assigned schedule that remains
   // open before the advising deadline.
   REMINDER: 'REMINDER',
+  // Reqs. 150–154 — meeting lifecycle events.
+  BOOKED: 'BOOKED',
+  CHANGE_REQUESTED: 'CHANGE_REQUESTED',
+  DECLINED: 'DECLINED',
+  FOLLOW_UP: 'FOLLOW_UP',
 });
 
 /**
@@ -97,6 +104,7 @@ const TYPE_AUDIENCE = Object.freeze({
   // accidental `notifyStudent` call cannot deliver it to a student.
   [TYPE.ADVISOR_ASSIGNED]: [],
   [TYPE.PROBATION_WARNING]: ['ADVISING'],
+  [TYPE.MEETING]: ['ADVISING'],
   // Req. 121 — advisor/coordinator-only type: an empty audience guarantees that
   // even an accidental `notifyStudent` call cannot deliver a deadline reminder
   // to a student. Advisor delivery goes through `notifyAdvisor` and coordinator

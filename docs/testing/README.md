@@ -7,7 +7,7 @@ All backend tests live in `university-advising-system/testing/` and run with Jes
 - Node.js 18 or newer and the installed dependencies (`npm install` at `university-advising-system/`, which also installs `mongodb-memory-server` for the server workspace).
 - The first run downloads a MongoDB binary (about 100 MB) into the local cache. After that, runs work offline.
 - No `.env` values are needed for the tests: the test setup (`testing/setup/perFile.js`) sets `NODE_ENV=test`, a test `JWT_SECRET`, and clears the mail credentials so the email service uses its console fallback (no mail is ever sent).
-- Mongo, Gmail, Google OAuth and the payment gateway are never contacted. The calendar tests stub `fetch`.
+- Mongo, Gmail, Google OAuth and the payment gateway are never contacted: the setup blanks the mail and Google variables, and the calendar and meeting tests stub `fetch`.
 
 ## 2. Execution
 
@@ -36,7 +36,7 @@ npm --prefix server run test -- integration/schedules/slotChanges.test.js -t "TC
 
 ### Test matrix (workbook -> test)
 
-The master list of test cases is `testing/TEST_MASTER.xlsx` (545 cases: the 349 from `test cases - ACL.xlsx`, 158 from the gap analysis and 38 for the Summer term, the bugs fixed since and the seed rules, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
+The master list of test cases is `testing/TEST_MASTER.xlsx` (595 cases: the 349 from `test cases - ACL.xlsx`, 158 from the gap analysis, 38 for the Summer term, the bugs fixed since and the seed rules, and 50 for office hours and meetings, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
 
 ```powershell
 python -X utf8 university-advising-system/testing/tools/build_workbook.py "C:\path\to\test cases - ACL.xlsx"
@@ -58,6 +58,7 @@ Sheets: Test Cases (with test data, automation status and file), Test Accounts, 
 | `integration/finance`, `integration/*extraHours*`, `integration/req89_97_integration` | Reqs 83-102: extra hours, wallet, payments, receipts, refunds |
 | `integration/graduation`, `integration/graduation*` | Reqs 103-115: graduation plans and exit exams |
 | `integration/notifications` | Reqs 116-121: calendar sync, notification events, probation warning, deadline reminders |
+| `integration/meetings` | Reqs 149-155: office hours, booking, changes, reminders, calendar events and files, records (`testing/helpers/meetings.js` mocks Google) |
 | `integration/history` | Reqs 122-126: pending-work data, schedule activity history |
 | `integration/security` | X-01/X-02: route-by-role matrix (`rbac.test.js`) |
 | `integration/summer` | Reqs 129-148: Summer settings, voting, publishing, registration, payment, requests, finalization, and the seeded voting list in graduation plans (`unit/summerSeating.test.js` covers group choice) |

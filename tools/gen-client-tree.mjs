@@ -35,6 +35,7 @@ const DIR = {
   'src/components/common/Message': 'The one success / error / warning message',
   'src/components/common/MiniGame': 'Mini-game page opened from the top bar',
   'src/components/common/StatusText': 'Status shown as coloured text with a dot',
+  'src/components/meetings': 'Office hours and meetings (Req. 149-155)',
   'src/pages/student/wallet': 'Student awaiting payments, transactions and receipts pages',
   'public': 'Static assets available to the browser',
   'src': 'Frontend source code',

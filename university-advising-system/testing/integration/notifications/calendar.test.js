@@ -62,9 +62,10 @@ describe('event building and .ics generation (no server needed)', () => {
 });
 
 describe('HTTP contract', () => {
-  test('TC-203: unauthenticated requests are rejected and staff cannot use the student calendar endpoints', async () => {
+  test('TC-203: unauthenticated requests are rejected and staff cannot synchronize or export a student schedule', async () => {
     expect((await api.get('/api/calendar/status')).status).toBe(401);
-    expect((await api.get('/api/calendar/status', advisor)).status).toBe(403);
+    expect((await api.post('/api/calendar/sync', advisor, {})).status).toBe(403);
+    expect((await api.get('/api/calendar/export', advisor)).status).toBe(403);
   });
 
   test('TC-203, TC-204: status shows provider and connection state and never exposes tokens', async () => {

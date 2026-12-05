@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 200 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 218 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -290,11 +290,11 @@ Details: [calendar.md](calendar.md)
 
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
-| GET | `/api/calendar/status` | STUDENT | `getStatus` |
-| GET | `/api/calendar/connect/:provider` | STUDENT | `getConnectUrl` |
-| POST | `/api/calendar/connect` | STUDENT | `connect` |
+| GET | `/api/calendar/status` | STUDENT, ADVISOR, COORDINATOR | `getStatus` |
+| GET | `/api/calendar/connect/:provider` | STUDENT, ADVISOR, COORDINATOR | `getConnectUrl` |
+| POST | `/api/calendar/connect` | STUDENT, ADVISOR, COORDINATOR | `connect` |
 | POST | `/api/calendar/sync` | STUDENT | `sync` |
-| POST | `/api/calendar/disconnect` | STUDENT | `disconnect` |
+| POST | `/api/calendar/disconnect` | STUDENT, ADVISOR, COORDINATOR | `disconnect` |
 | GET | `/api/calendar/export` | STUDENT | `exportIcs` |
 
 ## `/api/activity` (activityRoutes.js)
@@ -357,6 +357,31 @@ Details: [summer.md](summer.md)
 | PUT | `/api/summer/requests/:requestId/advisor-decision` | ADVISOR | `advisorDecision` |
 | GET | `/api/summer/schedules` | ADVISOR, COORDINATOR | `getSchedules` |
 | POST | `/api/summer/schedules/:studentId/finalize` | ADVISOR, COORDINATOR | `finalizeSchedule` |
+
+## `/api/meetings` (meetingRoutes.js)
+
+Details: [-](#)
+
+| Method | Path | Roles | Handler |
+| :--- | :--- | :--- | :--- |
+| GET | `/api/meetings/slots/mine` | ADVISOR, COORDINATOR | `getMySlots` |
+| GET | `/api/meetings/slots/available` | STUDENT, ADVISOR | `getAvailableSlots` |
+| POST | `/api/meetings/slots` | ADVISOR, COORDINATOR | `publishSlots` |
+| PATCH | `/api/meetings/slots/:slotId` | ADVISOR, COORDINATOR | `updateSlot` |
+| DELETE | `/api/meetings/slots/:slotId` | ADVISOR, COORDINATOR | `withdrawSlot` |
+| GET | `/api/meetings/follow-ups` | STUDENT | `getFollowUps` |
+| GET | `/api/meetings/reminder-preferences` | any logged-in user | `getReminderPreferences` |
+| PUT | `/api/meetings/reminder-preferences` | any logged-in user | `setReminderPreferences` |
+| GET | `/api/meetings` | any logged-in user | `list` |
+| POST | `/api/meetings` | STUDENT, ADVISOR | `book` |
+| GET | `/api/meetings/:meetingId` | any logged-in user | `getOne` |
+| GET | `/api/meetings/:meetingId/reschedule-slots` | any logged-in user | `getRescheduleSlots` |
+| GET | `/api/meetings/:meetingId/calendar.ics` | any logged-in user | `downloadCalendarFile` |
+| POST | `/api/meetings/:meetingId/cancel` | any logged-in user | `cancel` |
+| POST | `/api/meetings/:meetingId/change-requests` | any logged-in user | `requestChange` |
+| POST | `/api/meetings/:meetingId/change-requests/decision` | any logged-in user | `decideChange` |
+| DELETE | `/api/meetings/:meetingId/change-requests` | any logged-in user | `withdrawChange` |
+| PUT | `/api/meetings/:meetingId/record` | ADVISOR, COORDINATOR | `record` |
 
 ## `/api/templates` (templateRoutes.js)
 

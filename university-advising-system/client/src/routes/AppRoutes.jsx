@@ -2,6 +2,9 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
+import CalendarCallback from './CalendarCallback';
+import OfficeHoursView from '../components/meetings/OfficeHoursView';
+import MeetingDetails from '../components/meetings/MeetingDetails';
 import NotificationsView from '../components/common/NotificationsView/NotificationsView';
 import ScheduleActivityDetails from '../components/common/ScheduleActivityHistory/ScheduleActivityDetails';
 import ScheduleTemplate from '../components/schedule/ScheduleTemplate';
@@ -115,6 +118,9 @@ export default function AppRoutes() {
 
       {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
+        {/* Reqs. 116, 153 - Google's one return address; forwards to the Calendar Sync page of the role. */}
+        <Route path="/student/calendar/callback" element={<CalendarCallback />} />
+
         {/* Student Routes - Unified in StudentLayout */}
         <Route element={<RoleRoute allowedRoles={['student']} />}>
           <Route path="/student/dashboard" element={<StudentLayout>{gate(<StudentDashboard />, 'acct-page')}</StudentLayout>} />
@@ -137,7 +143,8 @@ export default function AppRoutes() {
           <Route path="/student/requests" element={<Navigate to="/student/schedule-history" replace />} />
           <Route path="/student/preferences" element={<StudentLayout>{gate(<PreferencesPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/calendar" element={<StudentLayout>{gate(<CalendarSyncPage />, 'acct-page')}</StudentLayout>} />
-          <Route path="/student/calendar/callback" element={<StudentLayout>{gate(<CalendarSyncPage />, 'acct-page')}</StudentLayout>} />
+          <Route path="/student/office-hours" element={<StudentLayout>{gate(<OfficeHoursView role="student" />, 'acct-page')}</StudentLayout>} />
+          <Route path="/student/office-hours/:meetingId" element={<StudentLayout>{gate(<MeetingDetails role="student" />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/notifications" element={<StudentLayout>{gate(<NotificationsView />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/mini-game" element={<StudentLayout><MiniGamePage wrapperClass="acct-page" /></StudentLayout>} />
           {/* Financials & Extra Hours Hub */}
@@ -173,6 +180,9 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/exit-exams/new" element={<AdvisorLayout>{gate(<AdvisorExitExamRequestPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/exit-exams/:requestId" element={<AdvisorLayout>{gate(<AdvisorExitExamRequestDetailsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout>{gate(<AdvisorExtraHoursRequestsPage />)}</AdvisorLayout>} />
+          <Route path="/advisor/office-hours" element={<AdvisorLayout>{gate(<OfficeHoursView role="advisor" />, 'acct-page')}</AdvisorLayout>} />
+          <Route path="/advisor/office-hours/:meetingId" element={<AdvisorLayout>{gate(<MeetingDetails role="advisor" />, 'acct-page')}</AdvisorLayout>} />
+          <Route path="/advisor/calendar" element={<AdvisorLayout>{gate(<CalendarSyncPage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout>{gate(<AdvisorProfilePage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
           <Route path="/advisor/mini-game" element={<AdvisorLayout><MiniGamePage /></AdvisorLayout>} />
@@ -199,6 +209,9 @@ export default function AppRoutes() {
           <Route path="/coordinator/financials" element={<CoordinatorLayout>{gate(<FinancialRecordsPage />)}</CoordinatorLayout>} />
           <Route path="/coordinator/activity/:activityId" element={<CoordinatorLayout>{gate(<ScheduleActivityDetails role="coordinator" />)}</CoordinatorLayout>} />
           <Route path="/coordinator/activity" element={<CoordinatorLayout>{gate(<ActivityHistoryPage />)}</CoordinatorLayout>} />
+          <Route path="/coordinator/office-hours" element={<CoordinatorLayout>{gate(<OfficeHoursView role="coordinator" />, 'acct-page')}</CoordinatorLayout>} />
+          <Route path="/coordinator/office-hours/:meetingId" element={<CoordinatorLayout>{gate(<MeetingDetails role="coordinator" />, 'acct-page')}</CoordinatorLayout>} />
+          <Route path="/coordinator/calendar" element={<CoordinatorLayout>{gate(<CalendarSyncPage />, 'acct-page')}</CoordinatorLayout>} />
           <Route path="/coordinator/profile" element={<CoordinatorLayout>{gate(<CoordinatorProfilePage />, 'acct-page')}</CoordinatorLayout>} />
           <Route path="/coordinator/notifications" element={<CoordinatorLayout>{gate(<NotificationsView />)}</CoordinatorLayout>} />
           <Route path="/coordinator/schedule-templates" element={<CoordinatorLayout>{gate(<ScheduleTemplate />)}</CoordinatorLayout>} />
