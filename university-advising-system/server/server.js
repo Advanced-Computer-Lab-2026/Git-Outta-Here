@@ -88,7 +88,6 @@ app.use('/api/activity', activityRoutes);
 app.use('/api/preferences', preferenceRoutes); // Req 57
 app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
-
 app.use('/api/advisor-summer', require('./routes/advisorSummerRoutes'));
 app.use('/api/summer', require('./routes/summerRoutes'));
 // Mount template routes (Req. 28, 29)

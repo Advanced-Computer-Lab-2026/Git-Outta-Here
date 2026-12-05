@@ -1415,6 +1415,29 @@ exports.finalizeOfferings = async (req, res, next) => {
                         paidCount,
                         minRequired: offering.minEnrollment,
                     });
+
+                     try {
+                        const allStudents = await Student.find({ studentType: 'ADVISING', enrollmentStatus: 'ACTIVE' }).populate('user', 'email fullName');
+                        for (const s of allStudents) {
+                            if (!s.user) continue;
+                            await notificationService.notifyStudent(s._id, {
+                                type: 'SUMMER_REGISTRATION_OPEN',
+                                title: 'Summer Registration is Open',
+                                message: `Registration is now open for ${offering.course?.courseCode}.`,
+                                relatedEntity: { kind: 'CourseOffering', id: offering._id }
+                            });
+                            if (s.user.email) {
+                                await emailService.execute({
+                                    template: 'GENERIC_NOTIFICATION',
+                                    email: s.user.email,
+                                    name: s.user.fullName,
+                                    extra: { message: `Summer registration is now open for ${offering.course?.courseCode}!` }
+                                });
+                            }
+                        }
+                    } catch (e) {
+                        console.error('Registration open email failed:', e.message);
+                    }
                 }
 
                 continue;
@@ -1636,13 +1659,16 @@ exports.finalizeOfferings = async (req, res, next) => {
                 minRequired: offering.minEnrollment,
                 refundedCount: refundCount,
             });
-
+ 
             // Notify only students affected by this cancellation.
             const uniqueStudentIds = [...new Set(affectedStudentIds)];
+            const affectedStudents = await Student.find({ _id: { $in: uniqueStudentIds } }).populate('user', 'email fullName');
 
-            for (const studentId of uniqueStudentIds) {
+            for (const student of affectedStudents) {
+                if (!student.user) continue;
                 try {
-                    await notificationService.notifyStudent(studentId, {
+                    // 1. In-app
+                    await notificationService.notifyStudent(student._id, {
                         type: 'SUMMER_COURSE_CANCELLED',
                         title: 'Summer Course Cancelled',
                         message:
@@ -1650,6 +1676,18 @@ exports.finalizeOfferings = async (req, res, next) => {
                             `Any paid tuition was refunded to your wallet.`,
                         relatedId: offering._id,
                     });
+
+                    // 2. Email
+                    if (student.user.email) {
+                        await emailService.execute({
+                            template: 'GENERIC_NOTIFICATION',
+                            email: student.user.email,
+                            name: student.user.fullName,
+                            extra: { 
+                                message: `Your Summer course (${offering.course?.courseCode || ''}) was cancelled due to low enrollment. Any paid tuition has been refunded to your wallet.` 
+                            }
+                        });
+                    }
                 } catch (notifyErr) {
                     console.error(
                         'Summer cancellation notification failed:',
@@ -2805,22 +2843,35 @@ offering.evaluationStatus = 'completed';
 await offering.save({ session });
         });
 
-        // Notify only students affected by this cancellation.
-        const uniqueStudentIds = [...new Set(affectedStudentIds)];
+                    // Notify only students affected by this cancellation.
+            const uniqueStudentIds = [...new Set(affectedStudentIds)];
+            const affectedStudents = await Student.find({ _id: { $in: uniqueStudentIds } }).populate('user', 'email fullName');
 
-        for (const studentId of uniqueStudentIds) {
-            try {
-                await notificationService.notifyStudent(studentId, {
-                    type: 'SUMMER_COURSE_CANCELLED',
-                    title: 'Summer Course Cancelled',
-                    message:
-                        `${courseCode} was cancelled. ` +
-                        (refundAmount > 0
-                            ? `${refundAmount} EGP refunded to your wallet.`
-                            : 'No payment was required.'),
-                    relatedId: offeringId,
-                });
-            } catch (notifyErr) {
+            for (const student of affectedStudents) {
+                if (!student.user) continue;
+                try {
+                    // 1. In-app
+                    await notificationService.notifyStudent(student._id, {
+                        type: 'SUMMER_COURSE_CANCELLED',
+                        title: 'Summer Course Cancelled',
+                        message:
+                            `${offering.course?.courseCode || 'Your Summer course'} was cancelled. ` +
+                            `Any paid tuition was refunded to your wallet.`,
+                        relatedId: offering._id,
+                    });
+
+                    // 2. Email
+                    if (student.user.email) {
+                        await emailService.execute({
+                            template: 'GENERIC_NOTIFICATION',
+                            email: student.user.email,
+                            name: student.user.fullName,
+                            extra: { 
+                                message: `Your Summer course (${offering.course?.courseCode || ''}) was cancelled due to low enrollment. Any paid tuition has been refunded to your wallet.` 
+                            }
+                        });
+                    }
+                } catch (notifyErr) {
                 console.error(
                     'Summer cancellation notification failed:',
                     notifyErr.message

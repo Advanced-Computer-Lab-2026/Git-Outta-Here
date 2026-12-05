@@ -27,3 +27,5 @@ router.post(
   role(['ADVISOR']),
   controller.generateSummerSchedule
 );
+
+module.exports = router;

@@ -11,11 +11,11 @@ const VotingRound = require('../models/VotingRound');
 const notificationService = require('../services/notificationService');
 const emailService = require('../services/emailService');     
 const CourseOffering = require('../models/CourseOffering');    
-const Notification = require('../models/Notification');  
-const SummerRegistration = require('../models/SummerRegistration');
+const Notification = require('../models/Notification');   
 
 
 const { successResponse, errorResponse } = require('../utils/response');
+let reminderInterval = null;
 
 // Resolve the logged-in advisor from the authenticated User.
 const findCurrentAdvisor = async (userId) => {
@@ -38,7 +38,7 @@ const loadOwnedStudent = async (req, res) => {
     return null;
   }
 
-  const student = await Student.findById(studentId).populate('user', 'name email');
+  const student = await Student.findById(studentId).populate('user', 'fullName  email');
 
   if (!student) {
     errorResponse(res, 'Student not found', 404);
@@ -74,7 +74,7 @@ const loadOwnedStudent = async (req, res) => {
         advisor: advisor._id,
         studentType: "ADVISING",
       })
-        .populate("user", "name email")
+        .populate("user", "fullName  email")
         .select("studentId major currentSemester user")
         .sort({ studentId: 1 })
         .lean();
@@ -123,7 +123,7 @@ const loadOwnedStudent = async (req, res) => {
         studentId: student.studentId,
         major: student.major,
         currentSemester: student.currentSemester,
-        name: student.user?.name || null,
+        name: student.user?.fullName  || null,
         email: student.user?.email || null,
         summerRegistrationCount: countByStudent[student._id.toString()] || 0,
       }));
@@ -215,7 +215,7 @@ const loadOwnedStudent = async (req, res) => {
             studentId: student.studentId,
             major: student.major,
             currentSemester: student.currentSemester,
-            name: student.user?.name || null,
+            name: student.user?.fullName  || null,
             email: student.user?.email || null,
           },
           count: registrations.length,
@@ -390,6 +390,21 @@ async function runSummerReminders() {
   const now = new Date();
   const next24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const next25Hours = new Date(now.getTime() + 25 * 60 * 60 * 1000);
+
+// TEMPORARY HARDCODE FOR TESTING
+//   const now = new Date('2026-12-05T12:00:00.000Z'); 
+//   const next24Hours = new Date('2026-12-05T13:00:00.000Z'); 
+//   const next25Hours = new Date('2026-12-06T14:00:00.000Z');  
+
+ // HARDCODE FOR TESTING REGISTRATION REMINDER
+//   const now = new Date('2026-12-13T23:30:00.000Z');
+//   const next24Hours = new Date('2026-12-14T23:30:00.000Z');
+//   const next25Hours = new Date('2026-12-15T00:30:00.000Z');
+
+// HARDCODE FOR TESTING PAYMENT WARNING
+    // const now = new Date('2026-12-07T12:00:00.000Z');
+    // const next24Hours = new Date('2026-12-08T11:55:00.000Z'); 
+    // const next25Hours = new Date('2026-12-08T12:05:00.000Z');
 
   try {
     // ==========================================
