@@ -1,0 +1,36 @@
+[
+  {
+    "orderNumber": "ORD-100101",
+    "customerEmail": "mina.advisor@guc.edu.eg",
+    "outletName": "Pronto Cafe",
+    "items": [
+      { "itemName": "Grilled Chicken Panini", "quantity": 1 },
+      { "itemName": "Iced Caramel Latte", "quantity": 1 }
+    ],
+    "fulfillmentType": "DELIVERY",
+    "deliveryLocation": "C7.302",
+    "specialInstructions": "Extra napkins please",
+    "paymentMethod": "GATEWAY",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "status": "PREPARING",
+    "estimatedMinutes": 12,
+    "minutesAgo": 8
+  },
+  {
+    "orderNumber": "ORD-100102",
+    "customerEmail": "mina.advisor@guc.edu.eg",
+    "outletName": "Friends Campus Kitchen",
+    "items": [
+      { "itemName": "Crispy Chicken Rice Bowl", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "CASH",
+    "paymentStatus": "PENDING",
+    "status": "PLACED",
+    "estimatedMinutes": null,
+    "minutesAgo": 2
+  }
+]

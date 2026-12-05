@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Mulliri Cafe",
+    "location": "Building D - Ground Floor",
+    "operatingHours": "08:00 AM - 05:30 PM",
+    "isOpen": true,
+    "supportsDelivery": true,
+    "chefEmail": "chef.mulliri@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "Grilled Chicken Panini",
+        "description": "Ciabatta bread, grilled chicken breast, pesto, and mozzarella",
+        "category": "SANDWICHES",
+        "price": 115,
+        "prepTimeMinutes": 12,
+        "isAvailable": true
+      },
+      {
+        "name": "Iced Caramel Latte",
+        "description": "Double espresso over ice with milk and caramel drizzle",
+        "category": "DRINKS",
+        "price": 65,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      },
+      {
+        "name": "Chocolate Chip Muffin",
+        "description": "Freshly baked bakery muffin",
+        "category": "DESSERTS",
+        "price": 45,
+        "prepTimeMinutes": 3,
+        "isAvailable": false
+      }
+    ]
+  },
+  {
+    "name": "Friends Campus Kitchen",
+    "location": "Food Court - Central Plaza",
+    "operatingHours": "08:30 AM - 06:00 PM",
+    "isOpen": true,
+    "supportsDelivery": false,
+    "chefEmail": "chef.friends@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "Crispy Chicken Rice Bowl",
+        "description": "Steamed basmati rice, crispy tenders, and garlic dip",
+        "category": "MEALS",
+        "price": 140,
+        "prepTimeMinutes": 15,
+        "isAvailable": true
+      },
+      {
+        "name": "Mint Lemonade",
+        "description": "Freshly pressed lemon with garden mint",
+        "category": "DRINKS",
+        "price": 40,
+        "prepTimeMinutes": 4,
+        "isAvailable": true
+      }
+    ]
+  },
+  {
+    "name": "La Aroma Express",
+    "location": "Building B - Atrium",
+    "operatingHours": "09:00 AM - 03:00 PM",
+    "isOpen": false,
+    "supportsDelivery": true,
+    "chefEmail": "chef.aroma@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "Classic Croissant",
+        "description": "Butter croissant",
+        "category": "SNACKS",
+        "price": 50,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      }
+    ]
+  }
+]
