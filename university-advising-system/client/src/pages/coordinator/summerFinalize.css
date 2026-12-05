@@ -870,3 +870,428 @@
 .summer-finalize__created-item:not(:disabled):hover {
   filter: brightness(0.97);
 }
+
+/* Finalization review */
+
+.summer-finalize__final {
+  padding-top: 4px;
+}
+
+.summer-finalize__final-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.summer-finalize__final-heading h3 {
+  margin: 0 0 4px;
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.summer-finalize__final-heading p {
+  margin: 0;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+.summer-finalize__final-count {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border: 1px solid #e6dfcc;
+  border-radius: 20px;
+  background: #f7f6f1;
+  color: #4b4739;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summer-finalize__final-count.done {
+  border-color: #c9e8d4;
+  background: #e8f5ed;
+  color: #247447;
+}
+
+/* Published offerings container */
+.summer-finalize__created-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px;
+
+  border: 1px solid #e6dfcc;
+  border-radius: 8px;
+  background: #f7f6f1;
+}
+
+/* Individual offering cards */
+.summer-finalize__created-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 7px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 150px;
+  box-sizing: border-box;
+  padding: 15px 17px;
+
+  border: 1px solid #e6dfcc;
+  border-radius: 7px;
+  background: #fff;
+
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+/* Separate cards instead of horizontal separators */
+.summer-finalize__created-item + .summer-finalize__created-item {
+  border-top: 1px solid #e6dfcc;
+}
+
+/* Offering information */
+.summer-finalize__created-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.summer-finalize__created-info strong {
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.summer-finalize__created-info span {
+  display: block;
+  max-width: 100%;
+  color: #7c7767;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Registration status pill */
+.summer-finalize__created-info .summer-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  margin-top: 3px;
+  border-radius: 20px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Card interaction */
+.summer-finalize__created-item:not(:disabled):hover {
+  border-color: #cdc6b4;
+  box-shadow: 0 2px 7px rgba(30, 27, 19, 0.06);
+}
+
+.summer-finalize__created-item:disabled {
+  cursor: not-allowed;
+}
+
+/* Responsive layout */
+@media (max-width: 650px) {
+  .summer-finalize__created-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Graceful exit — match the Student Summer pages */
+
+.summer-finalize .student-summer__empty {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 40px 20px;
+
+  border: 1px solid #e8ebe5;
+  border-radius: 10px;
+  background: #fafbf9;
+
+  color: #858b84;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.summer-finalize .student-summer__empty strong {
+  display: block;
+  margin-bottom: 7px;
+
+  color: #454c45;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.summer-finalize .student-summer__empty p {
+  margin: 0;
+  color: #858b84;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* =========================================
+   STEP 3 — COMPACT FINALIZATION REVIEW
+========================================= */
+
+.summer-finalize__final {
+  padding-top: 2px;
+}
+
+/* Compact heading */
+.summer-finalize__final .summer-finalize__final-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.summer-finalize__final .summer-finalize__final-heading p {
+  margin: 0;
+  color: #7c7767;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.summer-finalize__final .summer-finalize__final-count {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid #e6dfcc;
+  border-radius: 20px;
+  background: #f7f6f1;
+  color: #4b4739;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Each section stays compact */
+.summer-finalize__final .summer-form-section {
+  margin: 0 0 16px;
+}
+
+.summer-finalize__final .summer-form-section h3 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 7px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #e6dfcc;
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Offering lists: no oversized outer container or grid */
+.summer-finalize__final .summer-finalize__created-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Each offering is a compact row */
+.summer-finalize__final .summer-finalize__created-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  border: 1px solid #e6dfcc;
+  border-radius: 5px;
+  background: #fff;
+  text-align: left;
+  box-shadow: none;
+}
+
+.summer-finalize__final .summer-finalize__created-item + .summer-finalize__created-item {
+  margin-top: 5px;
+  border-top: 1px solid #e6dfcc;
+}
+
+/* Offering details */
+.summer-finalize__final .summer-finalize__created-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.summer-finalize__final .summer-finalize__created-info strong {
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.summer-finalize__final .summer-finalize__created-info span {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+  color: #7c7767;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: unset;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the publish action compact */
+.summer-finalize__final .summer-finalize__created-item > .btn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+/* Published and cancelled status */
+.summer-finalize__final .summer-status {
+  width: fit-content;
+  margin-top: 2px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+/* Empty states: short and unobtrusive */
+.summer-finalize__final .summer-finalize__empty {
+  margin: 0;
+  padding: 7px 0;
+  color: #858071;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.summer-finalize__final .summer-finalize__empty strong {
+  font-size: 12px;
+}
+
+.summer-finalize__final .summer-finalize__empty p {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* Finalization result */
+.summer-finalize__final .summer-finalize__completed {
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 5px;
+}
+
+.summer-finalize__final .summer-finalize__completed-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.summer-finalize__final .summer-finalize__completed strong {
+  font-size: 12px;
+}
+
+.summer-finalize__final .summer-finalize__completed p {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Bottom actions */
+.summer-finalize__final .summer-finalize__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e6dfcc;
+}
+
+.summer-finalize__final .summer-finalize__actions .btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* No due offerings: inline message, not a large empty block */
+.summer-finalize__final .summer-finalize__actions > .summer-finalize__empty {
+  margin-left: auto;
+  padding: 0;
+  text-align: right;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .summer-finalize__final .summer-finalize__final-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .summer-finalize__final .summer-finalize__created-item {
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .summer-finalize__final .summer-finalize__created-item > .btn {
+    align-self: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .summer-finalize__final .summer-finalize__created-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .summer-finalize__final .summer-finalize__created-item > .btn {
+    align-self: flex-start;
+  }
+
+  .summer-finalize__final .summer-finalize__actions {
+    flex-wrap: wrap;
+  }
+
+  .summer-finalize__final .summer-finalize__actions > .summer-finalize__empty {
+    width: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+}

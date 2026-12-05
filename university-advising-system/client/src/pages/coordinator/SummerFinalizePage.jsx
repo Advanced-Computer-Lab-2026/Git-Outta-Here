@@ -51,6 +51,7 @@ import React, { useEffect, useMemo, useState } from 'react';
         .sort((a, b) => a - b);
     };
 
+
     const instructors = [
     'Albus Dumbledore',
     'Minerva McGonagall',
@@ -151,7 +152,8 @@ import React, { useEffect, useMemo, useState } from 'react';
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
-    const [confirmOpen, setConfirmOpen] = useState(false);
+const [confirmOpen, setConfirmOpen] = useState(false);
+const [actionConfirmation, setActionConfirmation] = useState(null);
 
     useEffect(() => {
         loadInitialData();
@@ -287,15 +289,81 @@ import React, { useEffect, useMemo, useState } from 'react';
         [results, existingCourseIds]
     );
 
-    // Saved drafts from the database.
-    const draftOfferings = useMemo(
-        () =>
+const handlePublishOffering = (offeringId) => {
+    setActionConfirmation({
+        type: 'publish',
+        offeringId,
+        title: 'Publish Summer offering?',
+        message: 'Students will be able to view and register for this offering once it is published.',
+        secondary: 'Make sure the offering details, schedule, price, and registration deadline are correct.',
+        confirmText: 'Publish Offering',
+    });
+};
+
+const confirmPublishOffering = async (offeringId) => {
+    setActionConfirmation(null);
+    setLoading(true);
+    setError('');
+    setMessage('');
+    setSummary(null);
+
+    try {
+        await api.post(`/summer/offerings/${offeringId}/publish`);
+
+        await loadTermOfferings(results.term, selectedRound);
+
+        setMessage(
+            'Summer offering published successfully. Students can now register.'
+        );
+    } catch (err) {
+        setError(
+            err.response?.data?.message ||
+            'Could not publish Summer offering.'
+        );
+    } finally {
+        setLoading(false);
+    }
+};
+   // Saved drafts that still need to be published.
+const draftOfferings = useMemo(
+    () =>
         termOfferings.filter(
             (offering) => offering.publicationStatus === 'draft'
         ),
-        [termOfferings]
-    );
+    [termOfferings]
+);
 
+// Offerings already published and visible to students.
+const publishedOfferings = useMemo(
+    () =>
+        termOfferings.filter(
+            (offering) => offering.publicationStatus === 'published'
+        ),
+    [termOfferings]
+);
+// Offerings cancelled after failing minimum enrollment.
+// Published offerings that have passed their deadline
+// and have not yet been evaluated.
+const duePublishedOfferings = publishedOfferings.filter((offering) => {
+    if (
+        !offering.registrationDeadline ||
+        offering.evaluationStatus === 'completed'
+    ) {
+        return false;
+    }
+
+    const deadline = new Date(offering.registrationDeadline);
+
+    return (
+        !Number.isNaN(deadline.getTime()) &&
+        deadline <= new Date()
+    );
+});
+
+// Offerings cancelled during or after finalization.
+const cancelledOfferings = termOfferings.filter(
+    (offering) => offering.publicationStatus === 'cancelled'
+);
     // During editing, the course is already an existing offering,
     // so it is not included in eligibleCourses.
     const selectedCourse = useMemo(() => {
@@ -616,13 +684,24 @@ if (!form.major || !validMajors.includes(form.major)) {
         return;
         }
 
-        if (
-        form.registrationDeadline &&
-        Number.isNaN(Date.parse(form.registrationDeadline))
-        ) {
-        setError('Please enter a valid registration deadline.');
-        return;
-        }
+       if (!form.registrationDeadline) {
+    setError('Please select a registration deadline.');
+    return;
+}
+
+const registrationDeadline = new Date(
+    `${form.registrationDeadline}T23:59:59`
+);
+
+if (Number.isNaN(registrationDeadline.getTime())) {
+    setError('Please enter a valid registration deadline.');
+    return;
+}
+
+if (registrationDeadline <= new Date()) {
+    setError('The registration deadline must be in the future.');
+    return;
+}
 
         setLoading(true);
 
@@ -636,23 +715,23 @@ if (!form.major || !validMajors.includes(form.major)) {
             semester: Number(form.semester),
         }));
 
-        const payload = {
-            roundId: results.roundId,
-            courseId: form.courseId,
-            term: results.term,
-            minEnrollment,
-            price,
-            registrationDeadline: form.registrationDeadline || undefined,
-            instructors: [instructor],
-            eligibleGroups,
-            slots: form.slots.map((slot) => ({
-            ...slot,
-            instructor,
-            room: slot.room.trim(),
-            groupNumber: Number(slot.groupNumber),
-            maxCapacity: Number(slot.maxCapacity),
-            })),
-        };
+      const payload = {
+    roundId: selectedRound,
+    courseId: form.courseId,
+    term: results.term,
+    minEnrollment,
+    price,
+    registrationDeadline: registrationDeadline.toISOString(),
+    instructors: [instructor],
+    eligibleGroups,
+    slots: form.slots.map((slot) => ({
+        ...slot,
+        instructor,
+        room: slot.room.trim(),
+        groupNumber: Number(slot.groupNumber),
+        maxCapacity: Number(slot.maxCapacity),
+    })),
+};
 
         if (editingOffering) {
             await api.patch(
@@ -722,25 +801,30 @@ setEditingOffering(null);
         return;
         }
 
-        if (nextStep === 2 && draftOfferings.length === 0) {
-        setError('There are no draft offerings available to finalize.');
-        return;
-        }
+   if (
+    nextStep === 2 &&
+    draftOfferings.length === 0 &&
+    publishedOfferings.length === 0 &&
+    cancelledOfferings.length === 0
+) {
+    return;
+}
 
         setError('');
         setStep(nextStep);
     };
 
-    const openFinalizeConfirmation = () => {
-        if (draftOfferings.length === 0) {
-        setError('There are no draft offerings available to finalize.');
+const openFinalizeConfirmation = () => {
+    if (duePublishedOfferings.length === 0) {
+        setError(
+            'There are no published offerings whose registration deadlines have passed.'
+        );
         return;
-        }
+    }
 
-        setError('');
-        setConfirmOpen(true);
-    };
-
+    setError('');
+    setConfirmOpen(true);
+};
     const handleFinalize = async () => {
         setConfirmOpen(false);
         setLoading(true);
@@ -755,13 +839,13 @@ setEditingOffering(null);
         setSummary(getData(response));
         setMessage('Summer offerings finalization was processed.');
 
-              try {
-            await loadTermOfferings(results.term, results.roundId); // <-- pass roundId
-        } catch (refreshError) {
-            setError(
-            'Finalization was processed, but the updated offerings could not be reloaded.'
-            );
-        }
+             try {
+    await loadTermOfferings(results.term, selectedRound);
+} catch (refreshError) {
+    setError(
+        'Finalization was processed, but the updated offerings could not be reloaded.'
+    );
+}
         } catch (err) {
         setError(
             err.response?.data?.message ||
@@ -771,13 +855,19 @@ setEditingOffering(null);
         setLoading(false);
         }
     };
-    const handleCancelOffering = async (offeringId) => {
-    const confirmed = window.confirm(
-        'Are you sure you want to cancel this Summer offering? Paid students will receive wallet refunds.'
-    );
+  const handleCancelOffering = (offeringId) => {
+    setActionConfirmation({
+        type: 'cancel',
+        offeringId,
+        title: 'Cancel Summer offering?',
+        message: 'Are you sure you want to cancel this Summer offering?',
+        secondary: 'Paid students will receive wallet refunds. This action cannot be undone.',
+        confirmText: 'Cancel Offering',
+    });
+};
 
-    if (!confirmed) return;
-
+const confirmCancelOffering = async (offeringId) => {
+    setActionConfirmation(null);
     setLoading(true);
     setError('');
     setMessage('');
@@ -787,20 +877,20 @@ setEditingOffering(null);
 
         setMessage('Summer offering cancelled and refund processing completed.');
 
-        if (selectedRound) {
-        await loadResults(selectedRound);
+        if (results?.term && selectedRound) {
+            await loadTermOfferings(results.term, selectedRound);
         }
     } catch (err) {
         console.error('Failed to cancel Summer offering:', err);
 
         setError(
-        err.response?.data?.message ||
-        'Failed to cancel Summer offering.'
+            err.response?.data?.message ||
+            'Failed to cancel Summer offering.'
         );
     } finally {
         setLoading(false);
     }
-    };
+};
 
     const steps = ['Voting Results', 'Create Offerings', 'Finalize'];
 
@@ -981,9 +1071,9 @@ setEditingOffering(null);
                                         course.isEligible ? 'eligible' : 'ineligible'
                                         }`}
                                     >
-                                        {course.isEligible
-                                        ? 'Qualified'
-                                        : 'Not qualified'}
+                                       {course.isEligible
+    ? 'Qualified'
+    : 'Ineligible to Offer'}
                                     </span>
                                     </td>
                                 </tr>
@@ -1002,16 +1092,19 @@ setEditingOffering(null);
                             Continue to offerings →
                             </button>
 
-                            {draftOfferings.length > 0 && (
-                            <button
-                                type="button"
-                                className="btn btn--secondary"
-                                onClick={() => handleStepChange(2)}
-                            >
-                                View existing drafts →
-                            </button>
-                            
-                            )}
+                      {(
+    draftOfferings.length > 0 ||
+    publishedOfferings.length > 0 ||
+    cancelledOfferings.length > 0
+) && (
+    <button
+        type="button"
+        className="btn btn--secondary"
+        onClick={() => handleStepChange(2)}
+    >
+        Review Summer offerings →
+    </button>
+)}
                         
                         </div>
                         </section>
@@ -1030,7 +1123,7 @@ setEditingOffering(null);
 
                         {eligibleCourses.length === 0 && !editingOffering ? (
                             <div className="summer-finalize__empty">
-                            <strong>No courses available to create</strong>
+                           
                             <p>
                                 All qualified courses already have an offering for this term.
                                 You can review the existing drafts in the Finalize tab.
@@ -1157,16 +1250,25 @@ setEditingOffering(null);
 
                                 <label>
                                     Registration deadline
-                                    <input
-                                    type="date"
-                                    value={form.registrationDeadline}
-                                    onChange={(event) =>
-                                        updateForm(
-                                        'registrationDeadline',
-                                        event.target.value
-                                        )
-                                    }
-                                    />
+                                  <input
+    type="date"
+    value={form.registrationDeadline}
+    onChange={(event) =>
+        updateForm(
+            'registrationDeadline',
+            event.target.value
+        )
+    }
+   min={(() => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+})()}
+    required
+/>
                                 </label>
                                 </div>
                             </div>
@@ -1343,14 +1445,21 @@ setEditingOffering(null);
                                 </button>
 
                                 {!editingOffering && (
-                                <button
-                                    type="button"
-                                    className="btn btn--secondary"
-                                    onClick={() => handleStepChange(2)}
-                                    disabled={loading || draftOfferings.length === 0}
-                                >
-                                    Continue to finalize →
-                                </button>
+                              <button
+    type="button"
+    className="btn btn--secondary"
+    onClick={() => handleStepChange(2)}
+   disabled={
+    loading ||
+    (
+        draftOfferings.length === 0 &&
+        publishedOfferings.length === 0 &&
+        cancelledOfferings.length === 0
+    )
+}
+>
+    Review offerings →
+</button>
                                 )}
                             </div>
                             </form>
@@ -1359,171 +1468,310 @@ setEditingOffering(null);
                     )}
 
                     {!loading && results && step === 2 && (
-                        <section className="summer-finalize__content summer-finalize__final">
-                        <div className="summer-finalize__final-heading">
-                            <div>
+    <section className="summer-finalize__content summer-finalize__final">
 
-                            <p>
-                                {summary
-                                ? 'The finalization process has been run for this term.'
-                                : 'These are the saved draft offerings for this Summer term.'}
-                            </p>
-                            </div>
-
-                            <span
-                            className={`summer-finalize__final-count ${
-                                summary ? 'done' : ''
-                            }`}
-                            >
-                            {draftOfferings.length}{' '}
-                            {draftOfferings.length === 1 ? 'draft' : 'drafts'}
-                            </span>
-                        </div>
-
-                        {draftOfferings.length > 0 ? (
-            <div className="summer-finalize__created-list">
-                {draftOfferings.map((offering) => (
-                <div
-                    className="summer-finalize__created-item"
-                    key={offering._id}
-                >
-                    <button
-                    type="button"
-                    className="summer-finalize__created-info"
-                    onClick={() => handleEditOffering(offering)}
-                    disabled={loading || Boolean(summary)}
-                    title={
-                        summary
-                        ? 'Finalization has already been processed'
-                        : 'Click to edit this draft'
-                    }
-                    >
-                    <strong>
-                        {offering.course?.courseCode || 'Course'}
-                    </strong>
-
-                    <span>
-                        {offering.course?.courseName ||
-                        offering.course?.name ||
-                        'Summer offering'}
-                    </span>
-                                       </button>
-
-                    <button
-                    type="button"
-                    className="btn btn--secondary"
-                    onClick={() => handleCancelOffering(offering._id)}
-                    disabled={loading || Boolean(summary)}
-                    >
-                    Cancel Offering
-                    </button>
-                </div>
-                ))}
-            </div>
-            ) : (
-            <div className="summer-finalize__empty">
-                <strong>No draft offerings found</strong>
+        <div className="summer-finalize__final-heading">
+            <div>
                 <p>
-                There are currently no draft offerings for this term.
+                    Review draft and published Summer offerings.
+                    Publish drafts when they are ready, then evaluate
+                    published offerings after their registration deadlines.
                 </p>
             </div>
-            )}
 
-                        {summary && (
-                            <div className="summer-finalize__completed">
-                            <span className="summer-finalize__completed-icon">✓</span>
+            <span
+                className={`summer-finalize__final-count ${
+                    summary ? 'done' : ''
+                }`}
+            >
+                {publishedOfferings.length} published
+            </span>
+        </div>
 
-                            <div>
-                                <strong>Finalization process completed</strong>
-                                <p>
-                                The backend has processed the eligible offerings.
-                                </p>
+        {/* DRAFT OFFERINGS */}
+        <div className="summer-form-section">
+            <h3>Draft Offerings</h3>
 
-                            {Number(summary.notYetDue) > 0 && (
-            <p>
-                {summary.notYetDue} draft offering
-                {Number(summary.notYetDue) === 1 ? ' is' : 's are'} still within
-                the registration period. {Number(summary.notYetDue) === 1 ? 'It' : 'They'} will
-                be finalized after {Number(summary.notYetDue) === 1 ? 'its' : 'their'} registration
-                deadline.
-            </p>
-            )}
-                            </div>
-                            </div>
-                        )}
+            {draftOfferings.length > 0 ? (
+                <div className="summer-finalize__created-list">
+                    {draftOfferings.map((offering) => (
+                        <div
+                            className="summer-finalize__created-item"
+                            key={offering._id}
+                        >
+                            <button
+                                type="button"
+                                className="summer-finalize__created-info"
+                                onClick={() => handleEditOffering(offering)}
+                                disabled={loading}
+                                title="Edit this draft"
+                            >
+                                <strong>
+                                    {offering.course?.courseCode || 'Course'}
+                                </strong>
 
-                        <div className="summer-finalize__actions">
-                            {!summary && (
-                            <>
-                                <button
+                                <span>
+                                    {offering.course?.courseName ||
+                                        offering.course?.name ||
+                                        'Summer offering'}
+                                </span>
+
+                                <span>
+                                    Minimum enrollment: {offering.minEnrollment}
+                                </span>
+
+                                <span>
+                                    Registration deadline:{' '}
+                                    {offering.registrationDeadline
+                                        ? new Date(
+                                            offering.registrationDeadline
+                                        ).toLocaleDateString()
+                                        : 'Not set'}
+                                </span>
+                            </button>
+
+                            <button
                                 type="button"
                                 className="btn btn--secondary"
-                                onClick={() => handleStepChange(1)}
+                                onClick={() =>
+                                    handlePublishOffering(offering._id)
+                                }
                                 disabled={loading}
-                                >
-                                Back
-                                </button>
-
-                                <button
-                                type="button"
-                                className="btn btn--primary"
-                                onClick={openFinalizeConfirmation}
-                                disabled={loading || draftOfferings.length === 0}
-                                >
-                                Finalize offerings
-                                </button>
-                            </>
-                            )}
+                            >
+                                Publish Offering
+                            </button>
                         </div>
-                        </section>
+                    ))}
+                </div>
+            ) : (
+                <div className="summer-finalize__empty">
+                    <p>There are no unpublished Summer offerings.</p>
+                </div>
+            )}
+        </div>
+
+            {/* PUBLISHED OFFERINGS */}
+        <div className="summer-form-section">
+            <h3>Published Offerings</h3>
+
+            {publishedOfferings.length > 0 ? (
+                <div className="summer-finalize__created-list">
+                    {publishedOfferings.map((offering) => {
+                        const deadline = offering.registrationDeadline
+                            ? new Date(offering.registrationDeadline)
+                            : null;
+
+                        const deadlinePassed =
+                            deadline &&
+                            !Number.isNaN(deadline.getTime()) &&
+                            deadline <= new Date();
+
+                        return (
+                            <div
+                                className="summer-finalize__created-item"
+                                key={offering._id}
+                            >
+                                <div className="summer-finalize__created-info">
+                                    <strong>
+                                        {offering.course?.courseCode || 'Course'}
+                                    </strong>
+
+                                    <span>
+                                        {offering.course?.courseName ||
+                                            offering.course?.name ||
+                                            'Summer offering'}
+                                    </span>
+
+                                    <span>
+                                        Minimum enrollment:{' '}
+                                        {offering.minEnrollment}
+                                    </span>
+
+                                    <span>
+                                        Registration deadline:{' '}
+                                        {deadline
+                                            ? deadline.toLocaleDateString()
+                                            : 'Not set'}
+                                    </span>
+
+                                    <span className="summer-status eligible">
+                                        {deadlinePassed
+                                            ? 'Registration deadline passed'
+                                            : 'Registration open'}
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            ) : (
+                <div className="summer-finalize__empty">
+
+                    <p>
+                        Draft offerings will appear here after publication.
+                    </p>
+                </div>
+            )}
+        </div>
+
+        {/* CANCELLED OFFERINGS */}
+        <div className="summer-form-section">
+            <h3>Cancelled Offerings</h3>
+
+            {cancelledOfferings.length > 0 ? (
+                <div className="summer-finalize__created-list">
+                    {cancelledOfferings.map((offering) => (
+                        <div
+                            className="summer-finalize__created-item"
+                            key={offering._id}
+                        >
+                            <div className="summer-finalize__created-info">
+                                <strong>
+                                    {offering.course?.courseCode || 'Course'}
+                                </strong>
+
+                                <span>
+                                    {offering.course?.courseName ||
+                                        offering.course?.name ||
+                                        'Summer offering'}
+                                </span>
+
+                                <span>
+                                    Minimum enrollment: {offering.minEnrollment}
+                                </span>
+
+                                <span className="summer-status ineligible">
+                                    Cancelled
+                                </span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <div className="summer-finalize__empty">
+                    <p>There are no cancelled Summer offerings.</p>
+                </div>
+            )}
+        </div>
+
+        {/* FINALIZATION SUMMARY */}
+
+        {/* FINALIZATION SUMMARY */}
+        {summary && (
+            <div className="summer-finalize__completed">
+                <span className="summer-finalize__completed-icon">✓</span>
+
+                <div>
+                    <strong>Finalization process completed</strong>
+
+                    <p>
+                        The backend processed the published offerings
+                        whose registration deadlines had passed.
+                    </p>
+
+                    {Array.isArray(summary.cancelled) &&
+                        summary.cancelled.length > 0 && (
+                            <p>
+                                Cancelled offerings: {summary.cancelled.length}
+                            </p>
+                        )}
+
+                    {Number(summary.totalRefunds) > 0 && (
+                        <p>
+                            Refunds processed: {summary.totalRefunds}
+                        </p>
                     )}
+
+                    {Number(summary.notYetDue) > 0 && (
+                        <p>
+                            {summary.notYetDue} published offering
+                            {Number(summary.notYetDue) === 1 ? ' is' : 's are'}{' '}
+                            still within the registration period.
+                        </p>
+                    )}
+                </div>
+            </div>
+        )}
+
+    <div className="summer-finalize__actions">
+    <button
+        type="button"
+        className="btn btn--secondary"
+        onClick={() => handleStepChange(1)}
+        disabled={loading}
+    >
+        Back
+    </button>
+
+    {duePublishedOfferings.length > 0 ? (
+        <button
+            type="button"
+            className="btn btn--primary"
+            onClick={openFinalizeConfirmation}
+            disabled={loading}
+        >
+            Evaluate Due Offerings
+        </button>
+    ) : (
+        <p className="summer-finalize__empty">
+            No offerings are currently due for evaluation.
+        </p>
+    )}
+</div>
+
+    </section>
+)}
+                    
                     </div>
                 </>
             )}
         </div>
 
-        {confirmOpen && (
-            <div
-            className="summer-modal-overlay"
-            onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
+       {/* FINALIZE CONFIRMATION MODAL */}
+{confirmOpen && (
+    <div
+        className="summer-modal-overlay"
+        onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
                 setConfirmOpen(false);
-                }
-            }}
-            >
-            <div
-                className="summer-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="summer-modal-title"
-            >
-                <div className="summer-modal__icon">
-                !
-                </div>
+            }
+        }}
+    >
+        <div
+            className="summer-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="summer-modal-title"
+        >
+            <div className="summer-modal__icon">!</div>
 
-                <h3 id="summer-modal-title">
-                Finalize summer offerings?
-                </h3>
+            <h3 id="summer-modal-title">
+                Finalize Summer offerings?
+            </h3>
 
-                <p>
-                You are about to finalize {draftOfferings.length}{' '}
-                {draftOfferings.length === 1 ? 'offering' : 'offerings'} for{' '}
+            <p>
+                You are about to evaluate {duePublishedOfferings.length}{' '}
+                {duePublishedOfferings.length === 1
+                    ? 'published offering'
+                    : 'published offerings'} for{' '}
                 <strong>{results?.term}</strong>.
-                </p>
+            </p>
 
-                <p className="summer-modal__secondary">
-                Drafts meeting the minimum paid enrollment will be published.
-                Those that do not will be cancelled and eligible payments refunded.
-                Drafts with future registration deadlines will remain pending.
-                </p>
+            <p className="summer-modal__secondary">
+                Published offerings whose registration deadlines have passed
+                will be checked against their minimum paid enrollment.
+                Offerings that fail the minimum will be cancelled and paid
+                students will receive Wallet refunds.
+            </p>
 
-                <div className="summer-modal__actions">
+            <div className="summer-modal__actions">
                 <button
                     type="button"
                     className="btn btn--secondary"
                     onClick={() => setConfirmOpen(false)}
+                    disabled={loading}
                 >
-                    Cancel
+                    Back
                 </button>
 
                 <button
@@ -1534,10 +1782,71 @@ setEditingOffering(null);
                 >
                     Confirm finalization
                 </button>
-                </div>
             </div>
+        </div>
+    </div>
+)}
+
+{/* PUBLISH / CANCEL CONFIRMATION MODAL */}
+{actionConfirmation && (
+    <div
+        className="summer-modal-overlay"
+        onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !loading) {
+                setActionConfirmation(null);
+            }
+        }}
+    >
+        <div
+            className="summer-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="summer-action-modal-title"
+        >
+            <div className="summer-modal__icon">!</div>
+
+            <h3 id="summer-action-modal-title">
+                {actionConfirmation.title}
+            </h3>
+
+            <p>{actionConfirmation.message}</p>
+
+            <p className="summer-modal__secondary">
+                {actionConfirmation.secondary}
+            </p>
+
+            <div className="summer-modal__actions">
+                <button
+                    type="button"
+                    className="btn btn--secondary"
+                    onClick={() => setActionConfirmation(null)}
+                    disabled={loading}
+                >
+                    Back
+                </button>
+
+                <button
+                    type="button"
+                    className="btn btn--primary"
+                    onClick={() => {
+                        if (actionConfirmation.type === 'publish') {
+                            confirmPublishOffering(
+                                actionConfirmation.offeringId
+                            );
+                        } else if (actionConfirmation.type === 'cancel') {
+                            confirmCancelOffering(
+                                actionConfirmation.offeringId
+                            );
+                        }
+                    }}
+                    disabled={loading}
+                >
+                    {actionConfirmation.confirmText}
+                </button>
             </div>
-        )}
+        </div>
+    </div>
+)}
         </main>
     );
 }

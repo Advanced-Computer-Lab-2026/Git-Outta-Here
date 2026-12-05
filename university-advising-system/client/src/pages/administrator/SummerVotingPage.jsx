@@ -168,11 +168,20 @@ const toDateInput = (value) => {
 
   if (Number.isNaN(date.getTime())) return '';
 
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
 
-  return `${year}-${month}-${day}`;
+  const values = {};
+
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
+
+  return `${values.year}-${values.month}-${values.day}`;
 };
 
 const openEditModal = (round) => {
@@ -211,12 +220,20 @@ const handleUpdateRound = async (e) => {
     setEditSaving(false);
   }
 };
-  const formatDate = (val) => {
-    if (!val) return '—';
+const formatDate = (val) => {
+  if (!val) return '—';
 
-    const d = new Date(val);
-    return isNaN(d.getTime()) ? '—' : d.toLocaleDateString();
-  };
+  const date = new Date(val);
+
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString('en-GB', {
+        timeZone: 'Africa/Cairo',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+    });
+};
 
   const getRoundStatus = (round) => {
     const now = new Date();
