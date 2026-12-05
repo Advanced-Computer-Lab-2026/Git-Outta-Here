@@ -388,7 +388,6 @@ export default function CalendarSyncPage() {
       {confirmingDisconnect && (
         <ConfirmDialog
           idPrefix="calendar-disconnect"
-          eyebrow="Google Calendar"
           title="Disconnect Google Calendar?"
           description="The events synchronized from this site are removed from your calendar. Your schedule here is not affected."
           tone="danger"

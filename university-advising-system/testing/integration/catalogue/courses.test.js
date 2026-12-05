@@ -27,7 +27,7 @@ describe('Req 18: create a course', () => {
 
   test('TC-040: a duplicate course code is rejected', async () => {
     const res = await api.post('/api/courses', admin, course({ courseName: 'Other name' }));
-    expect([400, 409]).toContain(res.status);
+    expect(res.status).toBe(409);
     expect(await model('Course').countDocuments({ courseCode: 'TEST 101' })).toBe(1);
   });
 
@@ -142,7 +142,7 @@ describe('Req 128: import courses from CSV', () => {
 
   test('TC-468: only an administrator may import', async () => {
     const res = await upload(csv(['CSV 501,Student attempt,6,core,MET,CS,3,Winter,']), await tokenFor(A.nadia.email));
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   test('the repository sample files behave as named (valid imports, invalid is refused)', async () => {

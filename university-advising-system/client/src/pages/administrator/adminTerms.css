@@ -77,46 +77,8 @@
 }
 
 /* Create / edit term page: same white card as the revised list pages. */
-.admin-terms__form-card {
+.admin-terms__form {
   box-sizing: border-box;
   width: 100%;
-  padding: 24px;
-  border: 1px solid #cdc6b4;
-  border-radius: 8px;
-  background: #fff;
 }
 
-.summer-voting__selected-courses {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.summer-voting__selected-course {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
-  background: #faf9f6;
-  border: 1px solid #e8e6e0;
-  border-radius: 10px;
-  color: #171717;
-  font-size: 13px;
-}
-
-.summer-voting__selected-course button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 5px;
-  border: 0;
-  background: transparent;
-  color: #777;
-  cursor: pointer;
-}
-
-.summer-voting__selected-course button:hover {
-  color: #a33d36;
-}

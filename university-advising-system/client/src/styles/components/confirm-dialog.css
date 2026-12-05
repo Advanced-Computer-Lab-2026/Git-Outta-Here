@@ -2,8 +2,7 @@
  * Confirmation dialog: the one design for every confirmation in the app (logout, delete, deactivate,
  * remove, submit, withdraw ...). Rendered by components/common/ConfirmDialog/ConfirmDialog.jsx.
  *
- *   [!]  ACCOUNT / TOPIC          <- icon tile (same colours as the profile avatar) beside eyebrow + title
- *        Title?
+ *   [!]  Title?                   <- icon tile (same colours as the profile avatar) beside the title
  *   Description text.
  *   [extra content]
  *   ------------------------------
@@ -33,7 +32,7 @@
   box-shadow: none;
 }
 
-/* Icon tile beside the eyebrow and title. */
+/* Icon tile beside the title. */
 .confirm-dialog__header {
   display: flex;
   align-items: center;
@@ -48,8 +47,7 @@
   flex: 0 0 32px;
   display: grid;
   place-items: center;
-  align-self: flex-start;
-  margin: -6px 0 0 auto; /* its centre sits on the eyebrow line ("Advising Schedule") */
+  margin: 0 0 0 auto; /* centred on the title line */
   padding: 0;
   border: 0;
   border-radius: var(--radius-xs);
@@ -82,15 +80,6 @@
 
 .confirm-dialog__heading {
   min-width: 0;
-}
-
-.confirm-dialog__eyebrow {
-  margin: 0 0 4px;
-  color: var(--color-muted-warm);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .confirm-dialog h2 {

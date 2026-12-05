@@ -34,6 +34,7 @@ const DETAIL = {
   '/api/preferences': 'scheduling.md',
   '/api/probation': 'probation.md',
   '/api/templates': 'templates.md',
+  '/api/summer': 'summer.md',
 };
 
 const server = fs.readFileSync(`${SERVER}/server.js`, 'utf8');
@@ -53,11 +54,21 @@ Every HTTP route of the backend, generated from \`server/server.js\` and \`serve
 for (const { base, file } of mounts) {
   const src = fs.readFileSync(`${SERVER}/routes/${file}.js`, 'utf8');
   const rows = [];
-  for (const m of src.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']*)'([\s\S]*?)\);\s*(?=\n|$)/g)) {
+  // Route files name the two middlewares differently, may apply authentication to the whole router and may keep a
+  // role check (alone or in a middleware list) in a constant, so all of that is read from the file itself.
+  const nameOf = (middleware) => src.match(new RegExp(`const (\\w+) = require\\('\\.\\./middleware/${middleware}'\\)`))?.[1];
+  const authName = nameOf('authMiddleware') || 'auth';
+  const roleName = nameOf('roleMiddleware') || 'role';
+  const constants = [...src.matchAll(new RegExp(`const (\\w+) = (\\[[^\\n]*?)?\\b${roleName}\\(\\[([^\\]]*)\\]\\)`, 'g'))]
+    .map((m) => ({ name: m[1], roles: m[3], hasAuth: Boolean(m[2]?.includes(authName)) }));
+  const routerAuth = new RegExp(`router\\.use\\(\\s*${authName}\\b`).test(src);
+  for (const m of src.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']*)'([\s\S]*?)\);(?=[^\n]*(?:\n|$))/g)) {
     const args = m[3];
-    const roles = args.match(/role\(\[([^\]]*)\]\)/);
-    const hasAuth = /\bauth\b/.test(args);
-    const who = roles ? roles[1].replace(/['\s]/g, '').split(',').join(', ') : hasAuth ? 'any logged-in user' : 'public';
+    const inline = args.match(new RegExp(`\\b${roleName}\\(\\[([^\\]]*)\\]`))?.[1];
+    const named = constants.find((c) => new RegExp(`,\\s*(?:\\.\\.\\.)?${c.name}\\b`).test(args));
+    const roles = inline ?? named?.roles;
+    const hasAuth = routerAuth || named?.hasAuth || new RegExp(`\\b${authName}\\b`).test(args);
+    const who = roles ? roles.replace(/['\s]/g, '').split(',').join(', ') : hasAuth ? 'any logged-in user' : 'public';
     const handlers = [...args.matchAll(/(?:controller|\w+Controller)\.(\w+)/g)].map((h) => h[1]);
     const handler = handlers.length ? handlers[handlers.length - 1] : 'inline handler';
     rows.push(`| ${m[1].toUpperCase()} | \`${base}${m[2] === '/' ? '' : m[2]}\` | ${who} | \`${handler}\` |`);

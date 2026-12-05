@@ -36,7 +36,7 @@ npm --prefix server run test -- integration/schedules/slotChanges.test.js -t "TC
 
 ### Test matrix (workbook -> test)
 
-The master list of test cases is `testing/TEST_MASTER.xlsx` (507 cases: the 349 from `test cases - ACL.xlsx` plus 158 from the gap analysis, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
+The master list of test cases is `testing/TEST_MASTER.xlsx` (545 cases: the 349 from `test cases - ACL.xlsx`, 158 from the gap analysis and 38 for the Summer term, the bugs fixed since and the seed rules, with the accounts and data to use). Every automated test has its test-case ID in its title (`TC-097: ...`, `DB-02: ...`, `X-03: ...`), so a search for the ID finds the test. Regenerate the workbook (it re-scans the tests) with:
 
 ```powershell
 python -X utf8 university-advising-system/testing/tools/build_workbook.py "C:\path\to\test cases - ACL.xlsx"
@@ -60,17 +60,20 @@ Sheets: Test Cases (with test data, automation status and file), Test Accounts, 
 | `integration/notifications` | Reqs 116-121: calendar sync, notification events, probation warning, deadline reminders |
 | `integration/history` | Reqs 122-126: pending-work data, schedule activity history |
 | `integration/security` | X-01/X-02: route-by-role matrix (`rbac.test.js`) |
+| `integration/summer` | Reqs 129-148: Summer settings, voting, publishing, registration, payment, requests, finalization, and the seeded voting list in graduation plans (`unit/summerSeating.test.js` covers group choice) |
 | `integration/crosscutting` | DB-01..DB-07 (seed content), X-01..X-10 |
 | `integration/misc` | remaining single cases |
 | `unit` | pure logic and PDF/email rendering, plus the standalone scripts that used to live in `tests/` |
 
-### Bugs found by the tests
+### Bug report
 
-The tests found 37 backend bugs; all are fixed and each has a normal passing test. They are listed with their fixes in `testing/BUG_REPORT.md` (and the Fixed Bugs sheet of the workbook). Manual-only cases (UI layout, browser back button, client-side CSV export) are marked in the workbook.
+`testing/BUG_REPORT.md` was started again with the Summer term work: fixed bugs (also the Fixed Bugs sheet of the workbook) and open issues. Manual-only cases (UI layout, browser back button, client-side CSV export) are marked in the workbook.
 
 ### Environment notes
 
 - The seed holds requests, schedules and plans for manual demos. A test that needs to start without them removes them in its setup (`clearSchedules` and `clearSwapRequests` in `testing/helpers/factories.js`, or a `deleteMany`). `passElectives` gives a student the four electives a submitted graduation plan needs.
+- Client rules are tested on the real client source: `testing/helpers/clientSource.js` evaluates a top-level declaration or a service object taken from a client file (used by `unit/ported/mandatoryRemovalList.test.js` and `unit/ported/slotChangeCourseFilter.test.js`). Do not copy client logic into a test.
+- A refused request is asserted with the one status the API answers (for example `403`), not a list of acceptable ones. The exception is `TC-367` (invalid course type), which currently answers `500`.
 - Tests that depend on a deadline create or move term dates themselves; the seeded ACTIVE term's dates are relative to the day the seed runs.
 - `submitPlan` skips the "every remaining course assigned" check when `NODE_ENV` is `test`; the graduation tests switch `config.NODE_ENV` to `development` to exercise the real rule (see BUG-028).
 

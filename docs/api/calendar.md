@@ -163,7 +163,7 @@ Deletes the events this account created, revokes the Google token, and removes t
 ### 6. `GET /export`
 Downloads the same recurring events as an iCalendar file (no Google account required).
 
-- **Query Parameters**: `termId` (optional; defaults to the latest processed schedule).
+- **Query Parameters**: `termId` (optional; defaults to the latest schedule of the current term: the Summer one while a Summer term is active, otherwise Winter or Spring).
 - **Response**: `200 OK`
   - `Content-Type: text/calendar; charset=utf-8`
   - `Content-Disposition: attachment; filename="schedule-winter-2026-70-20001.ics"`

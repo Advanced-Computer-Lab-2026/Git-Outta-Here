@@ -49,7 +49,6 @@ export default function StudentSlotChangeDetailsPage() {
       {confirming && (
         <ConfirmDialog
           idPrefix="withdraw-slot-request"
-          eyebrow="Slot Change Request"
           title="Withdraw this request?"
           description="Your request will be withdrawn and your slot stays as it is. You can request a change again."
           tone="danger"

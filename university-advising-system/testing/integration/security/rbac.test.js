@@ -1,7 +1,5 @@
 // X-01 / X-02: every route is only reachable by the roles the requirements name.
 // Each row lists the roles that ARE allowed; every other role must get 401/403.
-// Rows in KNOWN_GAPS currently let a denied role through (see testing/BUG_REPORT.md) and are
-// registered as known failures so the suite stays green but fails loudly when fixed.
 const { ACCOUNTS: A, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 const ID = '000000000000000000000001';
@@ -62,9 +60,6 @@ const ROUTES = [
   ['X-02', 47, 'get', '/api/slot-changes', ['COORDINATOR']],
 ];
 
-// Routes that currently let a denied role through: `${method} ${url}|${role}` is added after the first run.
-const KNOWN_GAPS = new Set(require('./knownGaps.json'));
-
 const tokens = {};
 beforeAll(async () => {
   await connect();
@@ -72,17 +67,13 @@ beforeAll(async () => {
 });
 afterAll(disconnect);
 
-describe('X-02: role escalation - a role that is not allowed gets 401/403', () => {
+describe('X-02: role escalation - a role that is not allowed gets 403', () => {
   for (const [tc, req, method, url, allowed] of ROUTES) {
     for (const role of ALL_ROLES.filter((r) => !allowed.includes(r))) {
-      const key = `${method} ${url}|${role}`;
-      const run = async () => {
+      test(`${tc} (Req ${req}): ${role} cannot ${method.toUpperCase()} ${url}`, async () => {
         const res = await api[method === 'delete' ? 'del' : method](url, tokens[role], {});
-        expect([401, 403]).toContain(res.status);
-      };
-      const name = `${tc} (Req ${req}): ${role} cannot ${method.toUpperCase()} ${url}`;
-      if (KNOWN_GAPS.has(key)) test.failing(`${name} [KNOWN BUG BUG-002]`, run);
-      else test(name, run);
+        expect(res.status).toBe(403);
+      });
     }
   }
 

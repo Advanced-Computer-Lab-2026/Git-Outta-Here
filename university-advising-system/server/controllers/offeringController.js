@@ -2,25 +2,12 @@
 
 const offeringService = require('../services/offeringService');
 
-// Wraps an async action: sends { success, data } or a structured error for known service errors.
-const handle = (action) => async (req, res, next) => {
-  try {
-    const { status = 200, data } = await action(req);
-    res.status(status).json({ success: true, data });
-  } catch (err) {
-    if (err.statusCode) {
-      return res
-        .status(err.statusCode)
-        .json({ success: false, message: err.message, details: err.details || [] });
-    }
-    return next(err);
-  }
-};
+const handle = require('../utils/handle');
 
 // Req. 22
 exports.createOffering = handle(async (req) => ({
   status: 201,
-  data: await offeringService.createOffering(req.body, req.user._id),
+  data: await offeringService.createOffering(req.body, req.user.id),
 }));
 
 // Requirement 75: View course offerings with published status
@@ -63,7 +50,7 @@ exports.deleteSlot = handle(async (req) => ({
 
 // Req. 27
 exports.togglePublicationStatus = handle(async (req) => ({
-  data: await offeringService.updatePublicationStatus(req.params.id, req.body.status),
+  data: await offeringService.updatePublicationStatus(req.params.id, req.body.status, { minEnrollment: req.body.minEnrollment }),
 }));
 
 // Req. 25
@@ -106,7 +93,7 @@ exports.duplicateOfferings = handle(async (req) => {
   }
   const data = await offeringService.duplicateOfferings(
     { sourceYear, sourceSeason, sourceTermId, targetTermId },
-    req.user._id
+    req.user.id
   );
   return { status: 200, data };
 });

@@ -5,10 +5,6 @@ export const studentService = {
     const response = await api.get('/students');
     return response.data.data;
   },
-  search: async (query) => {
-    const response = await api.get('/students/search', { params: { query } });
-    return response.data.data;
-  },
   filter: async (filters) => {
     // Only send parameters that have a value to prevent backend 500 errors
     const params = Object.fromEntries(
@@ -43,24 +39,4 @@ export const studentService = {
     return response.data.data;
   },
   
-  getPendingExitExamRequests: async () => {
-    // Your server mounts this at /api/exit-exams
-    try { return await api.get('/exit-exams'); } 
-    catch { return { data: [] }; }
-  },
-  getPendingExtraHoursRequests: async () => {
-    // Your server mounts this at /api/extra-hours
-    try { return await api.get('/extra-hours'); } 
-    catch { return { data: [] }; }
-  },
-  getPendingMandatoryRemovals: async () => {
-    // Your server mounts this at /api/mandatory-courses
-    try { return await api.get('/mandatory-courses'); } 
-    catch { return { data: [] }; }
-  },
-  getPendingSlotChanges: async () => {
-    // Your server mounts this at /api/slot-changes
-    try { return await api.get('/slot-changes'); } 
-    catch { return { data: [] }; }
-  }
 }; 

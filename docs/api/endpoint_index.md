@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 184 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 200 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -145,18 +145,18 @@ Details: [offerings.md](offerings.md)
 
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
-| GET | `/api/offerings` | public | `getOfferings` |
-| GET | `/api/offerings/:id` | public | `getOfferingById` |
-| GET | `/api/offerings/:id/slots` | public | `getOfferingSlots` |
-| POST | `/api/offerings/duplicate` | public | `duplicateOfferings` |
-| POST | `/api/offerings` | public | `createOffering` |
-| POST | `/api/offerings/:id/slots` | public | `createSlot` |
-| DELETE | `/api/offerings/:id` | public | `deleteOffering` |
-| DELETE | `/api/offerings/:id/slots/:slotId` | public | `deleteSlot` |
-| PATCH | `/api/offerings/:id/publish` | public | `togglePublicationStatus` |
-| PATCH | `/api/offerings/:id/publication` | public | `togglePublicationStatus` |
-| PUT | `/api/offerings/:id` | public | `updateOffering` |
-| PUT | `/api/offerings/:id/slots/:slotId` | public | `updateSlot` |
+| GET | `/api/offerings` | ADMINISTRATOR, COORDINATOR, ADVISOR | `getOfferings` |
+| GET | `/api/offerings/:id` | ADMINISTRATOR, COORDINATOR, ADVISOR | `getOfferingById` |
+| GET | `/api/offerings/:id/slots` | ADMINISTRATOR, COORDINATOR, ADVISOR | `getOfferingSlots` |
+| POST | `/api/offerings/duplicate` | ADMINISTRATOR | `duplicateOfferings` |
+| POST | `/api/offerings` | ADMINISTRATOR | `createOffering` |
+| POST | `/api/offerings/:id/slots` | ADMINISTRATOR | `createSlot` |
+| DELETE | `/api/offerings/:id` | ADMINISTRATOR | `deleteOffering` |
+| DELETE | `/api/offerings/:id/slots/:slotId` | ADMINISTRATOR | `deleteSlot` |
+| PATCH | `/api/offerings/:id/publish` | ADMINISTRATOR | `togglePublicationStatus` |
+| PATCH | `/api/offerings/:id/publication` | ADMINISTRATOR | `togglePublicationStatus` |
+| PUT | `/api/offerings/:id` | ADMINISTRATOR | `updateOffering` |
+| PUT | `/api/offerings/:id/slots/:slotId` | ADMINISTRATOR | `updateSlot` |
 
 ## `/api/schedules` (scheduleRoutes.js)
 
@@ -255,6 +255,7 @@ Details: [graduation.md](graduation.md)
 | DELETE | `/api/graduation/:id` | ADVISOR | `deleteDraftPlan` |
 | POST | `/api/graduation/:id/submit` | ADVISOR | `submitPlan` |
 | PUT | `/api/graduation/:id/decision` | COORDINATOR | `decidePlan` |
+| GET | `/api/graduation/plannable-offerings` | ADVISOR | `getPlannableOfferings` |
 | GET | `/api/graduation/my-plan` | STUDENT | `getMyPlan` |
 | GET | `/api/graduation/submitted` | ADVISOR, COORDINATOR | `getSubmitted` |
 | GET | `/api/graduation/rejected` | COORDINATOR | `getRejectedRecords` |
@@ -289,12 +290,12 @@ Details: [calendar.md](calendar.md)
 
 | Method | Path | Roles | Handler |
 | :--- | :--- | :--- | :--- |
-| GET | `/api/calendar/status` | public | `getStatus` |
-| GET | `/api/calendar/connect/:provider` | public | `getConnectUrl` |
-| POST | `/api/calendar/connect` | public | `connect` |
-| POST | `/api/calendar/sync` | public | `sync` |
-| POST | `/api/calendar/disconnect` | public | `disconnect` |
-| GET | `/api/calendar/export` | public | `exportIcs` |
+| GET | `/api/calendar/status` | STUDENT | `getStatus` |
+| GET | `/api/calendar/connect/:provider` | STUDENT | `getConnectUrl` |
+| POST | `/api/calendar/connect` | STUDENT | `connect` |
+| POST | `/api/calendar/sync` | STUDENT | `sync` |
+| POST | `/api/calendar/disconnect` | STUDENT | `disconnect` |
+| GET | `/api/calendar/export` | STUDENT | `exportIcs` |
 
 ## `/api/activity` (activityRoutes.js)
 
@@ -305,7 +306,6 @@ Details: [activities.md](activities.md)
 | GET | `/api/activity` | COORDINATOR, ADMINISTRATOR | `getAll` |
 | GET | `/api/activity/student/:studentId` | COORDINATOR, ADMINISTRATOR | `getByStudentId` |
 | GET | `/api/activity/:activityId` | COORDINATOR, ADMINISTRATOR | `getById` |
-| POST | `/api/activity` | COORDINATOR, ADMINISTRATOR, ADVISOR | `create` |
 
 ## `/api/preferences` (preferenceRoutes.js)
 
@@ -334,6 +334,29 @@ Details: [probation.md](probation.md)
 | :--- | :--- | :--- | :--- |
 | POST | `/api/probation/evaluate` | COORDINATOR, ADMINISTRATOR | `evaluate` |
 | GET | `/api/probation/status` | COORDINATOR, ADMINISTRATOR | `getStatus` |
+
+## `/api/summer` (summerRoutes.js)
+
+Details: [summer.md](summer.md)
+
+| Method | Path | Roles | Handler |
+| :--- | :--- | :--- | :--- |
+| GET | `/api/summer/terms/current` | ADMINISTRATOR, COORDINATOR, ADVISOR | `getCurrentTerm` |
+| GET | `/api/summer/terms/:termId/results` | ADMINISTRATOR, COORDINATOR | `getResults` |
+| POST | `/api/summer/terms/:termId/finalize` | COORDINATOR | `finalizeOfferings` |
+| GET | `/api/summer/voting` | STUDENT | `getBallot` |
+| PUT | `/api/summer/voting` | STUDENT | `castVote` |
+| GET | `/api/summer/courses` | STUDENT | `getOverview` |
+| POST | `/api/summer/registrations` | STUDENT | `register` |
+| DELETE | `/api/summer/registrations/:registrationId` | STUDENT | `withdraw` |
+| GET | `/api/summer/payments` | STUDENT | `getPayments` |
+| POST | `/api/summer/registrations/:registrationId/pay` | STUDENT | `payWithWallet` |
+| POST | `/api/summer/registrations/:registrationId/checkout` | STUDENT | `createCheckout` |
+| GET | `/api/summer/checkout/:sessionId/confirm` | STUDENT | `confirmCheckout` |
+| POST | `/api/summer/requests` | STUDENT | `createRequest` |
+| PUT | `/api/summer/requests/:requestId/advisor-decision` | ADVISOR | `advisorDecision` |
+| GET | `/api/summer/schedules` | ADVISOR, COORDINATOR | `getSchedules` |
+| POST | `/api/summer/schedules/:studentId/finalize` | ADVISOR, COORDINATOR | `finalizeSchedule` |
 
 ## `/api/templates` (templateRoutes.js)
 

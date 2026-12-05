@@ -164,13 +164,6 @@ export function ImportCoursesPanel({ embedded = false, onSuccess, onUploadingCha
 export default function ImportCoursesPage() {
   return (
     <div className={styles.container}>
-      <header className={styles.heading}>
-        <div className={styles.headingCopy}>
-          <p className={styles.eyebrow}>Academic</p>
-          <h2 className={styles.title}>Bulk Course Import</h2>
-        </div>
-      </header>
-
       <ImportCoursesPanel />
     </div>
   );

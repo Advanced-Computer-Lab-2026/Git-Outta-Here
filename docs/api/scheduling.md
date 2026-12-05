@@ -27,7 +27,7 @@ Assigns (or reassigns) a normal student to a standard schedule group based on a 
 - **Response**: `200 OK` with templates as `{ _id, studyGroup, major, semester, term, slots, label }`.
 
 ### 2. `GET /:studentId/weekly`
-Retrieves the processed weekly calendar for a student.
+Retrieves the processed weekly calendar for a student. While a Summer term is active by its dates this is the schedule of that term; otherwise Summer schedules are ignored (Req. 141, `utils/currentSchedule.js`).
 - **Auth**: Owner (Student) or Staff.
 - **Status Gating**: 
   - `NORMAL` students only see schedules with status `Processed`.
@@ -37,7 +37,7 @@ Retrieves the processed weekly calendar for a student.
 - **Response**: `200 OK` with the `ProcessedSchedule` object (or the saved draft, above).
 
 ### 3. `GET /:studentId/courses`
-Returns the list of courses the student is registered for and the total credit hours. Normal and advising students alike are registered only by a **processed** schedule (`scheduleStatus: Processed`) of the **active term**; any other schedule (draft, review, ready to process, reopened, or another term) gives an empty list. After the active term's advising deadline only a processed schedule counts (a schedule under review with a slot-change request no longer does).
+Returns the list of courses the student is registered for and the total credit hours. Normal and advising students alike are registered only by a **processed** schedule (`scheduleStatus: Processed`) of the **active term** (a Summer term whose dates contain today, otherwise the active Winter or Spring term); any other schedule (draft, review, ready to process, reopened, or another term) gives an empty list. After the active term's advising deadline only a processed schedule counts (a schedule under review with a slot-change request no longer does).
 - **Auth**: Owner (Student).
 - **Response**:
   ```json

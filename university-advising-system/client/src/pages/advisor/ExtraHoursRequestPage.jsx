@@ -83,7 +83,8 @@ export default function AdvisorExtraHoursRequestPage() {
         advisorService.getAcademicTerms(),
       ]);
       setStudents(asList(studentList));
-      const termItems = asList(termList);
+      // Req. 142: Summer courses above the limit are requested by the student, not petitioned here.
+      const termItems = asList(termList).filter((term) => term.termType !== 'SUMMER');
       setTerms(termItems);
       setTermId(findCurrentTermId(termItems));
     } catch (err) {
@@ -515,7 +516,6 @@ export default function AdvisorExtraHoursRequestPage() {
       {confirming && (
         <ConfirmDialog
           idPrefix="extra-hours-submit"
-          eyebrow="Extra Credit Hours"
           title="Submit this petition?"
           description={`The petition asks for ${totalHours} credit hours (EGP ${totalCost.toLocaleString()}) for ${student?.user?.fullName || student?.fullName || 'the student'}.`}
           tone="primary"

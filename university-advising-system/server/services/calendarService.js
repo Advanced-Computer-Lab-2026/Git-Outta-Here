@@ -8,6 +8,7 @@ const config = require('../config/env');
 const CalendarIntegration = require('../models/CalendarIntegration');
 const Student = require('../models/Student');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const { currentScheduleFilter } = require('../utils/currentSchedule');
 const AcademicTerm = require('../models/AcademicTerm');
 const { encrypt, decrypt } = require('../utils/tokenCrypto');
 
@@ -377,8 +378,7 @@ async function loadStudentSchedule(userId, termId) {
     throw new ServiceError(404, 'Only student accounts can synchronize a schedule.');
   }
 
-  const query = { student: student._id };
-  if (termId) query.term = String(termId);
+  const query = termId ? { student: student._id, term: String(termId) } : await currentScheduleFilter(student._id);
 
   const schedule = await ProcessedSchedule.findOne(query).sort({ updatedAt: -1 });
   if (!schedule) {
@@ -582,7 +582,7 @@ async function getStatus(userId) {
 
   let schedulePreview = null;
   if (student) {
-    const schedule = await ProcessedSchedule.findOne({ student: student._id }).sort({ updatedAt: -1 });
+    const schedule = await ProcessedSchedule.findOne(await currentScheduleFilter(student._id)).sort({ updatedAt: -1 });
     if (schedule) {
       const term = await resolveTerm(schedule.term);
       const processed = String(schedule.scheduleStatus || '').toLowerCase() === 'processed';

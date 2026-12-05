@@ -1420,5 +1420,347 @@
   "steps": "Ahmed opens his weekly schedule",
   "expected": "200 with the Processed schedule",
   "priority": "Medium"
+ },
+ {
+  "id": "TC-510",
+  "req": "129",
+  "type": "Validation",
+  "pre": "Administrator signed in",
+  "steps": "Create a Summer term without settings, with the voting deadline before voting starts, with a registration deadline before voting ends or after the term ends, then with valid settings",
+  "expected": "The invalid ones answer 400; the valid one is created with a 15-minute default seat hold",
+  "priority": "High"
+ },
+ {
+  "id": "TC-511",
+  "req": "129, 130",
+  "type": "Negative",
+  "pre": "Voting for the Summer term is open",
+  "steps": "Add an offering to the term and delete one of its offerings",
+  "expected": "Both answer 409: the voting list is locked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-512",
+  "req": "136",
+  "type": "Negative",
+  "pre": "Voting has not started",
+  "steps": "An advising student casts a vote",
+  "expected": "409",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-513",
+  "req": "136",
+  "type": "Security",
+  "pre": "Voting open; a passed course and a course with an unmet prerequisite are offered",
+  "steps": "Open the ballot and vote for each of those courses",
+  "expected": "Neither is listed; voting for either answers 400",
+  "priority": "High"
+ },
+ {
+  "id": "TC-514",
+  "req": "136",
+  "type": "Positive",
+  "pre": "Voting open",
+  "steps": "Vote with a repeated course, withdraw, vote again",
+  "expected": "Each course counts once; the vote can be changed and withdrawn",
+  "priority": "High"
+ },
+ {
+  "id": "TC-515",
+  "req": "145",
+  "type": "Positive",
+  "pre": "Voting open, then less than 24 hours left",
+  "steps": "Run the timed Summer jobs twice in each state",
+  "expected": "One opening notice and one reminder per student",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-516",
+  "req": "132",
+  "type": "Security",
+  "pre": "Voting open",
+  "steps": "Coordinator opens the results",
+  "expected": "No vote totals are shown yet",
+  "priority": "High"
+ },
+ {
+  "id": "TC-517",
+  "req": "131, 132, 136",
+  "type": "Positive",
+  "pre": "Voting deadline passed",
+  "steps": "Run the jobs twice; open the results; try to vote",
+  "expected": "Administrator and coordinator told once; anonymous totals with eligibility; voting answers 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-518",
+  "req": "133",
+  "type": "Validation",
+  "pre": "Voting closed",
+  "steps": "Publish a course below the minimum votes, then without a minimum enrolment, then above capacity",
+  "expected": "409 Ineligible to Offer, 400, 400",
+  "priority": "High"
+ },
+ {
+  "id": "TC-519",
+  "req": "133, 146",
+  "type": "Positive",
+  "pre": "Voting closed; eligible offerings",
+  "steps": "Publish several offerings with a minimum enrolment",
+  "expected": "Published with the minimum; advising students told once that registration is open",
+  "priority": "High"
+ },
+ {
+  "id": "TC-520",
+  "req": "137, 139",
+  "type": "Positive",
+  "pre": "Published offerings",
+  "steps": "Register for a course twice and for a course with an unmet prerequisite",
+  "expected": "First: unpaid seat held at 800 per credit hour; the others answer 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-521",
+  "req": "137",
+  "type": "Negative",
+  "pre": "Two courses whose groups overlap",
+  "steps": "Register for a course that fits only if another moves group, then for one that fits no group",
+  "expected": "The held course is moved; the other answers 409 naming the clash",
+  "priority": "High"
+ },
+ {
+  "id": "TC-522",
+  "req": "137, 138",
+  "type": "Positive",
+  "pre": "A course with one seat",
+  "steps": "A second and third student register, then join the waiting list",
+  "expected": "409 full; waiting positions 1 and 2",
+  "priority": "High"
+ },
+ {
+  "id": "TC-523",
+  "req": "138",
+  "type": "Positive",
+  "pre": "Two students on a waiting list",
+  "steps": "The seat holder gives up the unpaid seat",
+  "expected": "The first waiting student gets the seat and is told; the second keeps waiting",
+  "priority": "High"
+ },
+ {
+  "id": "TC-524",
+  "req": "139",
+  "type": "Positive",
+  "pre": "A held seat",
+  "steps": "Pay with too little balance, as another student, then with enough balance; try to give it up",
+  "expected": "400, 404, paid and the wallet debited; giving it up answers 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-525",
+  "req": "139",
+  "type": "Negative",
+  "pre": "Stripe key not configured",
+  "steps": "Start a card payment",
+  "expected": "503; the seat stays unpaid",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-526",
+  "req": "139, 147",
+  "type": "Positive",
+  "pre": "An unpaid seat near the end of its hold",
+  "steps": "Run the jobs near the end and after it",
+  "expected": "One warning, then the seat is released, freed and the student told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-527",
+  "req": "133, 135",
+  "type": "Negative",
+  "pre": "An offering with registrations",
+  "steps": "Unpublish it and delete it",
+  "expected": "Both answer 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-528",
+  "req": "142",
+  "type": "Validation",
+  "pre": "A published course",
+  "steps": "Request it while it fits the limit; register above the limit; request it on probation",
+  "expected": "409, 409, 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-529",
+  "req": "142, 143",
+  "type": "Security",
+  "pre": "A course above the limit",
+  "steps": "Send a request, repeat it, list requests as coordinator, advisor and student; decide as an unassigned advisor",
+  "expected": "Waiting for the advisor; hidden from the coordinator and from regular extra-hours pages; other advisor 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-530",
+  "req": "143, 144",
+  "type": "Positive",
+  "pre": "A request waiting for the advisor",
+  "steps": "Advisor forwards; coordinator approves; student registers",
+  "expected": "Approved with no payment record; the student is told and registers above the limit at the normal price",
+  "priority": "High"
+ },
+ {
+  "id": "TC-531",
+  "req": "143",
+  "type": "Negative",
+  "pre": "A new request",
+  "steps": "Advisor declines; then try the regular withdraw action",
+  "expected": "Request rejected and unchanged by the regular action",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-532",
+  "req": "135",
+  "type": "Security",
+  "pre": "Registration still open",
+  "steps": "Finalize as coordinator and as administrator",
+  "expected": "409 and 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-533",
+  "req": "134, 135, 148",
+  "type": "Positive",
+  "pre": "Registration deadline passed; one published course below its minimum",
+  "steps": "Run the jobs twice and finalize twice",
+  "expected": "Coordinator told once; the course is cancelled and refunded to the wallet with notice; waiting entries closed; second finalize 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-534",
+  "req": "140",
+  "type": "Positive",
+  "pre": "A paid Summer course",
+  "steps": "List schedules and finalize as the unassigned advisor, the assigned advisor, then the coordinator",
+  "expected": "Only the assigned advisor sees and finalizes it; schedule and activity recorded with the same group; repeat 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-535",
+  "req": "31, 141",
+  "type": "Positive",
+  "pre": "A finalized Summer schedule",
+  "steps": "Open the weekly schedule before and during the Summer term",
+  "expected": "Shown only while the Summer term is running",
+  "priority": "High"
+ },
+ {
+  "id": "TC-536",
+  "req": "129-148",
+  "type": "Security",
+  "pre": "Student, advisor, coordinator and anonymous callers",
+  "steps": "Call Summer actions of other roles",
+  "expected": "403, and 401 without a token",
+  "priority": "High"
+ },
+ {
+  "id": "TC-537",
+  "req": "137",
+  "type": "Boundary",
+  "pre": "None",
+  "steps": "Compare slots that overlap, touch, or fall on other days",
+  "expected": "Only same-day overlapping times clash",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-538",
+  "req": "137, 140",
+  "type": "Positive",
+  "pre": "A held course with a second group",
+  "steps": "Plan a seat that needs it to move, with and without a finalized schedule",
+  "expected": "Moved when allowed; a clash when finalized",
+  "priority": "High"
+ },
+ {
+  "id": "TC-539",
+  "req": "137",
+  "type": "Boundary",
+  "pre": "Every group full",
+  "steps": "Plan a seat",
+  "expected": "Full; times would fit if capacity were ignored",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-540",
+  "req": "139",
+  "type": "Boundary",
+  "pre": "A new and a previously failed course",
+  "steps": "Price them",
+  "expected": "800 and 1000 per credit hour",
+  "priority": "High"
+ },
+ {
+  "id": "TC-541",
+  "req": "129",
+  "type": "Positive",
+  "pre": "A term whose notices were sent",
+  "steps": "Move the voting deadline",
+  "expected": "Voting notices become due again; others stay sent",
+  "priority": "Low"
+ },
+ {
+  "id": "TC-542",
+  "req": "137",
+  "type": "Negative",
+  "pre": "Voting open; an offering already marked published",
+  "steps": "List the Summer courses and register for the published offering",
+  "expected": "No course is listed and registration answers 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-543",
+  "req": "123",
+  "type": "Negative",
+  "pre": "A coordinator, administrator or advisor is signed in",
+  "steps": "Post an activity history entry by hand",
+  "expected": "404 and no entry is written",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-544",
+  "req": "129, 130",
+  "type": "Positive",
+  "pre": "Freshly seeded database",
+  "steps": "Inspect the Summer 2027 offerings and move the voting dates",
+  "expected": "All offerings are unpublished with slots and the new dates are saved",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-545",
+  "req": "103, 133",
+  "type": "Positive",
+  "pre": "A draft plan with Summer courses that are only on the voting list",
+  "steps": "Save the plan, then save it with one course's offering cancelled",
+  "expected": "The first save succeeds; the second is refused",
+  "priority": "High"
+ },
+ {
+  "id": "TC-546",
+  "req": "103",
+  "type": "Negative",
+  "pre": "A draft plan with a Spring course",
+  "steps": "Read the plannable offerings and save with that Spring offering as draft",
+  "expected": "The draft Spring offering is not listed and the save is refused; only advisors read the list",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-547",
+  "req": "30",
+  "type": "Positive",
+  "pre": "Freshly seeded database",
+  "steps": "Count the academic records of normal and of advising students",
+  "expected": "Normal students have none; advising students keep theirs",
+  "priority": "Low"
  }
 ]

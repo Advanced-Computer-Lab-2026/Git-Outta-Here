@@ -1,4 +1,4 @@
-// Requirements: 117–121 — notification type and event catalogue
+// Requirements: 117–121, 131, 134, 140–148 — notification type and event catalogue
 
 /**
  * Reqs 117 / 119 / 120 / 121 — notification vocabulary.
@@ -29,6 +29,10 @@ const TYPE = Object.freeze({
   GRADUATION_PLAN: 'GRADUATION_PLAN',
   EXIT_EXAM: 'EXIT_EXAM',
   MANDATORY_REMOVAL: 'MANDATORY_REMOVAL',
+  // Reqs. 131, 134, 140–148 — Summer term: voting, registration (seats, requests, cancellations) and payment.
+  SUMMER_VOTING: 'SUMMER_VOTING',
+  SUMMER_REGISTRATION: 'SUMMER_REGISTRATION',
+  SUMMER_PAYMENT: 'SUMMER_PAYMENT',
   // Advisor-facing events (Req. 119). Delivered with `notifyAdvisor`, never
   // through the student `TYPE_AUDIENCE` gate.
   ADVISOR_ASSIGNED: 'ADVISOR_ASSIGNED',
@@ -86,6 +90,9 @@ const TYPE_AUDIENCE = Object.freeze({
   [TYPE.GRADUATION_PLAN]: ['ADVISING'],
   [TYPE.EXIT_EXAM]: ['ADVISING'],
   [TYPE.MANDATORY_REMOVAL]: ['ADVISING'],
+  [TYPE.SUMMER_VOTING]: ['ADVISING'],
+  [TYPE.SUMMER_REGISTRATION]: ['ADVISING'],
+  [TYPE.SUMMER_PAYMENT]: ['ADVISING'],
   // Req. 119 — advisor-only type: an empty audience guarantees that even an
   // accidental `notifyStudent` call cannot deliver it to a student.
   [TYPE.ADVISOR_ASSIGNED]: [],

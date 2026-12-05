@@ -298,3 +298,21 @@
 .confirm-dialog #eh-reverse-description {
   white-space: pre-line;
 }
+
+/* Req. 142: marks an add summer course request among the extra-hours requests. */
+.summer-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #f4eddf;
+  color: #1e1b13;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.acct-value .summer-tag {
+  margin-left: 0;
+}

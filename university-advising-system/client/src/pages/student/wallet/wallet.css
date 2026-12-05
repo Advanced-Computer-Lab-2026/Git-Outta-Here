@@ -9,11 +9,6 @@
 }
 
 /* Two lines in one cell: the value, then muted detail under it. */
-.wallet-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 
 .wallet-cell__meta {
   color: #7c7767;
@@ -76,12 +71,6 @@
 .wallet-btn--sm {
   min-height: 32px;
   padding: 0 12px;
-}
-
-.wallet-btn--primary {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #ffffff;
 }
 
 .wallet-btn--outline {
@@ -164,20 +153,15 @@
   box-shadow: none;
 }
 
-.wallet-page .extra-hours-stripe,
-.wallet-settle .payment__h2-1 {
+.wallet-page .extra-hours-stripe {
   display: none;
 }
 
-.wallet-settle .payment__div-2,
 .wallet-settle .payment__span-2,
 .wallet-settle .payment__option-hint {
   color: #7c7767;
 }
 
-.wallet-settle .payment__div-3,
-.wallet-settle .payment__div-4,
-.wallet-settle .payment__div-7,
 .wallet-settle .payment__div-17 {
   border-color: #cdc6b4;
 }
@@ -186,43 +170,6 @@
 
 .wallet-settle .payment__input-1 {
   accent-color: #6d5e0f;
-}
-
-.wallet-settle .payment__field-input {
-  border-color: #cdc6b4;
-}
-
-/* Cancel: white with a black stroke. */
-.wallet-settle .payment__button-2,
-.wallet-settle .payment__outline-button {
-  border-color: #1e1b13;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-}
-
-.wallet-settle .payment__button-2:hover:not(:disabled),
-.wallet-settle .payment__outline-button:hover:not(:disabled) {
-  background: #faf3e5;
-}
-
-/* Pay / Continue: the olive primary. !important overrides the form's inline colours. */
-.wallet-settle .payment__button-1 {
-  min-width: 160px;
-  min-height: 40px;
-  border-color: var(--color-primary) !important;
-  border-radius: 6px;
-  background: var(--color-primary) !important;
-  color: #ffffff !important;
-}
-
-.wallet-settle .payment__button-1:hover:not(:disabled) {
-  border-color: var(--color-primary-hover) !important;
-  background: var(--color-primary-hover) !important;
-}
-
-.wallet-settle .payment__button-1:disabled {
-  opacity: 0.5;
 }
 
 /* ── Receipt dialog on these pages: 12px radius, theme borders, olive download ── */
@@ -266,35 +213,6 @@
   line-height: 1.25;
 }
 
-.wallet-page .payment-receipt__p-1,
-.wallet-page .payment-receipt__p-2 {
-  color: var(--color-body-warm);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.wallet-page .payment-receipt__p-2 strong {
-  color: var(--color-ink-warm);
-}
-
-.wallet-page .payment-receipt__div-1,
-.wallet-page .payment-receipt__div-2,
-.wallet-page .payment-receipt__div-3 {
-  border-color: var(--color-divider-warm);
-}
-
-.wallet-page .payment-receipt__label {
-  color: var(--color-muted-warm);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
-
-.wallet-page .payment-receipt__span-2,
-.wallet-page .payment-receipt__value,
-.wallet-page .payment-receipt__div-6 {
-  color: var(--color-ink-warm);
-}
-
 .wallet-page .payment-receipt__button-1 {
   color: var(--color-primary);
 }
@@ -305,52 +223,22 @@
   border-top: 1px solid var(--color-divider-warm);
 }
 
-.wallet-page .payment-receipt__button {
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 16px;
-  background: #ffffff;
-}
-
-.wallet-page .payment-receipt__button {
-  border-color: #1e1b13;
-  border-radius: 6px;
-  color: #1e1b13;
-}
-
-.wallet-page .payment-receipt__button:hover:not(:disabled) {
-  background: #faf3e5;
-}
-
-.wallet-page .payment-receipt__button--primary {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #ffffff;
-}
-
-.wallet-page .payment-receipt__button--primary:hover:not(:disabled) {
-  border-color: var(--color-primary-hover);
-  background: var(--color-primary-hover);
-}
-
 /* ── Phone: 16px gutter is the layout's; stack the balance and keep tables scrolling inside their card ── */
 @media (max-width: 600px) {
   .wallet-error {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+      flex-direction: column;
+      align-items: flex-start;
+    }
 
-  .wallet-settle .payment__div-1 {
-    padding: 16px;
-  }
+    .wallet-settle .payment__div-1 {
+      padding: 16px;
+    }
 
-  .wallet-settle .payment__div-15 {
-    grid-template-columns: 1fr;
-  }
+    
 
-  .wallet-settle .payment__div-17 > button {
-    flex: 1 1 100%;
-  }
+    .wallet-settle .payment__div-17 > button {
+      flex: 1 1 100%;
+    }
 }
 
 /* Deferred tab: a long deferral reference (DEF-INST-...) wraps inside its fixed-width cell. */
@@ -384,7 +272,18 @@
 
 @media (max-width: 600px) {
   /* Two columns even on a phone (the shared grid drops to one), so the facts take short rows. */
-  .wallet-detail__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+    .wallet-detail__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Req. 139: a held Summer seat in Awaiting payment shows its deadline and both ways to pay. */
+.wallet-cell__meta--block {
+  display: block;
+}
+
+.wallet-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

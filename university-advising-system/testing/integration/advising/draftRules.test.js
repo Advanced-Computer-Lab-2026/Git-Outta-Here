@@ -173,12 +173,12 @@ describe('Req 71 / 72: add and remove non-mandatory courses', () => {
 describe('Req 76-78: slots and roles', () => {
   test('TC-429: a student cannot assign, change or remove slots', async () => {
     const res = await api.post(`/api/advisors/students/${STUDENT}/draft/slots`, nadia, { courseCode: 'CSEN 102' });
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   test('TC-412: a student cannot create a draft schedule', async () => {
     const res = await api.post(`/api/advisors/students/${STUDENT}/create-draft-schedule`, nadia, { term: 'Winter 2026' });
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   test('TC-430: a slot that belongs to another course is refused', async () => {

@@ -5,7 +5,6 @@ import { scheduleService } from '../../../services/scheduleService';
 import '../../schedule/adminSchedule.css';
 import './AccountProfileView.css';
 
-import './ProfileSchedule.css';
 /**
  * Read-only Weekly Calendar for a student's finalized schedule.
  * The shared schedule card and grid (see ScheduleGrid), the same as the student details pages.

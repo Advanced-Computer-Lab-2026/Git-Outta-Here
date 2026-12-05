@@ -7,43 +7,10 @@
   font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 8px 4px 0;
-}
-
-.headingCopy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.eyebrow,
-.title,
 .subtitle,
 .cardHeading h3,
 .description {
   margin: 0;
-}
-
-.eyebrow {
-  color: #737373;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.title {
-  color: #171717;
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
 }
 
 .subtitle {
@@ -58,10 +25,9 @@
   flex-direction: column;
   gap: 16px;
   padding: 24px 28px;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
   background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
 }
 
 .embeddedPanel {
@@ -120,7 +86,7 @@
   min-height: 52px;
   padding: 8px;
   border: 1px dashed #c9c6ba;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #fcfbf8;
   color: #393939;
   font: inherit;
@@ -160,7 +126,7 @@
   justify-content: center;
   padding: 0 18px;
   border: 1px solid #6d5e0f;
-  border-radius: 10px;
+  border-radius: 8px;
   background: #6d5e0f;
   color: #fff;
   font: inherit;
@@ -190,7 +156,7 @@
 .successBox {
   padding: 16px 18px;
   border: 1px solid #cce3d2;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #f4fbf5;
   color: #326343;
   font-size: 13px;
@@ -250,11 +216,6 @@
 }
 
 @media (max-width: 700px) {
-  .heading {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
     .card {
       padding: 24px;
     }

@@ -1,6 +1,3 @@
-export function formatCurrency(amount, currency = 'USD') {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
-}
 
 // A GPA is always shown with at least one decimal (4 -> 4.0, 3.7 -> 3.7); a second decimal is kept when there is one (3.85).
 // An empty value gives null, and a non-numeric one (such as "N/A") is returned as it is.
@@ -10,10 +7,6 @@ export function showGpa(value) {
   if (!Number.isFinite(n)) return value;
   const text = String(Math.round(n * 100) / 100);
   return text.includes('.') ? text : `${text}.0`;
-}
-
-export function formatGPA(gpa) {
-  return Number(gpa).toFixed(2);
 }
 
 /**
@@ -139,12 +132,6 @@ export function formatPreferredSlotLabel(value) {
   }
 
   return raw;
-}
-
-export function formatPreferredTimeSlots(slots, emptyFallback = 'None') {
-  if (!Array.isArray(slots) || slots.length === 0) return emptyFallback;
-  const normalized = [...new Set(slots.map(formatPreferredSlotLabel).filter(Boolean))];
-  return normalized.length > 0 ? normalized.join(', ') : emptyFallback;
 }
 
 // Rooms are stored like "C7.101 LAB" (upper case); users see "C7.101 Lab".

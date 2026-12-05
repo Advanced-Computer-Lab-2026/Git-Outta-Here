@@ -203,7 +203,7 @@ describe('Req 60: an advisor requests the extra hours; the limits hold on the se
     expect(tooMany.body.message).toMatch(/two core/);
 
     const ok = await send(core.slice(0, 2));
-    expect([200, 201]).toContain(ok.status);
+    expect(ok.status).toBe(201);
     const saved = await model('ExtraHoursRequest').findOne({ student: student._id, status: 'PENDING' }).lean();
     expect(saved.requestedCreditHours).toBe(core[0].creditHours + core[1].creditHours);
     expect(saved.requestedCreditHours).toBeGreaterThan(3);

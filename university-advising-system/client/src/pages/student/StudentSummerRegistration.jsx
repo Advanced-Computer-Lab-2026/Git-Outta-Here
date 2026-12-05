@@ -1,408 +1,341 @@
+// Requirements: 137, 138, 142–144 — Summer course registration, waiting lists and add summer course requests
 
-    import React, { useEffect, useState } from 'react';
-    import api from '../../services/api';
-    import './studentSummerRegistration.css';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Table from '../../components/common/Table/Table';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
+import Loading from '../../components/common/Loading/Loading';
+import Message from '../../components/common/Message/Message';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import StatusText from '../../components/common/StatusText/StatusText';
+import { TrashIcon } from '../../components/common/Icons/Icons';
+import { useToast } from '../../context/ToastContext';
+import { errorMessage, summerService } from '../../services/summerService';
+import { dateTime, daysAndTimes, egp } from '../../utils/summerFormat';
+import './studentSummer.css';
 
-    export default function StudentSummerRegistration() {
-      const [offerings, setOfferings] = useState([]);
-      const [pendingRegistrations, setPendingRegistrations] = useState([]);
-      const [myRegistrations, setMyRegistrations] = useState([]);
-      const [selected, setSelected] = useState(null);
-      const [error, setError] = useState('');
-      const [success, setSuccess] = useState('');
-      const [loading, setLoading] = useState(true);
-      const [registeringId, setRegisteringId] = useState(null);
-      const [paying, setPaying] = useState(false);
+const REQUEST_STATUS = {
+  AWAITING_ADVISOR: ['pending', 'Request with your advisor'],
+  PENDING: ['pending', 'Request with the coordinator'],
+  APPROVED: ['active', 'Request approved'],
+  REJECTED: ['danger', 'Request declined'],
+};
 
-      const loadOfferings = async () => {
-        setLoading(true);
-        setError('');
+function registrationStatus(r) {
+  switch (r.status) {
+    case 'Waitlisted': return ['pending', `Waiting list, position ${r.waitlistPosition}`];
+    case 'Pending_Payment': return ['pending', `Pay before ${dateTime(r.paymentDeadline)}`];
+    case 'Paid': return ['active', r.scheduleFinalized ? 'Paid, schedule finalized' : 'Paid'];
+    case 'Refunded': return ['muted', 'Refunded to wallet'];
+    case 'Expired': return ['danger', 'Seat released'];
+    default: return ['danger', 'Cancelled'];
+  }
+}
 
-        try {
-          const response = await api.get('/summer/offerings/published');
-          const data = response.data?.data ?? response.data;
+const LIVE = ['Waitlisted', 'Pending_Payment', 'Paid'];
 
-          setOfferings(
-            Array.isArray(data) ? data : data?.offerings || []
-          );
-        } catch (err) {
-          setError(
-            err.response?.data?.message ||
-            `Could not load summer offerings (${err.response?.status || 'Network Error'}).`
-          );
-        } finally {
-          setLoading(false);
-        }
-      };
+export default function StudentSummerRegistration() {
+  const navigate = useNavigate();
+  const { showSuccess, showError } = useToast();
+  const [overview, setOverview] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [busyId, setBusyId] = useState('');
+  const [leaving, setLeaving] = useState(null);
+  const [requesting, setRequesting] = useState(null);
+  const [reason, setReason] = useState('');
+  const [dialogError, setDialogError] = useState('');
 
-       const loadPendingRegistrations = async () => {
+  const load = useCallback(async () => {
+    setLoadError('');
     try {
-      const response = await api.get('/summer/my-pending-registrations');
-      const data = response.data?.data ?? response.data;
-
-      setPendingRegistrations(Array.isArray(data) ? data : []);
+      setOverview(await summerService.getOverview());
     } catch (err) {
-      console.error(
-        'Could not load pending summer registrations:',
-        err.response?.data || err.message
-      );
+      setLoadError(errorMessage(err, 'Summer courses could not be loaded.'));
     }
-  };
-
-  const loadMyRegistrations = async () => {
-    try {
-      const response = await api.get('/summer/my-registrations');
-      const data = response.data?.data ?? response.data;
-      setMyRegistrations(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error(
-        'Could not load my summer registrations:',
-        err.response?.data || err.message
-      );
-    }
-  };
-
-       useEffect(() => {
-    loadOfferings();
-    loadPendingRegistrations();
-    loadMyRegistrations();
   }, []);
 
-      const handleRegister = async (offering) => {
-        setError('');
-        setSuccess('');
-        setRegisteringId(offering._id);
+  useEffect(() => { load(); }, [load]);
 
-        try {
-          const response = await api.post('/summer/register', {
-            offeringId: offering._id,
-          });
+  if (loadError) {
+    return (
+      <section className="acct-page student-summer">
+        <Message variant="error">{loadError}</Message>
+        <div><button type="button" className="btn btn--outline" onClick={load}>Try Again</button></div>
+      </section>
+    );
+  }
+  if (!overview) return <Loading message="Loading Summer courses..." />;
 
-          const registration = response.data?.data ?? response.data;
+  const { term, offerings, registrations, requests, onProbation, countedHours } = overview;
+  if (!term) {
+    return (
+      <section className="acct-page student-summer">
+        <div className="student-summer__empty">
+          <p>No Summer term has been set up yet. You will be notified when registration opens.</p>
+          <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button>
+        </div>
+      </section>
+    );
+  }
 
-          setSelected(registration);
-          await loadPendingRegistrations();
-        } catch (err) {
-          setError(
-            err.response?.data?.message || 'Registration failed.'
-          );
-        } finally {
-          setRegisteringId(null);
-        }
-      };
+  const register = async (offering, waitlist) => {
+    setBusyId(offering.id);
+    const code = offering.course.courseCode;
+    try {
+      const { registration, moved = [] } = await summerService.register(offering.id, { waitlist });
+      if (waitlist && registration.status === 'Waitlisted') {
+        showSuccess(`You are on the waiting list for ${code}. A seat that frees up is held for you and you are notified.`, 'Added to waiting list');
+      } else {
+        const rearranged = moved.length ? ` Your other course times were rearranged for ${moved.map((m) => m.courseCode).join(', ')}.` : '';
+        showSuccess(`Your ${code} seat is held until ${dateTime(registration.paymentDeadline)}. Pay for it on the Payments page.${rearranged}`, 'Seat held');
+      }
+    } catch (err) {
+      showError(errorMessage(err, `${code} could not be registered.`));
+    } finally {
+      await load();
+      setBusyId('');
+    }
+  };
 
-      const handlePay = async () => {
-        if (!selected?._id) return;
+  const leave = async () => {
+    setBusyId(leaving.id);
+    setDialogError('');
+    try {
+      await summerService.withdraw(leaving.id);
+      showSuccess(
+        leaving.status === 'Waitlisted'
+          ? `You left the waiting list for ${leaving.course.courseCode}.`
+          : `You gave up your unpaid ${leaving.course.courseCode} seat.`,
+        'Done'
+      );
+      setLeaving(null);
+      await load();
+    } catch (err) {
+      setDialogError(errorMessage(err, 'This could not be completed.'));
+    } finally {
+      setBusyId('');
+    }
+  };
 
-        setPaying(true);
-        setError('');
-        setSuccess('');
+  const sendRequest = async () => {
+    setBusyId(requesting.id);
+    setDialogError('');
+    try {
+      await summerService.requestCourse(requesting.id, reason.trim());
+      showSuccess(`Your request to add ${requesting.course.courseCode} was sent to your advisor.`, 'Request sent');
+      setRequesting(null);
+      await load();
+    } catch (err) {
+      setDialogError(errorMessage(err, 'The request could not be sent.'));
+    } finally {
+      setBusyId('');
+    }
+  };
 
-        try {
-          await api.post('/summer/pay', {
-            registrationId: selected._id,
-            method: 'wallet',
-          });
+  const openLeave = (registration) => { setDialogError(''); setLeaving(registration); };
+  const openRequest = (offering) => { setDialogError(''); setReason(''); setRequesting(offering); };
 
-          setSelected(null);
-          setSuccess('Your summer course registration has been paid successfully.');
+  // The live registrations, and the latest closed one of a course the student no longer holds.
+  const mine = registrations.filter((r) => LIVE.includes(r.status)
+    || !registrations.some((other) => other !== r && String(other.offeringId) === String(r.offeringId) && LIVE.includes(other.status)));
 
-               await loadOfferings();
-      await loadPendingRegistrations();
-      await loadMyRegistrations();
-        } catch (err) {
-          setError(
-            err.response?.data?.message || 'Payment failed.'
-          );
-
-          setTimeout(() => {
-            setError('');
-          }, 5000);
-
-          await loadPendingRegistrations();
-        } finally {
-          setPaying(false);
-        }
-      };
-
-        const selectedCourse = selected?.courseOffering?.course;
-  const selectedPrice = selected?.courseOffering?.price ?? 0;
-
-  const enrolledOfferingIds = new Set(
-    myRegistrations
-      .filter(r => r.status === 'Paid')
-      .map(r => String(r.courseOffering?._id || r.courseOffering))
-  );
-
-      const closePayment = () => {
-        if (!paying) setSelected(null);
-      };
-
-      return (
-        <div className="student-summer student-summer--registration">
-          <div className="student-summer__card">
-
-            <div className="student-summer__header">
-              <div>
-                <p>Choose an available course and complete your registration.</p>
-              </div>
-            </div>
-
-            {pendingRegistrations.length > 0 && (
-              <div className="student-summer__pending-section">
-                <div className="student-summer__pending-heading">
-                  <div>
-                    <h2>Awaiting Payment</h2>
-                    <p>Your reserved Summer courses are waiting for payment.</p>
-                  </div>
-
-                  <span>{pendingRegistrations.length} pending</span>
-                </div>
-
-                <div className="student-summer__pending-list">
-                  {pendingRegistrations.map((registration) => {
-                    const course = registration.courseOffering?.course;
-                    const deadline = new Date(registration.paymentDeadline);
-
-                    return (
-                      <div
-                        className="student-summer__pending-item"
-                        key={registration._id}
-                      >
-                        <div className="student-summer__pending-course">
-                          <strong>{course?.courseCode || 'SUMMER COURSE'}</strong>
-                          <span>{course?.courseName || 'Course details unavailable'}</span>
-                          <small>
-                            {course?.creditHours ?? '—'} credit hours
-                          </small>
-                        </div>
-
-                        <div className="student-summer__pending-amount">
-                          <strong>
-                            {Number(registration.courseOffering?.price ?? 0).toLocaleString()} EGP
-                          </strong>
-                          <span>
-                            Expires at {deadline.toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="student-summer__pay-now"
-                          onClick={() => setSelected(registration)}
-                        >
-                          <i className="fas fa-wallet"></i>
-                          Pay Now
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {error && (
-              <div className="student-summer__message error" role="alert">
-                {error}
-              </div>
-            )}
-
-            {success && (
-              <div className="student-summer__message success" role="status">
-                {success}
-              </div>
-            )}
-
-            {loading ? (
-              <div className="student-summer__state">
-                Loading available courses...
-              </div>
-            ) : offerings.length === 0 ? (
-              <div className="student-summer__empty">
-                <strong>No courses available</strong>
-                <p>There are currently no summer courses open for registration.</p>
-              </div>
-            ) : (
-              <div className="student-summer__table-wrap">
-                <table className="student-summer__table">
-                  <thead>
-                    <tr>
-                      <th>Course</th>
-                      <th>Credits</th>
-                      <th>Tuition</th>
-                      <th>Seats</th>
-                      <th>Minimum</th>
-                      <th>Slots</th>
-                      <th>Status</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {offerings.map((offering) => {
-                      const course = offering.course;
-                      const slots = offering.slots || [];
-
-                      const availableSeats = slots.reduce(
-                        (total, slot) =>
-                          total +
-                          Math.max(
-                            0,
-                            (slot.maxCapacity || 0) - (slot.assignedCount || 0)
-                          ),
-                        0
-                      );
-
-                                      const unavailable =
-                    availableSeats <= 0 || slots.length === 0;
-                  const alreadyEnrolled = enrolledOfferingIds.has(String(offering._id));
-
-                  return (
-                    <tr key={offering._id}>
-                          <td className="student-summer__course">
-                            <strong>
-                              {course?.courseCode || 'SUMMER COURSE'}
-                            </strong>
-                            <span>
-                              {course?.courseName || 'Course details unavailable'}
-                            </span>
-                          </td>
-
-                          <td>{course?.creditHours ?? '—'}</td>
-
-                          <td className="student-summer__price">
-                            {(offering.price ?? 0).toLocaleString()} EGP
-                          </td>
-
-                          <td>{availableSeats}</td>
-
-                          <td>{offering.minEnrollment ?? '—'}</td>
-
-                          <td>{slots.length}</td>
-
-                          <td>
-                                                    <span
-                          className={`student-summer__status ${
-                            alreadyEnrolled ? 'available' : (unavailable ? 'unavailable' : 'available')
-                          }`}
-                        >
-                          {alreadyEnrolled ? 'Enrolled' : (unavailable ? 'Full' : 'Open')}
-                        </span>
-                          </td>
-
-                          <td className="student-summer__action-cell">
-                                                     <button
-                            type="button"
-                            className="student-summer__register"
-                            onClick={() => handleRegister(offering)}
-                            disabled={
-                              registeringId === offering._id ||
-                              registeringId !== null ||
-                              unavailable ||
-                              alreadyEnrolled
-                            }
-                          >
-                            {alreadyEnrolled
-                              ? 'Registered'
-                              : registeringId === offering._id
-                                ? 'Registering...'
-                                : unavailable
-                                  ? 'Unavailable'
-                                  : 'Register'}
-                          </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+  const registrationColumns = [
+    {
+      key: 'course',
+      title: 'Course',
+      render: (course) => (
+        <span className="student-summer__course">
+          <strong>{course?.courseCode}</strong>
+          <span className="student-summer__cell-meta">{course?.courseName}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'slots',
+      title: 'Times',
+      render: (slots, r) => (LIVE.includes(r.status) && r.status !== 'Waitlisted'
+        ? (
+          <span className="student-summer__times">
+            {daysAndTimes(slots).map((line) => <span key={line} className="student-summer__cell-meta">{line}</span>)}
+          </span>
+        )
+        : '—'),
+    },
+    { key: 'amount', title: 'Price', nowrap: true, render: (value, r) => `${egp(value)}${r.isRepeated ? ' (repeated)' : ''}` },
+    {
+      key: 'status',
+      title: 'Status',
+      render: (_, r) => {
+        const [tone, label] = registrationStatus(r);
+        return (
+          <>
+            <StatusText tone={tone}>{label}</StatusText>
+            {!LIVE.includes(r.status) && r.closeReason && <span className="student-summer__cell-meta">{r.closeReason}</span>}
+          </>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      title: 'Actions',
+      nowrap: true,
+      render: (_, r) => {
+        if (!['Waitlisted', 'Pending_Payment'].includes(r.status)) return '—';
+        const label = r.status === 'Waitlisted' ? 'Leave waiting list' : 'Give up seat';
+        return (
+          <div className="student-summer__actions">
+            <button
+              type="button"
+              className="icon-btn is-danger"
+              title={label}
+              aria-label={`${label}: ${r.course?.courseCode}`}
+              disabled={busyId === r.id}
+              onClick={() => openLeave(r)}
+            >
+              <TrashIcon />
+            </button>
+            {r.status === 'Pending_Payment' && (
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate('/student/transactions')}>Pay</button>
             )}
           </div>
+        );
+      },
+    },
+  ];
 
-          {selected && (
-            <div
-              className="student-summer__overlay"
-              onClick={closePayment}
+  const offeringColumns = [
+    {
+      key: 'course',
+      title: 'Course',
+      render: (course, offering) => {
+        const declined = requests.find((r) => String(r.offeringId) === String(offering.id) && r.status === 'REJECTED');
+        return (
+          <span className="student-summer__course">
+            <strong>{course.courseCode}</strong>
+            <span className="student-summer__cell-meta">{course.courseName}</span>
+            {offering.message && <span className="student-summer__cell-meta">{offering.message}</span>}
+            {!offering.requestStatus && declined?.response && (
+              <span className="student-summer__cell-meta">Request declined: {declined.response}</span>
+            )}
+          </span>
+        );
+      },
+    },
+    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (_, o) => o.course.creditHours },
+    { key: 'amount', title: 'Price', nowrap: true, render: (value, o) => `${egp(value)}${o.isRepeated ? ' (repeated)' : ''}` },
+    { key: 'seatsLeft', title: 'Seats Left', nowrap: true },
+    {
+      key: 'actions',
+      title: 'Actions',
+      nowrap: true,
+      render: (_, offering) => {
+        const busy = busyId === offering.id;
+        const [tone, label] = REQUEST_STATUS[offering.requestStatus] || [];
+        const status = label ? <StatusText tone={tone}>{label}</StatusText> : null;
+        if (offering.state === 'REGISTERED') return <StatusText tone="active">Registered</StatusText>;
+        if (offering.state === 'WAITLISTED') return <StatusText tone="pending">On waiting list</StatusText>;
+        if (offering.state === 'CLOSED') return <StatusText tone="muted">Registration closed</StatusText>;
+        if (offering.state === 'CLASH') return <StatusText tone="danger">Time clash</StatusText>;
+        if (offering.state === 'OVER_LIMIT') {
+          if (status && offering.requestStatus !== 'APPROVED') return status;
+          if (onProbation) return <StatusText tone="muted">Over your limit</StatusText>;
+          return (
+            <button type="button" className="btn btn--outline btn--sm" disabled={busy} onClick={() => openRequest(offering)}>
+              Request Course
+            </button>
+          );
+        }
+        return (
+          <div className="student-summer__actions">
+            <button
+              type="button"
+              className={`btn btn--sm ${offering.state === 'FULL' ? 'btn--outline' : 'btn--primary'}`}
+              disabled={busy}
+              onClick={() => register(offering, offering.state === 'FULL')}
             >
-              <div
-                className="student-summer__modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="summer-payment-title"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="student-summer__modal-header">
-                  <div>
-                    <h2 id="summer-payment-title">Complete payment</h2>
-                    <p>Your place is temporarily reserved.</p>
-                  </div>
+              {offering.state === 'FULL' ? 'Join Waiting List' : 'Register'}
+            </button>
+            {status}
+          </div>
+        );
+      },
+    },
+  ];
 
-                  <button
-                    type="button"
-                    className="student-summer__close"
-                    onClick={closePayment}
-                    disabled={paying}
-                    aria-label="Close"
-                  >
-                    ×
-                  </button>
-                </div>
+  return (
+    <section className="acct-page student-summer">
+      <DeadlineNotice>
+        {term.registrationClosed
+          ? `${term.name} registration closed ${dateTime(term.registrationDeadline)}.`
+          : `${term.name} registration closes ${dateTime(term.registrationDeadline)}. A seat is held for ${term.seatHoldMinutes} minutes until you pay.`}
+      </DeadlineNotice>
+      <MessageSlot inline />
 
-                <div className="student-summer__payment-course">
-                  <span>{selectedCourse?.courseCode || 'SUMMER COURSE'}</span>
-                  <strong>
-                    {selectedCourse?.courseName || 'Course details'}
-                  </strong>
-                  <small>
-                    {selectedCourse?.creditHours ?? '—'} credit hours
-                  </small>
-                </div>
-
-                <div className="student-summer__payment-total">
-                  <span>Amount due</span>
-                  <strong>
-                    {Number(selectedPrice).toLocaleString()} EGP
-                  </strong>
-                </div>
-
-                <div className="student-summer__payment-label">
-                  Payment method
-                </div>
-
-                <div className="student-summer__payment-select">
-                  Pay using Wallet
-                </div>
-
-                <p className="student-summer__payment-note">
-                  Complete payment before the temporary reservation expires.
-                </p>
-
-                <div className="student-summer__modal-actions">
-                  <button
-                    type="button"
-                    className="btn btn--secondary"
-                    onClick={closePayment}
-                    disabled={paying}
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    type="button"
-                    className="btn btn--primary"
-                    onClick={handlePay}
-                    disabled={paying}
-                  >
-                    {paying ? 'Processing...' : 'Confirm payment'}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+      {mine.length > 0 && (
+        <div className="student-summer__section">
+          <h2 className="student-summer__title">Your Summer Courses</h2>
+          <p className="student-summer__note">
+            {countedHours} of {term.maxSummerCreditHours} credit hours used.
+            {onProbation ? ' Students on academic probation cannot request courses above the limit.' : ''}
+          </p>
+          <Table columns={registrationColumns} data={mine} keyField="id" />
         </div>
-      );
-    }
+      )}
+
+      <div className="student-summer__section">
+        <h2 className="student-summer__title">Open Courses</h2>
+        {offerings.length === 0 ? (
+          <div className="student-summer__empty">
+            <p>No {term.name} course is open to you yet. You will be notified when courses are published.</p>
+            <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button>
+          </div>
+        ) : (
+          <>
+            <p className="student-summer__note">You choose courses; the system places you in a group that fits your other Summer courses.</p>
+            <Table columns={offeringColumns} data={offerings} keyField="id" />
+          </>
+        )}
+      </div>
+
+      {leaving && (
+        <ConfirmDialog
+          idPrefix="summer-leave"
+          title={leaving.status === 'Waitlisted' ? 'Leave the waiting list?' : 'Give up this seat?'}
+          description={leaving.status === 'Waitlisted'
+            ? `You lose your place in the ${leaving.course?.courseCode} waiting list.`
+            : `Your unpaid ${leaving.course?.courseCode} seat is released and may go to another student.`}
+          tone="danger"
+          confirmLabel={leaving.status === 'Waitlisted' ? 'Leave' : 'Give Up Seat'}
+          busy={busyId === leaving.id}
+          error={dialogError}
+          onCancel={() => setLeaving(null)}
+          onConfirm={leave}
+        />
+      )}
+
+      {requesting && (
+        <ConfirmDialog
+          idPrefix="summer-request"
+          title={`Request to add ${requesting.course.courseCode}?`}
+          description="This course takes you above your Summer credit-hour limit. Your advisor reviews the request first, then the coordinator. No seat is held and nothing is charged now."
+          confirmLabel="Send Request"
+          busy={busyId === requesting.id}
+          error={dialogError}
+          onCancel={() => setRequesting(null)}
+          onConfirm={sendRequest}
+        >
+          <label className="student-summer__field" htmlFor="summer-request-reason">
+            <span>Reason (optional)</span>
+            <textarea
+              id="summer-request-reason"
+              placeholder="e.g. I need this course to graduate on time."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </label>
+        </ConfirmDialog>
+      )}
+    </section>
+  );
+}

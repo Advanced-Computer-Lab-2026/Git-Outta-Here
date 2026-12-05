@@ -169,10 +169,6 @@
   box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
 }
 
-.admin-courses__create-page-card .admin-courses__prereq-counter-text {
-  color: #7c7767;
-}
-
 /* The list is one outlined box like the tables: 8px corners, soft row lines. */
 .admin-courses__create-page-card .admin-courses__prereq-grid {
   border: 1px solid #cdc6b4;

@@ -1,7 +1,11 @@
-// Requirements: 16, 17 — academic terms
+// Requirements: 16, 17, 129 — academic terms
 
 const { successResponse, errorResponse } = require('../utils/response');
 const AcademicTerm = require('../models/AcademicTerm');
+const CourseOffering = require('../models/CourseOffering');
+const SummerVote = require('../models/SummerVote');
+const SummerRegistration = require('../models/SummerRegistration');
+const summerRules = require('../services/summerRules');
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,6 +34,35 @@ function validateSummerCreditHours(value) {
     return 'Summer credit-hour limit must be a positive whole number';
   }
 
+  return null;
+}
+
+const SUMMER_SETTING_KEYS = ['votingStart', 'votingEnd', 'minVotes', 'registrationDeadline', 'seatHoldMinutes'];
+const VOTING_SETTING_KEYS = ['votingStart', 'votingEnd', 'minVotes'];
+
+// Only the settings an administrator types are read from a request; the notice stamps are the system's.
+const submittedSettings = (summer) => Object.fromEntries(
+  SUMMER_SETTING_KEYS.filter((key) => summer?.[key] !== undefined && summer[key] !== '').map((key) => [key, summer[key]])
+);
+
+const settingChanged = (key, before, after) => (key === 'minVotes'
+  ? Number(before[key]) !== Number(after[key])
+  : new Date(before[key]).getTime() !== new Date(after[key]).getTime());
+
+// Req. 129 — what may still change once students have voted or offerings are published.
+async function lockedSettingError(current, next) {
+  const changed = SUMMER_SETTING_KEYS.filter((key) => key !== 'seatHoldMinutes'
+    ? settingChanged(key, current.summer, next)
+    : Number(current.summer[key]) !== Number(next[key]));
+  if (!changed.length) return null;
+  if (current.summer.finalizedAt) return 'This Summer term is finalized, so its voting and registration settings cannot change';
+  if (changed.includes('votingStart') && await SummerVote.exists({ term: current._id })) {
+    return 'Voting start cannot change after students have voted';
+  }
+  if (changed.some((key) => VOTING_SETTING_KEYS.includes(key))
+    && await CourseOffering.exists({ term: current._id, publicationStatus: 'published' })) {
+    return 'Voting settings cannot change after Summer offerings are published';
+  }
   return null;
 }
 
@@ -121,29 +154,23 @@ exports.create = async (req, res, next) => {
     }
     const dateError = validateTermDates(req.body);
     if (dateError) return errorResponse(res, dateError, 400);
- const termType = getTermType(req.body.name);
+    const termType = getTermType(req.body.name);
+    let maxSummerCreditHours = null;
+    if (termType === 'SUMMER') {
+      const creditLimitError = validateSummerCreditHours(req.body.maxSummerCreditHours);
+      if (creditLimitError) return errorResponse(res, creditLimitError, 400);
+      maxSummerCreditHours = Number(req.body.maxSummerCreditHours);
+    }
 
-let maxSummerCreditHours = null;
-
-if (termType === 'SUMMER') {
-  const creditLimitError = validateSummerCreditHours(
-    req.body.maxSummerCreditHours
-  );
-
-  if (creditLimitError) {
-    return errorResponse(res, creditLimitError, 400);
-  }
-
-  maxSummerCreditHours = Number(req.body.maxSummerCreditHours);
-}
-
-const termData = {
-  ...req.body,
-  termType,
-  maxSummerCreditHours,
-};
-
-const newTerm = await AcademicTerm.create(termData);
+    const termData = { ...req.body, termType, maxSummerCreditHours };
+    delete termData.summer;
+    // Req. 129 — a Summer term is created with its voting and registration settings.
+    if (termType === 'SUMMER') {
+      const { settings, error } = summerRules.buildSettings(submittedSettings(req.body.summer), req.body);
+      if (error) return errorResponse(res, error, 400);
+      termData.summer = settings;
+    }
+    const newTerm = await AcademicTerm.create(termData);
     return successResponse(res, newTerm, 'Academic term created successfully', 201);
   } catch (err) {
     if (isDuplicateKeyError(err)) {
@@ -164,38 +191,36 @@ exports.update = async (req, res, next) => {
     if (!current) return errorResponse(res, 'Academic term not found', 404);
     const dateError = validateTermDates({ ...current, ...req.body });
     if (dateError) return errorResponse(res, dateError, 400);
- const termType = getTermType(req.body.name || current.name);
+    const termType = getTermType(req.body.name || current.name);
+    let maxSummerCreditHours = null;
+    if (termType === 'SUMMER') {
+      const submittedLimit = Object.prototype.hasOwnProperty.call(req.body, 'maxSummerCreditHours')
+        ? req.body.maxSummerCreditHours
+        : current.maxSummerCreditHours;
+      const creditLimitError = validateSummerCreditHours(submittedLimit);
+      if (creditLimitError) return errorResponse(res, creditLimitError, 400);
+      maxSummerCreditHours = Number(submittedLimit);
+    }
 
-let maxSummerCreditHours = null;
-
-if (termType === 'SUMMER') {
-  const submittedLimit = Object.prototype.hasOwnProperty.call(
-    req.body,
-    'maxSummerCreditHours'
-  )
-    ? req.body.maxSummerCreditHours
-    : current.maxSummerCreditHours;
-
-  const creditLimitError = validateSummerCreditHours(submittedLimit);
-
-  if (creditLimitError) {
-    return errorResponse(res, creditLimitError, 400);
-  }
-
-  maxSummerCreditHours = Number(submittedLimit);
-}
-
-const termData = {
-  ...req.body,
-  termType,
-  maxSummerCreditHours,
-};
-
-const updatedTerm = await AcademicTerm.findByIdAndUpdate(
-  req.params.id,
-  termData,
-  { new: true, runValidators: true }
-);
+    const termData = { ...req.body, termType, maxSummerCreditHours };
+    delete termData.summer;
+    const submitted = submittedSettings(req.body.summer);
+    // Req. 129 — settings are checked when sent, and again when the term dates move.
+    if (termType === 'SUMMER' && (current.summer || Object.keys(submitted).length)) {
+      const { settings, error } = summerRules.buildSettings(submitted, { ...current, ...req.body }, current.summer);
+      if (error) return errorResponse(res, error, 400);
+      if (current.summer) {
+        const lockError = await lockedSettingError(current, settings);
+        if (lockError) return errorResponse(res, lockError, 409);
+      }
+      termData.summer = settings;
+    } else if (termType !== 'SUMMER' && current.termType === 'SUMMER') {
+      if (await SummerRegistration.exists({ term: current._id }) || await SummerVote.exists({ term: current._id })) {
+        return errorResponse(res, 'A Summer term with votes or registrations cannot become another season', 409);
+      }
+      termData.$unset = { summer: 1 };
+    }
+    const updatedTerm = await AcademicTerm.findByIdAndUpdate(req.params.id, termData, { new: true, runValidators: true });
 
     if (!updatedTerm) 
       return errorResponse(res, 'Academic term not found', 404);
@@ -212,10 +237,16 @@ const updatedTerm = await AcademicTerm.findByIdAndUpdate(
 
 exports.remove = async (req, res, next) => {
   try {
+    // Reqs. 129, 135 — deleting a Summer term with registrations or published offerings would orphan payments.
+    if (await SummerRegistration.exists({ term: req.params.id })
+      || await CourseOffering.exists({ term: req.params.id, publicationStatus: 'published', minEnrollment: { $ne: null } })) {
+      return errorResponse(res, 'This Summer term has published offerings or registrations and cannot be deleted', 409);
+    }
     const term = await AcademicTerm.findByIdAndDelete(req.params.id);
 
     if (!term) 
       return errorResponse(res, 'Academic term not found', 404);
+    await SummerVote.deleteMany({ term: term._id });
 
     return successResponse(res, { id: req.params.id }, 'Removed successfully');
   } catch (err) {

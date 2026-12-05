@@ -13,13 +13,15 @@ import Filter from '../../components/common/Filter/Filter';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
 import { PenIcon, TrashIcon, CreateIcon, DuplicateIcon } from '../../components/common/Icons/Icons';
+import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import OfferingFormModal from '../../components/administrator/OfferingFormModal';
+import { summerService } from '../../services/summerService';
+import { isSummerTerm, summerPhaseText, votingStateOf } from '../../utils/summerFormat';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './adminOfferings.css';
 import './adminCourses.css';
 
-import './OfferingsPage.css';
 import './offeringsTheme.css';
 import { useSessionState } from '../../hooks/useSessionState';
 const parseWarning = (conf) => {
@@ -76,7 +78,6 @@ export default function OfferingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [statusTogglingId, setStatusTogglingId] = useState(null);
 
   // Duplication Modal State
   const [isDuplicateModalOpen, setIsDuplicateModalOpen] = useState(false);
@@ -86,12 +87,26 @@ export default function OfferingsPage() {
   const [duplicateError, setDuplicateError] = useState('');
   const [duplicateResults, setDuplicateResults] = useState(null);
 
-  // Conflicts & Publishing Guard State
-  const [publishGuardOffering, setPublishGuardOffering] = useState(null);
+  // Req. 132: votes and eligibility of a Summer term's offerings, keyed by offering id.
+  const [summerResults, setSummerResults] = useState({});
 
   useEffect(() => {
     loadInitialData();
   }, []);
+
+  useEffect(() => {
+    setSummerResults({});
+    if (!isSummerTerm(currentTerm)) return undefined;
+    let stale = false;
+    summerService.getResults(currentTerm._id)
+      .then((data) => {
+        if (!stale) setSummerResults(Object.fromEntries((data?.offerings || []).map((o) => [String(o.id), o])));
+      })
+      .catch((err) => {
+        if (!stale) setError(err.response?.data?.message || 'Failed to load the Summer votes.');
+      });
+    return () => { stale = true; };
+  }, [currentTerm, offerings]);
 
   // Administrators and coordinators never teach, so they are left out of the instructor list.
   useEffect(() => {
@@ -193,49 +208,6 @@ export default function OfferingsPage() {
     }
   };
 
-  const handleQuickToggleStatus = async (offering) => {
-    const nextStatus = offering.publicationStatus === 'published' ? 'draft' : 'published';
-    if (nextStatus === 'draft') {
-      const hasAssigned =
-        (offering.slots && offering.slots.some((s) => Number(s.assignedCount || 0) > 0)) ||
-        Number(offering.summary?.totalAssigned || 0) > 0;
-      if (hasAssigned) {
-        showError(
-          `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then unpublish it.`,
-          'Cannot unpublish'
-        );
-        return;
-      }
-    }
-    if (nextStatus === 'published' && Array.isArray(offering.conflicts) && offering.conflicts.length > 0) {
-      setPublishGuardOffering(offering);
-      return;
-    }
-    await executeToggleStatus(offering, nextStatus);
-  };
-
-  const executeToggleStatus = async (offering, nextStatus) => {
-    setStatusTogglingId(offering._id);
-    setError(null);
-    try {
-      await offeringService.toggleStatus(offering._id, nextStatus);
-      showSuccess(
-        nextStatus === 'published'
-          ? `${offering.course?.courseCode || 'The offering'} now appears in schedule creation, graduation planning and slot-change requests.`
-          : `${offering.course?.courseCode || 'The offering'} is a draft again and is hidden from schedule creation, graduation planning and slot-change requests.`,
-        nextStatus === 'published' ? 'Offering published' : 'Offering unpublished'
-      );
-      if (currentTerm?._id) {
-        await fetchOfferings(currentTerm._id);
-      }
-    } catch (err) {
-      const message = err.response?.data?.message || err.message || 'Failed to update publication status.';
-      showError(message);
-    } finally {
-      setStatusTogglingId(null);
-    }
-  };
-
   const handleDuplicateSubmit = async (e) => {
     e.preventDefault();
     const effectiveTargetId = targetTermId;
@@ -309,14 +281,6 @@ export default function OfferingsPage() {
       setError(err.message || 'Failed to load offerings.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const clearFilters = () => {
-    setSearchTerm('');
-    setPublicationFilter('all');
-    if (currentTerm?._id) {
-      fetchOfferings(currentTerm._id);
     }
   };
 
@@ -420,15 +384,33 @@ export default function OfferingsPage() {
     }
   };
 
+  const votingState = votingStateOf(currentTerm);
+  const isSummer = Boolean(votingState);
+  // Req. 130: the offerings of a Summer term are its voting list, fixed once voting starts.
+  const listLocked = isSummer && votingState !== 'UPCOMING';
+
+  const explainLockedList = (title) => showError(
+    `The ${currentTerm?.name} voting list is locked because voting has started. Courses can no longer be added or removed.`,
+    title
+  );
+
+  // What the Status column says about an offering; the status filter follows the same answer.
+  const statusOf = (off) => {
+    if (off.publicationStatus === 'cancelled') return { key: 'cancelled', label: 'Cancelled', tone: 'is-conflict' };
+    if (Array.isArray(off.conflicts) && off.conflicts.length > 0) return { key: 'conflict', label: 'Conflict', tone: 'is-conflict' };
+    if (off.publicationStatus === 'published') return { key: 'published', label: 'Published', tone: 'is-published' };
+    // Req. 132: below the minimum votes once voting has ended.
+    if (summerResults[String(off._id)]?.eligibleToOffer === false) {
+      return { key: 'ineligible', label: 'Ineligible to Offer', tone: 'is-conflict' };
+    }
+    return { key: 'draft', label: 'Draft', tone: 'is-draft' };
+  };
+
   // Filter offerings by publicationStatus button filter and search input
   const filteredOfferings = (Array.isArray(offerings) ? offerings : []).filter((off) => {
-    // 1. Publication status filter
-    // The Status column shows Conflict instead of Published / Draft, so the filter follows what the row shows.
+    // 1. Publication status filter, on what the Status column shows
     const status = (off.publicationStatus || 'draft').toLowerCase();
-    const hasConflict = Array.isArray(off.conflicts) && off.conflicts.length > 0;
-    if (publicationFilter === 'conflict' && !hasConflict) return false;
-    if (publicationFilter === 'published' && (status !== 'published' || hasConflict)) return false;
-    if (publicationFilter === 'draft' && (status === 'published' || hasConflict)) return false;
+    if (publicationFilter !== 'all' && statusOf(off).key !== publicationFilter) return false;
 
     // 2. Search query filter (only course code, name, instructors, status)
     const search = searchTerm.toLowerCase().trim();
@@ -453,6 +435,10 @@ export default function OfferingsPage() {
     Number(offering.summary?.totalAssigned || 0) > 0;
 
   const requestDelete = (offering) => {
+    if (listLocked) {
+      explainLockedList('Cannot delete offering');
+      return;
+    }
     if (hasAssignedStudents(offering)) {
       showError(
         `${offering.course?.courseCode || 'This offering'} has students assigned to its slots. Move or remove those assignments first, then delete it.`,
@@ -482,21 +468,30 @@ export default function OfferingsPage() {
       key: 'instructors',
       render: (_, off) => (Array.isArray(off.instructors) && off.instructors.length > 0 ? off.instructors.join(', ') : '—'),
     },
+    // Req. 132: vote counts appear once voting has ended.
+    ...(isSummer ? [{
+      title: 'Votes',
+      key: 'votes',
+      nowrap: true,
+      render: (_, off) => {
+        const result = summerResults[String(off._id)];
+        if (votingState !== 'CLOSED') return votingState === 'OPEN' ? 'After deadline' : '—';
+        return result ? `${result.votes} of ${currentTerm.summer.minVotes}` : '—';
+      },
+    }] : []),
     {
       title: 'Status',
       key: 'publicationStatus',
       nowrap: true,
       render: (_, off) => {
-        const isPublished = off.publicationStatus === 'published';
-        const hasConflicts = Array.isArray(off.conflicts) && off.conflicts.length > 0;
-        const tone = hasConflicts ? 'is-conflict' : isPublished ? 'is-published' : 'is-draft';
+        const { key, label, tone } = statusOf(off);
         return (
           <span
             className={`offering-status ${tone}`}
-            title={hasConflicts ? `Schedule Conflicts (${off.conflicts.length}):\n${off.conflicts.join('\n')}` : undefined}
+            title={key === 'conflict' ? `Schedule Conflicts (${off.conflicts.length}):\n${off.conflicts.join('\n')}` : undefined}
           >
             <span aria-hidden="true" />
-            {hasConflicts ? 'Conflict' : (isPublished ? 'Published' : 'Draft')}
+            {label}
           </span>
         );
       },
@@ -536,6 +531,10 @@ export default function OfferingsPage() {
 
   const hasFilters = Boolean(searchTerm.trim() || publicationFilter !== 'all');
   const openDuplicate = () => {
+    if (listLocked) {
+      explainLockedList('Cannot duplicate offerings');
+      return;
+    }
     setDuplicateError('');
     setDuplicateResults(null);
     setSourceTermId(''); // the source is always chosen
@@ -548,6 +547,10 @@ export default function OfferingsPage() {
     { label: 'Published', value: 'published' },
     { label: 'Draft', value: 'draft' },
     { label: 'Conflict', value: 'conflict' },
+    ...(isSummer ? [
+      { label: 'Ineligible to Offer', value: 'ineligible' },
+      { label: 'Cancelled', value: 'cancelled' },
+    ] : []),
   ];
 
   return (
@@ -557,6 +560,8 @@ export default function OfferingsPage() {
           <p>{error}</p>
         </div>
       )}
+
+      {!isFormPage && <DeadlineNotice>{summerPhaseText(currentTerm)}</DeadlineNotice>}
 
       {!isFormPage && (
         <div className="filter-bar" aria-label="Course offering filters">
@@ -590,7 +595,9 @@ export default function OfferingsPage() {
                 className="icon-btn filter-bar__icon-btn"
                 title="Create offering"
                 aria-label="Create course offering"
-                onClick={() => navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`)}
+                onClick={() => (listLocked
+                  ? explainLockedList('Cannot create offering')
+                  : navigate(`/admin/offerings/new${currentTerm?._id ? `?termId=${currentTerm._id}` : ''}`))}
               >
                 <CreateIcon />
               </button>
@@ -618,7 +625,7 @@ export default function OfferingsPage() {
           )}
           {publicationFilter !== 'all' && (
             <span className="active-filters__chip">
-              Status: {publicationFilter === 'published' ? 'Published' : publicationFilter === 'conflict' ? 'Conflict' : 'Draft'}
+              Status: {STATUS_OPTIONS.find((option) => option.value === publicationFilter)?.label || publicationFilter}
               <button type="button" aria-label="Remove status filter" onClick={() => setPublicationFilter('all')}>×</button>
             </span>
           )}
@@ -681,7 +688,7 @@ export default function OfferingsPage() {
               ? 'No course offerings match these filters.'
               : `There are no course offerings for ${currentTerm?.name || 'this term'} yet.`}
           </p>
-          {!hasFilters && isAdmin && (
+          {!hasFilters && isAdmin && !listLocked && (
             <button type="button" className="btn btn--primary offering-state__action" onClick={openDuplicate}>
               Duplicate from a previous term
             </button>
@@ -858,36 +865,9 @@ export default function OfferingsPage() {
         </Modal>
       )}
 
-      {/* Publishing guard: an offering with timetable clashes needs a second confirmation */}
-      {publishGuardOffering && (
-        <ConfirmDialog
-          idPrefix="offering-guard"
-          eyebrow="Course Offerings"
-          title="Publish despite timetable conflicts?"
-          description={`${publishGuardOffering.course?.courseCode || 'This offering'} has ${publishGuardOffering.conflicts?.length} timetable ${publishGuardOffering.conflicts?.length === 1 ? 'clash' : 'clashes'} in ${currentTerm?.name || 'this term'}. Publishing it will expose the conflicting slots to students.`}
-          tone="danger"
-          confirmLabel="Publish Anyway"
-          busy={statusTogglingId === publishGuardOffering._id}
-          onCancel={() => setPublishGuardOffering(null)}
-          onConfirm={async () => {
-            const off = publishGuardOffering;
-            setPublishGuardOffering(null);
-            await executeToggleStatus(off, 'published');
-          }}
-        >
-          <ul className="confirm-dialog__list">
-            {(publishGuardOffering.conflicts || []).map((warning, idx) => {
-              const { type, details } = parseWarning(warning);
-              return <li key={idx}><strong>{type}:</strong> {details}</li>;
-            })}
-          </ul>
-        </ConfirmDialog>
-      )}
-
       {offeringToDelete && (
         <ConfirmDialog
           idPrefix="offering-delete"
-          eyebrow="Course Offerings"
           title="Delete this course offering?"
           description={`${offeringToDelete.course?.courseCode || offeringToDelete.course?.code || 'This offering'} and its slots will be permanently removed. This cannot be undone.`}
           tone="danger"
