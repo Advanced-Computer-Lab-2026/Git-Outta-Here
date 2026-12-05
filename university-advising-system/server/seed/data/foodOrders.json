@@ -1,8 +1,8 @@
 [
   {
     "orderNumber": "ORD-100101",
-    "customerEmail": "mina.advisor@guc.edu.eg",
-    "outletName": "Pronto Cafe",
+    "customerEmail": "mina.abdelmassih@guc.edu.eg",
+    "outletName": "Mulliri Cafe",
     "items": [
       { "itemName": "Grilled Chicken Panini", "quantity": 1 },
       { "itemName": "Iced Caramel Latte", "quantity": 1 }
@@ -20,7 +20,7 @@
   },
   {
     "orderNumber": "ORD-100102",
-    "customerEmail": "mina.advisor@guc.edu.eg",
+    "customerEmail": "mina.abdelmassih@guc.edu.eg",
     "outletName": "Friends Campus Kitchen",
     "items": [
       { "itemName": "Crispy Chicken Rice Bowl", "quantity": 1 }
@@ -32,5 +32,242 @@
     "status": "PLACED",
     "estimatedMinutes": null,
     "minutesAgo": 2
+  },
+
+  {
+    "orderNumber": "ORD-200201",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Mulliri Cafe",
+    "items": [
+      { "itemName": "Grilled Chicken Panini", "quantity": 1 },
+      { "itemName": "Iced Caramel Latte", "quantity": 2 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "No onions on the panini",
+    "paymentMethod": "CASH",
+    "paymentStatus": "PENDING",
+    "status": "PLACED",
+    "estimatedMinutes": null,
+    "minutesAgo": 5
+  },
+
+  {
+    "orderNumber": "ORD-200202",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Friends Campus Kitchen",
+    "items": [
+      { "itemName": "Crispy Chicken Rice Bowl", "quantity": 1 },
+      { "itemName": "Mint Lemonade", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "GATEWAY",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "status": "COMPLETED",
+    "estimatedMinutes": 15,
+    "minutesAgo": 1440
+  },
+
+  {
+    "orderNumber": "ORD-200203",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Mulliri Cafe",
+    "items": [
+      { "itemName": "Chocolate Chip Muffin", "quantity": 1 }
+    ],
+    "fulfillmentType": "DELIVERY",
+    "deliveryLocation": "C5.214",
+    "specialInstructions": "",
+    "paymentMethod": "GATEWAY",
+    "paymentStatus": "REFUNDED",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "status": "CANCELLED",
+    "cancellationReason": "Changed my mind",
+    "estimatedMinutes": null,
+    "minutesAgo": 2880
+  },
+
+  {
+    "orderNumber": "ORD-200204",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "La Aroma Express",
+    "items": [
+      { "itemName": "Classic Croissant", "quantity": 2 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "CASH",
+    "paymentStatus": "PENDING",
+    "status": "RECEIVED",
+    "estimatedMinutes": null,
+    "minutesAgo": 4
+  },
+
+  {
+    "orderNumber": "ORD-200205",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Friends Campus Kitchen",
+    "items": [
+      { "itemName": "Crispy Chicken Rice Bowl", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "STRIPE",
+    "paymentStatus": "PENDING",
+    "stripeSessionId": null,
+    "stripePaymentIntentId": null,
+    "status": "PLACED",
+    "estimatedMinutes": null,
+    "minutesAgo": 3
+  },
+
+  {
+    "orderNumber": "ORD-200206",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Mulliri Cafe",
+    "items": [
+      { "itemName": "Chocolate Chip Muffin", "quantity": 2 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "CASH",
+    "paymentStatus": "PENDING",
+    "status": "READY_FOR_PICKUP",
+    "estimatedMinutes": 8,
+    "minutesAgo": 12
+  },
+
+  {
+    "orderNumber": "ORD-200207",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Mulliri Cafe",
+    "items": [
+      { "itemName": "Grilled Chicken Panini", "quantity": 2 }
+    ],
+    "fulfillmentType": "DELIVERY",
+    "deliveryLocation": "C5.214",
+    "specialInstructions": "Ring the bell twice",
+    "paymentMethod": "GATEWAY",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "status": "OUT_FOR_DELIVERY",
+    "estimatedMinutes": 10,
+    "minutesAgo": 14
+  },
+
+  {
+    "orderNumber": "ORD-200208",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Friends Campus Kitchen",
+    "items": [
+      { "itemName": "Mint Lemonade", "quantity": 3 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "CASH",
+    "paymentStatus": "PENDING",
+    "status": "REJECTED",
+    "cancellationReason": "Out of stock",
+    "estimatedMinutes": null,
+    "minutesAgo": 4320
+  },
+
+  {
+    "orderNumber": "ORD-200209",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "La Aroma Express",
+    "items": [
+      { "itemName": "Classic Croissant", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "STRIPE",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "stripePaymentIntentId": "pi_test_seed_ord200209",
+    "paidAt": "2026-12-01T10:00:00.000Z",
+    "status": "COMPLETED",
+    "estimatedMinutes": 5,
+    "minutesAgo": 5760
+  },
+
+  {
+    "orderNumber": "ORD-200210",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Mulliri Cafe",
+    "items": [
+      { "itemName": "Grilled Chicken Panini", "quantity": 1 },
+      { "itemName": "Iced Caramel Latte", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "No onions on the panini",
+    "paymentMethod": "CASH",
+    "paymentStatus": "PENDING",
+    "status": "PREPARING",
+    "estimatedMinutes": 12,
+    "minutesAgo": 1
+  },
+
+  {
+    "orderNumber": "ORD-200211",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Friends Campus Kitchen",
+    "items": [
+      { "itemName": "Crispy Chicken Rice Bowl", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "GATEWAY",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "status": "PLACED",
+    "estimatedMinutes": null,
+    "minutesAgo": 6
+  },
+
+  {
+    "orderNumber": "ORD-200212",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "Friends Campus Kitchen",
+    "items": [
+      { "itemName": "Crispy Chicken Rice Bowl", "quantity": 2 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "STRIPE",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "stripePaymentIntentId": "pi_test_seed_ord200212",
+    "paidAt": "2026-12-05T09:00:00.000Z",
+    "status": "PLACED",
+    "estimatedMinutes": null,
+    "minutesAgo": 7
+  },
+
+  {
+    "orderNumber": "ORD-200213",
+    "customerEmail": "nourhan.ahmed@guc.edu.eg",
+    "outletName": "La Aroma Express",
+    "items": [
+      { "itemName": "Classic Croissant", "quantity": 1 }
+    ],
+    "fulfillmentType": "PICKUP",
+    "specialInstructions": "",
+    "paymentMethod": "STRIPE",
+    "paymentStatus": "PAID",
+    "cardLast4": "4242",
+    "cardBrand": "Visa (Stripe test)",
+    "stripePaymentIntentId": null,
+    "paidAt": "2026-12-05T09:05:00.000Z",
+    "status": "PLACED",
+    "estimatedMinutes": null,
+    "minutesAgo": 9
   }
 ]

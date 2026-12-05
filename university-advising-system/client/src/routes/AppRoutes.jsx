@@ -58,6 +58,8 @@ import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
 import AdvisorExitExamRequestPage from '../pages/advisor/ExitExamRequestPage';
 import AdvisorExitExamRequestDetailsPage from '../pages/advisor/ExitExamRequestDetailsPage';
 import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
+import AdvisorOrdersPage from '../pages/advisor/OrdersPage';
+import AdvisorOrderDetailsPage from '../pages/advisor/OrderDetailsPage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
@@ -173,6 +175,8 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout>{gate(<AdvisorExitExamRequestsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/exit-exams/new" element={<AdvisorLayout>{gate(<AdvisorExitExamRequestPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/exit-exams/:requestId" element={<AdvisorLayout>{gate(<AdvisorExitExamRequestDetailsPage />)}</AdvisorLayout>} />
+          <Route path="/advisor/orders" element={<AdvisorLayout>{gate(<AdvisorOrdersPage />)}</AdvisorLayout>} />
+          <Route path="/advisor/orders/:id" element={<AdvisorLayout>{gate(<AdvisorOrderDetailsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/extra-hours" element={<AdvisorLayout>{gate(<AdvisorExtraHoursRequestsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout>{gate(<AdvisorProfilePage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
