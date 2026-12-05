@@ -12,7 +12,74 @@ const Wallet = require('../models/Wallet');
 const WalletTransaction = require('../models/WalletTransaction');
 const notificationService = require('../services/notificationService');
 const { successResponse, errorResponse } = require('../utils/response');
+const Notification = require('../models/Notification');
 
+const getCairoDate = (dateValue, endOfDay = false) => {
+    if (
+        typeof dateValue !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)
+    ) {
+        return new Date(NaN);
+    }
+
+    const [year, month, day] = dateValue.split('-').map(Number);
+
+    const hour = endOfDay ? 23 : 0;
+    const minute = endOfDay ? 59 : 0;
+    const second = endOfDay ? 59 : 0;
+    const millisecond = endOfDay ? 999 : 0;
+
+    let utcTime = Date.UTC(
+        year,
+        month - 1,
+        day,
+        hour,
+        minute,
+        second
+    );
+
+    const formatter = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+    });
+
+    const desiredTime = Date.UTC(
+        year,
+        month - 1,
+        day,
+        hour,
+        minute,
+        second
+    );
+
+    for (let i = 0; i < 2; i++) {
+        const parts = formatter.formatToParts(new Date(utcTime));
+        const values = {};
+
+        parts.forEach(part => {
+            values[part.type] = Number(part.value);
+        });
+
+        const cairoTimeAsUTC = Date.UTC(
+            values.year,
+            values.month - 1,
+            values.day,
+            values.hour,
+            values.minute,
+            values.second
+        );
+
+        utcTime += desiredTime - cairoTimeAsUTC;
+    }
+
+    return new Date(utcTime + millisecond);
+};
 // Find a term using either its MongoDB ID or its name.
 const findAcademicTerm = async (value) => {
     if (!value) return null;
@@ -58,6 +125,36 @@ const findAdvisingStudent = async (userId) => {
         return null;
     }
     return student;
+};
+// Send a Coordinator notification once for each Summer event.
+const notifyCoordinatorsOnce = async ({
+    type,
+    title,
+    message,
+    relatedEntity,
+    metadata = {},
+}) => {
+    try {
+        const existingNotification = await Notification.exists({
+            type,
+            'relatedEntity.kind': relatedEntity.kind,
+            'relatedEntity.id': relatedEntity.id,
+        });
+
+        if (existingNotification) {
+            return;
+        }
+
+        await notificationService.notifyCoordinators({
+            type,
+            title,
+            message,
+            relatedEntity,
+            metadata,
+        });
+    } catch (error) {
+        console.error(`[Summer Notification] ${type} failed:`, error.message);
+    }
 };
 // ============================================
 // Summer room and instructor conflict helpers
@@ -211,27 +308,43 @@ const findSummerSlotConflict = async ({
 exports.closeExpiredVotingRounds = async () => {
     const now = new Date();
 
-    // Load all open rounds and close the expired ones in JS.
-    // This works even when endDate was saved as a string instead of a Date.
     const openRounds = await VotingRound.find({ status: 'Open' })
-        .select('_id endDate')
+        .select('_id term endDate')
         .lean();
 
-    const expiredIds = openRounds
-        .filter(r => {
-            const end = new Date(r.endDate);
-            return !Number.isNaN(end.getTime()) && end <= now;
-        })
-        .map(r => r._id);
+    const expiredRounds = openRounds.filter((round) => {
+        const end = new Date(round.endDate);
+        return !Number.isNaN(end.getTime()) && end <= now;
+    });
 
-    if (expiredIds.length > 0) {
-        await VotingRound.updateMany(
-            { _id: { $in: expiredIds } },
-            { $set: { status: 'Closed' } }
+    for (const round of expiredRounds) {
+        await notifyCoordinatorsOnce({
+            type: 'SUMMER_VOTING_ENDED',
+            title: 'Summer Voting Round Ended',
+            message:
+                `The Summer voting round for ${round.term} has reached its deadline. ` +
+                'Review the voting results and proceed with Summer offering preparation.',
+            relatedEntity: {
+                kind: 'VotingRound',
+                id: round._id,
+            },
+            metadata: {
+                term: round.term,
+                endDate: round.endDate,
+            },
+        });
+
+        await VotingRound.updateOne(
+            {
+                _id: round._id,
+                status: 'Open',
+            },
+            {
+                $set: { status: 'Closed' },
+            }
         );
     }
 };
-
 // ============================================
 // REQ 130 — Launch Voting Round
 // ============================================
@@ -248,13 +361,19 @@ exports.launchVotingRound = async (req, res, next) => {
             minVotes,
         } = req.body;
 
-        if (!term || !startDate || !endDate || !candidateCourses?.length) {
-            return errorResponse(
-                res,
-                'term, startDate, endDate and candidateCourses are required',
-                400
-            );
-        }
+       if (
+    !term ||
+    !startDate ||
+    !endDate ||
+    !Array.isArray(candidateCourses) ||
+    candidateCourses.length === 0
+) {
+    return errorResponse(
+        res,
+        'term, startDate, endDate and candidateCourses are required',
+        400
+    );
+}
 
         const academicTerm = await findAcademicTerm(term);
 
@@ -262,11 +381,8 @@ exports.launchVotingRound = async (req, res, next) => {
             return errorResponse(res, 'A configured Summer term is required', 400);
         }
 
-       const start = new Date(startDate);
-start.setUTCHours(0, 0, 0, 0);
-
-const end = new Date(endDate);
-end.setUTCHours(23, 59, 59, 999);
+   const start = getCairoDate(startDate);
+const end = getCairoDate(endDate, true);
         if (
             Number.isNaN(start.getTime()) ||
             Number.isNaN(end.getTime()) ||
@@ -321,6 +437,22 @@ end.setUTCHours(23, 59, 59, 999);
             minVotes: minVotes === undefined ? 10 : Number(minVotes),
             status: 'Open',
         });
+        await notifyCoordinatorsOnce({
+    type: 'SUMMER_VOTING_CREATED',
+    title: 'New Summer Voting Round Created',
+    message:
+        `The Administrator created a Summer voting round for ${academicTerm.name}. ` +
+        `Voting starts ${start.toLocaleDateString()} and ends ${end.toLocaleDateString()}.`,
+    relatedEntity: {
+        kind: 'VotingRound',
+        id: round._id,
+    },
+    metadata: {
+        term: academicTerm.name,
+        startDate: start,
+        endDate: end,
+    },
+});
 
         try {
             await notificationService.notifyAdvisingStudents({
@@ -360,11 +492,16 @@ exports.getActiveVotingRound = async (req, res, next) => {
 
              await exports.closeExpiredVotingRounds();
 
-        const round = await VotingRound.findOne()
-            .sort({ createdAt: -1 })
-            .populate('candidateCourses', 'courseCode courseName creditHours')
-            .populate('votes.student', '_id')
-            .lean();
+       const now = new Date();
+
+const round = await VotingRound.findOne({
+    status: 'Open',
+    endDate: { $gt: now },
+})
+    .sort({ startDate: 1, createdAt: -1 })
+    .populate('candidateCourses', 'courseCode courseName creditHours')
+    .populate('votes.student', '_id')
+    .lean();
 
         if (!round) {
             return successResponse(
@@ -522,10 +659,12 @@ const closedRoundIds = Object.values(latestRoundsByTerm)
     .filter(r => r.status === 'Closed' || new Date(r.endDate) <= now)
     .map(r => r._id);
 
-        const offerings = await CourseOffering.find({
-            term: { $in: termIds },
-            votingRound: { $in: closedRoundIds },
-        })
+const offerings = await CourseOffering.find({
+    term: { $in: termIds },
+    votingRound: { $in: closedRoundIds },
+    publicationStatus: 'published',
+    registrationDeadline: { $gt: now },
+})
             .populate('course', 'courseCode courseName creditHours prerequisites')
             .populate('term', 'name termType maxSummerCreditHours')
             .sort({ createdAt: -1 })
@@ -1216,6 +1355,11 @@ exports.updateSummerOffering = async (req, res, next) => {
 // REQ 133 — Finalize Summer Offerings
 // ============================================
 
+
+// ============================================
+// REQ 133 — Finalize Summer Offerings
+// ============================================
+
 exports.finalizeOfferings = async (req, res, next) => {
     try {
         const academicTerm = await findAcademicTerm(req.body.term);
@@ -1226,16 +1370,14 @@ exports.finalizeOfferings = async (req, res, next) => {
 
         const now = new Date();
 
-        const allTermOfferings = await CourseOffering.find({
+        // Only published offerings whose registration deadline has passed
+        // and which have not already been evaluated.
+        const offerings = await CourseOffering.find({
             term: academicTerm._id,
+            publicationStatus: 'published',
+            registrationDeadline: { $lte: now },
+            evaluationStatus: { $ne: 'completed' },
         }).populate('course');
-
-        const offerings = allTermOfferings.filter(
-            (offering) =>
-                offering.publicationStatus === 'draft' &&
-                offering.registrationDeadline &&
-                offering.registrationDeadline <= now
-        );
 
         const summary = {
             published: [],
@@ -1250,27 +1392,37 @@ exports.finalizeOfferings = async (req, res, next) => {
                 status: 'Paid',
             });
 
-            if (paidCount >= offering.minEnrollment) {
-                const publishedOffering = await CourseOffering.findOneAndUpdate(
-                    {
-                        _id: offering._id,
-                        publicationStatus: 'draft',
-                    },
-                    {
-                        $set: { publicationStatus: 'published' },
-                    },
-                    { new: true }
-                );
+            // CASE 1: Minimum enrollment was reached.
+            // Keep the offering published and mark it as evaluated.
+            if (paidCount >= Number(offering.minEnrollment)) {
+                const completedOffering =
+                    await CourseOffering.findOneAndUpdate(
+                        {
+                            _id: offering._id,
+                            publicationStatus: 'published',
+                            registrationDeadline: { $lte: now },
+                            evaluationStatus: { $ne: 'completed' },
+                        },
+                        {
+                            $set: { evaluationStatus: 'completed' },
+                        },
+                        { new: true }
+                    );
 
-                if (publishedOffering) {
+                if (completedOffering) {
                     summary.published.push({
                         courseCode: offering.course?.courseCode,
                         paidCount,
+                        minRequired: offering.minEnrollment,
                     });
                 }
 
                 continue;
             }
+
+            // CASE 2: Minimum enrollment was NOT reached.
+            // Cancel the offering, refund paid registrations,
+            // cancel pending registrations, and release their seats.
 
             const session = await mongoose.startSession();
 
@@ -1287,7 +1439,9 @@ exports.finalizeOfferings = async (req, res, next) => {
 
                     const currentOffering = await CourseOffering.findOne({
                         _id: offering._id,
-                        publicationStatus: 'draft',
+                        publicationStatus: 'published',
+                        registrationDeadline: { $lte: now },
+                        evaluationStatus: { $ne: 'completed' },
                     }).session(session);
 
                     if (!currentOffering) {
@@ -1298,6 +1452,19 @@ exports.finalizeOfferings = async (req, res, next) => {
                         courseOffering: currentOffering._id,
                         status: 'Paid',
                     }).session(session);
+
+                    // Recheck the minimum inside the transaction.
+                    // This prevents cancellation if the offering has
+                    // reached its minimum since the initial count.
+                    if (
+                        paidRegistrations.length >=
+                        Number(currentOffering.minEnrollment)
+                    ) {
+                        currentOffering.evaluationStatus = 'completed';
+                        await currentOffering.save({ session });
+
+                        return;
+                    }
 
                     for (const registration of paidRegistrations) {
                         const student = await Student.findById(
@@ -1447,6 +1614,8 @@ exports.finalizeOfferings = async (req, res, next) => {
                     }
 
                     currentOffering.publicationStatus = 'cancelled';
+                    currentOffering.evaluationStatus = 'completed';
+
                     await currentOffering.save({ session });
 
                     wasCancelled = true;
@@ -1490,9 +1659,11 @@ exports.finalizeOfferings = async (req, res, next) => {
             }
         }
 
+        // Count offerings still waiting for their registration deadlines.
         summary.notYetDue = await CourseOffering.countDocuments({
             term: academicTerm._id,
-            publicationStatus: 'draft',
+            publicationStatus: 'published',
+            evaluationStatus: { $ne: 'completed' },
             registrationDeadline: { $gt: now },
         });
 
@@ -1505,6 +1676,7 @@ exports.finalizeOfferings = async (req, res, next) => {
         next(e);
     }
 };
+
 
 // ============================================
 // REQ 134 — Cast / Update / Withdraw Vote
@@ -1608,9 +1780,13 @@ exports.registerForSummer = async (req, res, next) => {
             return errorResponse(res, 'Summer offering not found', 404);
         }
 
-        if (!['draft', 'published'].includes(offering.publicationStatus)) {
-            return errorResponse(res, 'Offering is not open for registration', 400);
-        }
+if (offering.publicationStatus !== 'published') {
+    return errorResponse(
+        res,
+        'Offering is not open for registration',
+        400
+    );
+}
 
         if (offering.registrationDeadline && new Date() >= new Date(offering.registrationDeadline)) {
             return errorResponse(res, 'The registration deadline has passed', 400);
@@ -1633,16 +1809,52 @@ exports.registerForSummer = async (req, res, next) => {
             return errorResponse(res, 'Already registered for this offering', 400);
         }
 
-        if (existingRegistration?.status === 'Pending_Payment') {
-            if (existingRegistration.paymentDeadline > new Date()) {
-                const populatedRegistration = await SummerRegistration.findById(existingRegistration._id)
-                    .populate({ path: 'courseOffering', populate: { path: 'course', select: 'courseCode courseName creditHours' } })
-                    .populate('slotId')
-                    .lean();
-                return successResponse(res, populatedRegistration, 'You already have a registration awaiting payment');
+    if (existingRegistration?.status === 'Pending_Payment') {
+    if (existingRegistration.paymentDeadline > new Date()) {
+        const populatedRegistration = await SummerRegistration.findById(
+            existingRegistration._id
+        )
+            .populate({
+                path: 'courseOffering',
+                populate: {
+                    path: 'course',
+                    select: 'courseCode courseName creditHours',
+                },
+            })
+            .populate('slotId')
+            .lean();
+
+        return successResponse(
+            res,
+            populatedRegistration,
+            'You already have a registration awaiting payment'
+        );
+    }
+
+    const expiredRegistration = await SummerRegistration.findOneAndUpdate(
+        {
+            _id: existingRegistration._id,
+            status: 'Pending_Payment',
+            paymentDeadline: { $lte: new Date() },
+        },
+        {
+            $set: { status: 'Cancelled' },
+        },
+        { new: true }
+    );
+
+    if (expiredRegistration?.slotId) {
+        await CourseSlot.updateOne(
+            {
+                _id: expiredRegistration.slotId,
+                assignedCount: { $gt: 0 },
+            },
+            {
+                $inc: { assignedCount: -1 },
             }
-            return errorResponse(res, 'Your previous reservation has expired. Please refresh and try again.', 500);
-        }
+        );
+    }
+}
 
         // ==========================================
         // GUARD 1: Prerequisite check
@@ -1656,11 +1868,12 @@ exports.registerForSummer = async (req, res, next) => {
             }
 
             // Check if passed (grade is not F, W, or null)
-            const passed = await AcademicRecord.findOne({
-                student: student._id,
-                course: prerequisiteCourse._id,
-                grade: { $nin: [null, '', 'F', 'W'] },
-            });
+          const passed = await AcademicRecord.findOne({
+    student: student._id,
+    course: prerequisiteCourse._id,
+    status: 'COMPLETED',
+    grade: { $nin: [null, '', 'F', 'W'] },
+});
 
             if (!passed) {
                 return errorResponse(res, `Missing completed prerequisite: ${prerequisite}`, 400);
@@ -1749,7 +1962,12 @@ exports.registerForSummer = async (req, res, next) => {
         // ==========================================
         // CREATE REGISTRATION
         // ==========================================
-        const paymentDeadline = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+const paymentDeadline = new Date(
+    Math.min(
+        Date.now() + 15 * 60 * 1000,
+        new Date(offering.registrationDeadline).getTime()
+    )
+);
 
         let registration;
         if (existingRegistration) {
@@ -1980,7 +2198,65 @@ exports.paySummerTuition = async (req, res, next) => {
         await session.endSession();
     }
 };
+// ============================================
+// CRON — Notify Coordinators of Summer Registration Deadlines
+// Requirement 133-a
+// ============================================
 
+exports.processDueSummerOfferings = async () => {
+    const now = new Date();
+
+    const summerTerms = await AcademicTerm.find({
+        termType: 'SUMMER',
+    }).select('_id');
+
+    if (!summerTerms.length) {
+        return;
+    }
+
+    const summerTermIds = summerTerms.map((term) => term._id);
+
+    const dueOfferings = await CourseOffering.find({
+        term: { $in: summerTermIds },
+        publicationStatus: 'published',
+        registrationDeadline: { $lte: now },
+        evaluationStatus: { $ne: 'completed' },
+    })
+        .populate('course', 'courseCode courseName')
+        .populate('term', 'name')
+        .lean();
+
+    for (const offering of dueOfferings) {
+        const paidCount = await SummerRegistration.countDocuments({
+            courseOffering: offering._id,
+            status: 'Paid',
+        });
+
+        const courseCode = offering.course?.courseCode || 'Summer course';
+        const courseName = offering.course?.courseName || '';
+        const minEnrollment = offering.minEnrollment || 0;
+
+        await notifyCoordinatorsOnce({
+            type: 'SUMMER_REGISTRATION_DEADLINE',
+            title: 'Summer Registration Deadline Reached',
+            message:
+                `Registration for ${courseCode}${courseName ? ` - ${courseName}` : ''} ` +
+                `has ended. There are ${paidCount} paid registrations, and the minimum required ` +
+                `enrollment is ${minEnrollment}. Review the offering and proceed with finalization.`,
+            relatedEntity: {
+                kind: 'CourseOffering',
+                id: offering._id,
+            },
+            metadata: {
+                courseCode,
+                term: offering.term?.name,
+                paidCount,
+                minEnrollment,
+                registrationDeadline: offering.registrationDeadline,
+            },
+        });
+    }
+};
 // ============================================
 // CRON — Release Expired Seats
 // ============================================
@@ -2076,14 +2352,13 @@ exports.updateVotingRound = async (req, res, next) => {
             );
         }
 
-        const updatedStart = startDate
-            ? new Date(startDate)
-            : round.startDate;
+     const updatedStart = startDate
+    ? getCairoDate(startDate)
+    : round.startDate;
 
-        const updatedEnd = endDate
-            ? new Date(`${endDate}T23:59:59.999+02:00`)
-            : round.endDate;
-
+const updatedEnd = endDate
+    ? getCairoDate(endDate, true)
+    : round.endDate;
         if (
             Number.isNaN(updatedStart.getTime()) ||
             Number.isNaN(updatedEnd.getTime()) ||
@@ -2220,6 +2495,83 @@ exports.getMySummerRegistrations = async (req, res, next) => {
         next(err);
     }
 };
+exports.publishSummerOffering = async (req, res, next) => {
+    try {
+        const { offeringId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(offeringId)) {
+            return errorResponse(res, 'Invalid offering ID', 400);
+        }
+
+        const offering = await CourseOffering.findById(offeringId);
+
+        if (!offering) {
+            return errorResponse(res, 'Summer offering not found', 404);
+        }
+
+        if (offering.publicationStatus !== 'draft') {
+            return errorResponse(
+                res,
+                'Only draft offerings can be published',
+                400
+            );
+        }
+
+        const term = await AcademicTerm.findById(offering.term);
+
+        if (!term || term.termType !== 'SUMMER') {
+            return errorResponse(res, 'A valid Summer term is required', 400);
+        }
+
+        const round = await VotingRound.findById(offering.votingRound);
+
+        if (
+            !round ||
+            round.term !== term.name ||
+            new Date() < new Date(round.endDate)
+        ) {
+            return errorResponse(
+                res,
+                'The associated voting round must be completed first',
+                400
+            );
+        }
+
+        if (
+            !offering.registrationDeadline ||
+            new Date(offering.registrationDeadline) <= new Date()
+        ) {
+            return errorResponse(
+                res,
+                'The registration deadline must be in the future',
+                400
+            );
+        }
+
+        const slots = await CourseSlot.find({
+            offering: offering._id,
+        });
+
+        if (!slots.length) {
+            return errorResponse(
+                res,
+                'The offering must have at least one course slot',
+                400
+            );
+        }
+
+        offering.publicationStatus = 'published';
+        await offering.save();
+
+        return successResponse(
+            res,
+            offering,
+            'Summer offering published successfully'
+        );
+    } catch (e) {
+        next(e);
+    }
+};
 // ============================================
 // REQ 133 — Manually Cancel a Summer Offering
 // ============================================
@@ -2273,6 +2625,34 @@ exports.cancelSummerOffering = async (req, res, next) => {
                     { statusCode: 400 }
                 );
             }
+            if (offering.publicationStatus !== 'published') {
+    throw Object.assign(
+        new Error('Only published Summer offerings can be cancelled this way'),
+        { statusCode: 400 }
+    );
+}
+
+if (
+    !offering.registrationDeadline ||
+    new Date(offering.registrationDeadline) > new Date()
+) {
+    throw Object.assign(
+        new Error('The registration deadline has not passed'),
+        { statusCode: 400 }
+    );
+}
+
+const paidCount = await SummerRegistration.countDocuments({
+    courseOffering: offering._id,
+    status: 'Paid',
+}).session(session);
+
+if (paidCount >= offering.minEnrollment) {
+    throw Object.assign(
+        new Error('The offering has already reached its minimum enrollment'),
+        { statusCode: 400 }
+    );
+}
 
             courseCode = offering.course?.courseCode || courseCode;
             refundAmount = Number(offering.price || 0);
@@ -2420,8 +2800,9 @@ exports.cancelSummerOffering = async (req, res, next) => {
                 }
             }
 
-            offering.publicationStatus = 'cancelled';
-            await offering.save({ session });
+          offering.publicationStatus = 'cancelled';
+offering.evaluationStatus = 'completed';
+await offering.save({ session });
         });
 
         // Notify only students affected by this cancellation.

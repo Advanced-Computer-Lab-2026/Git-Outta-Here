@@ -59,5 +59,31 @@ maxSummerCreditHours: {
   probationEvaluatedAt: { type: Date, default: null },
   probationEvaluatedCount: { type: Number, default: 0 },
 }, { timestamps: true });
+AcademicTermSchema.pre('validate', function (next) {
+    if (this.termType === 'SUMMER') {
+        if (
+            !Number.isInteger(this.maxSummerCreditHours) ||
+            this.maxSummerCreditHours <= 0
+        ) {
+            this.invalidate(
+                'maxSummerCreditHours',
+                'Summer maximum credit hours must be a positive whole number.'
+            );
+        }
+
+        if (
+            this.teachingStart &&
+            this.teachingEnd &&
+            this.teachingStart >= this.teachingEnd
+        ) {
+            this.invalidate(
+                'teachingEnd',
+                'Summer teaching end must be after teaching start.'
+            );
+        }
+    }
+
+    next();
+});
 
 module.exports = mongoose.model('AcademicTerm', AcademicTermSchema);

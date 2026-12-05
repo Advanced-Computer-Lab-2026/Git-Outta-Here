@@ -48,6 +48,11 @@ const courseOfferingSchema = new mongoose.Schema(
       enum: PUBLICATION_STATUSES,
       default: 'draft',
     },
+    evaluationStatus: {
+  type: String,
+  enum: ['pending', 'completed'],
+  default: 'pending',
+},
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
