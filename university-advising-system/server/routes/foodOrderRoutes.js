@@ -1,0 +1,25 @@
+const express = require('express');
+const router = express.Router();
+const foodOrderController = require('../controllers/foodOrderController');
+const authMiddleware = require('../middleware/authMiddleware');
+const roleMiddleware = require('../middleware/roleMiddleware');
+
+router.use(authMiddleware);
+
+// F-1: Administrator manages campus food outlets & Chef/Cafe assignments
+router.post('/outlets', roleMiddleware(['ADMINISTRATOR']), foodOrderController.createOutlet);
+router.get('/outlets/all', roleMiddleware(['ADMINISTRATOR']), foodOrderController.getAllOutletsAdmin);
+router.patch('/outlets/:id', roleMiddleware(['ADMINISTRATOR']), foodOrderController.updateOutlet);
+
+// F-2 & F-3: Chef / Cafe portal outlet session & menu management
+router.get('/chef/outlet', roleMiddleware(['CHEF']), foodOrderController.getMyChefOutlet);
+router.post('/chef/menu', roleMiddleware(['CHEF']), foodOrderController.addMenuItem);
+router.patch('/chef/menu/:itemId', roleMiddleware(['CHEF']), foodOrderController.updateMenuItem);
+
+// F-4 & F-5: Advisor / Staff browse active outlets, place orders & confirm Stripe Checkout
+router.get('/outlets', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.getActiveOutletsAndMenus);
+router.post('/', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.createOrder);
+router.post('/:id/checkout', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.createOrderCheckoutSession);
+router.get('/checkout/:sessionId/confirm', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.confirmOrderCheckoutSession);
+
+module.exports = router;
