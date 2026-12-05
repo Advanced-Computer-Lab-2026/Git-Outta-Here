@@ -26,6 +26,7 @@ university-advising-system/server/
 │   ├── extraHoursController.js           # Manages requests for extra academic hours
 │   ├── graduationController.js           # Logic for graduation plans and tracking
 │   ├── mandatoryCourseController.js      # Mandatory-course removal requests list, detail and response (Req. 65-69)
+│   ├── meetingController.js              # Office hours and meetings (Req. 149-155)
 │   ├── notificationController.js         # Manages system notifications and alerts
 │   ├── offeringController.js             # Manages course offerings per term
 │   ├── paymentController.js              # Processes payments for extra hours/services
@@ -63,10 +64,13 @@ university-advising-system/server/
 │   ├── ExtraHoursRequest.js              # Schema for extra hours requests
 │   ├── GraduationPlan.js                 # Schema for tracking a student's path to graduation
 │   ├── MandatoryCourseRemovalRequest.js  # Schema for mandatory course waivers
+│   ├── Meeting.js                        # Schema for booked meetings, their changes and records (Req. 150-155)
 │   ├── Notification.js                   # Schema for system notifications
+│   ├── OfficeHourSlot.js                 # Schema for published office hour times (Req. 149-151)
 │   ├── Payment.js                        # Schema for completed financial transactions
 │   ├── ProcessedSchedule.js              # Schema for finalized student schedules
 │   ├── RegisteredStaff.js                # Schema for university staff registry
+│   ├── ReminderPreference.js             # Schema for meeting reminder times (Req. 152)
 │   ├── ScheduleActivity.js               # Audit entry written when an advisor is assigned to a student
 │   ├── ScheduleTemplate.js               # Schema for reusable schedule patterns
 │   ├── SchedulingPreference.js           # Schema for student/advisor time preferences
@@ -89,6 +93,7 @@ university-advising-system/server/
 │   ├── extraHoursRoutes.js               # Routes for /api/extra-hours
 │   ├── graduationRoutes.js               # Routes for /api/graduation
 │   ├── mandatoryCourseRoutes.js          # Routes for /api/mandatory-courses
+│   ├── meetingRoutes.js                  # Routes for /api/meetings (Req. 149-155)
 │   ├── notificationRoutes.js             # Routes for /api/notifications
 │   ├── offeringRoutes.js                 # Routes for /api/offerings
 │   ├── paymentRoutes.js                  # Routes for /api/payments
@@ -116,9 +121,15 @@ university-advising-system/server/
 │   ├── emailService.js                   # Sends transactional emails via SMTP
 │   ├── extraHoursLimitService.js         # The extra-hours limit of a student for a term (Req. 83)
 │   ├── graduationPlanQueryService.js     # Graduation plan list, filter and search queries (Req. 110-112)
+│   ├── meetingCalendarService.js         # Meeting calendar events, Meet links and .ics files (Req. 150, 151, 153)
+│   ├── meetingNotificationService.js     # Meeting in-app and email notices
+│   ├── meetingReminderService.js         # Reminder preferences and the timed meeting jobs (every minute)
+│   ├── meetingRules.js                   # Shared rules of office hours and meetings
+│   ├── meetingService.js                 # Booking, changes, cancellation and records of meetings (Req. 150-155)
 │   ├── notificationService.js            # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
 │   ├── notificationTemplates.js          # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js                # Logic for managing course availability
+│   ├── officeHourService.js              # Publishing and listing office hour times (Req. 149, 150)
 │   ├── probationService.js               # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
 │   ├── removalRequestExpiryService.js    # Expires pending mandatory-course removal requests at the advising deadline (Req. 16, 17, 64-69)
 │   ├── slotChangeService.js              # Slot-change details, alternatives and approve/reject decisions, expiration scheduler

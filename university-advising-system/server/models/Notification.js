@@ -13,6 +13,7 @@ const mongoose = require('mongoose');
 //   EXIT_EXAM | MANDATORY_REMOVAL | PAYMENT | REFUND | SCHEDULE
 //   ADVISOR_ASSIGNED | PROBATION_WARNING
 //   SUMMER_VOTING | SUMMER_REGISTRATION | SUMMER_PAYMENT (Reqs 131, 134, 140–148)
+//   MEETING (Reqs 150–154)
 //
 // Req. 119 reuses SLOT_CHANGE for advisor-facing events:
 //   metadata.event = SUBMITTED | WITHDRAWN (recipient = assigned advisor)

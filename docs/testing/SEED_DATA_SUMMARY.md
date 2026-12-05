@@ -43,6 +43,7 @@ server/seed/
 | :--- | :--- | :---: | :--- |
 | `academicTerm.json` | `AcademicTerm` | 4 | `Winter 2026` (`ACTIVE`, dates relative to the day the seed runs: advising deadline +6 days, swap deadline +30 days), `Spring 2026` (`INACTIVE`), `Spring 2027` (`INACTIVE`), `Summer 2027` (`INACTIVE`, 26 Jun – 28 Aug 2027; credit limit 9, voting 1–15 May 2027, minimum 2 votes, registration until 20 Jun 2027, 15-minute seat hold) |
 | `administrator.json` | `User` (`ADMINISTRATOR`) | 1 | Albus Dumbledore (`albus.dumbledore@guc.edu.eg`) |
+| `officeHours.json` | `OfficeHourSlot`, `Meeting` | 9 times, 4 meetings | Req. 149-155 demo data, dated from the seed run (section 6.9) |
 | `coordinator.json` | `User` (`COORDINATOR`) | 1 | Minerva McGonagall (`minerva.mcgonagall@guc.edu.eg`) |
 | `registeredStaff.json` | `RegisteredStaff` | 11 | Pre-registered GUC staff emails |
 | `advisors.json` | `User` (`ADVISOR`) + `Advisor` | 7 | Academic advisors (6 active, `filius.flitwick@guc.edu.eg` is `INACTIVE`) |
@@ -260,6 +261,14 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 6. **Administrator:** move the term dates so that today is inside the Summer term; the Weekly Schedule then shows the Summer schedule.
 
 Timed notices and seat releases run every minute while the server is running.
+
+### 6.9 Office Hours and Meetings (Reqs 149–155)
+All dates count from the day the seed runs (a Friday moves one day further from today). Everything is in person, because an online time needs a connected Google Calendar. No notifications are seeded.
+
+| Host | Open times | Meetings |
+| :--- | :--- | :--- |
+| `mina.abdelmassih@guc.edu.eg` (C7.201) | +3, +4 and +10 days | with `ahmed.ali`: one upcoming (+5), one past **Attended** with notes and two follow-ups (-7), one past **No-show** (-14) |
+| `minerva.mcgonagall@guc.edu.eg` (B3.105) | +6 and +13 days | one upcoming with advisor `mina.abdelmassih` (+8) |
 
 ---
 

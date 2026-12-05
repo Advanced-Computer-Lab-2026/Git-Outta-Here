@@ -1,4 +1,4 @@
-// Requirements: 117–121, 131, 134, 140–148 — notification message builders
+// Requirements: 117–121, 131, 134, 140–148, 150–154 — notification message builders
 
 /**
  * Reqs 117 / 119 / 120 / 121 — notification copy.
@@ -461,7 +461,50 @@ const summerRequestDecided = ({ courseCode, approved, note }) =>
       : `Your request to take ${courseCode} above the Summer credit-hour limit was rejected.${note ? ` Note: ${note}` : ''}`,
     { courseCode });
 
+// ── Office hours and coordinator meetings (Reqs. 150–154) ────────────────────
+
+// `where` is the sentence that says how to attend: the office, or the Google Meet link.
+const meetingBooked = ({ name, when, mode, reason, where }) =>
+  build(TYPE.MEETING, EVENT.BOOKED, 'Meeting booked', `${name} booked an ${mode} meeting on ${when}. Reason: ${reason}. ${where}`);
+
+const meetingBookingConfirmed = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.BOOKED, 'Your meeting is booked', `Your ${mode} meeting with ${name} on ${when} is booked. ${where}`);
+
+const meetingCancelled = ({ name, when, reason }) =>
+  build(TYPE.MEETING, EVENT.CANCELLED, 'Meeting cancelled',
+    `The meeting with ${name} on ${when} was cancelled.${reason ? ` Reason: ${reason}` : ''}`);
+
+const meetingChangeRequested = ({ name, when, change }) =>
+  build(TYPE.MEETING, EVENT.CHANGE_REQUESTED, 'A meeting change needs your answer',
+    `${name} asks to ${change}, for your meeting on ${when}. Accept or decline it on the meeting page.`);
+
+const meetingChangeAccepted = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.ACCEPTED, 'Meeting changed', `${name} accepted the change. Your meeting is now ${mode} on ${when}. ${where}`);
+
+const meetingChangeDeclined = ({ name, when }) =>
+  build(TYPE.MEETING, EVENT.DECLINED, 'Meeting change declined', `${name} declined the change. Your meeting on ${when} stays as it was.`);
+
+const meetingChangeClosed = ({ name, when, reason }) =>
+  build(TYPE.MEETING, EVENT.WITHDRAWN, 'Meeting change closed',
+    `The requested change to your meeting with ${name} on ${when} ${reason}. The meeting stays as it was.`);
+
+const meetingReminder = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.REMINDER, 'Meeting reminder', `Reminder: your ${mode} meeting with ${name} is on ${when}. ${where}`);
+
+const meetingFollowUps = ({ name, when, count }) =>
+  build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
+    `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
+
 module.exports = {
+  meetingBooked,
+  meetingBookingConfirmed,
+  meetingCancelled,
+  meetingChangeRequested,
+  meetingChangeAccepted,
+  meetingChangeDeclined,
+  meetingChangeClosed,
+  meetingReminder,
+  meetingFollowUps,
   summerVotingOpened,
   summerVotingReminder,
   summerVotingEndedAdmin,

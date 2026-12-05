@@ -38,6 +38,8 @@ export const STUDENT_ROUTES = {
   SUMMER_VOTING: '/student/summer-voting',
   SUMMER_REGISTRATION: '/student/summer-courses',
   SUMMER_PAYMENT: '/student/transactions',
+  // Reqs. 150–154 — meeting notices.
+  MEETING: '/student/office-hours?tab=meetings',
 };
 
 // Req. 119 — advisor notifications about assignments and advisee requests.
@@ -50,6 +52,8 @@ export const ADVISOR_ROUTES = {
   ADVISOR_DEADLINE_REMINDER: '/advisor/students',
   // Req. 142 — Summer course requests waiting for the advisor.
   EXTRA_HOURS: '/advisor/requests/extra-hours',
+  // Reqs. 150–154 — meeting notices.
+  MEETING: '/advisor/office-hours?tab=meetings',
 };
 
 // Req. 120 — coordinator notifications open the exact review queue.
@@ -64,6 +68,8 @@ export const COORDINATOR_ROUTES = {
   // Reqs. 131, 134
   SUMMER_VOTING: '/coordinator/summer-finalize',
   SUMMER_REGISTRATION: '/coordinator/summer-finalize',
+  // Reqs. 150–154 — meeting notices.
+  MEETING: '/coordinator/office-hours?tab=meetings',
 };
 
 // Reqs. 131, 133 — the administrator publishes the Summer offerings.
@@ -96,6 +102,7 @@ export const TYPE_LABELS = {
   SUMMER_VOTING: 'Summer voting',
   SUMMER_REGISTRATION: 'Summer registration',
   SUMMER_PAYMENT: 'Summer payment',
+  MEETING: 'Meeting',
 };
 
 const humanizeType = (type) =>

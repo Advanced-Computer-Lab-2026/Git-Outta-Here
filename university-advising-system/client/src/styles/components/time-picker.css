@@ -1,0 +1,60 @@
+/* The time picker (components/common/TimePicker/TimePicker.jsx). The trigger, popup and footer are the date picker's
+   (date-picker.css); these are the hour, minute and AM / PM columns: hover #faf3e5, selected olive #6d5e0f. */
+
+.time-picker__popup {
+  width: 232px;
+}
+
+/* Done stays on the right when there is no Clear. */
+.time-picker__done {
+  margin-left: auto;
+}
+
+.time-picker__columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.time-picker__column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* Five and a half rows: the half row shows that the column scrolls, without the browser's grey scrollbar. */
+  max-height: 196px;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.time-picker__option {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.time-picker__option:hover {
+  background: #faf3e5;
+}
+
+.time-picker__option.is-selected {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.time-picker__option:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.35);
+}

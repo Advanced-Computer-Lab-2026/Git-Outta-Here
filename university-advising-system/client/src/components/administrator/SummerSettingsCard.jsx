@@ -2,6 +2,7 @@
 
 import React from 'react';
 import DatePicker from '../common/DatePicker/DatePicker';
+import TimePicker from '../common/TimePicker/TimePicker';
 import { emptySummerSettings } from './summerSettings';
 
 const NUMBERS = [
@@ -24,14 +25,7 @@ function DateTimeField({ id, label, value, defaultTime, disabled, onChange }) {
       <label className="term-form__label" htmlFor={`${id}-date`}>{label}</label>
       <div className="term-form__moment">
         <DatePicker id={`${id}-date`} ariaLabel={`${label} date`} value={date} disabled={disabled} onChange={(next) => combine(next, time)} />
-        <input
-          type="time"
-          className="term-form__input"
-          aria-label={`${label} time`}
-          value={time}
-          disabled={disabled || !date}
-          onChange={(e) => combine(date, e.target.value)}
-        />
+        <TimePicker ariaLabel={`${label} time`} value={time} clearable={false} disabled={disabled || !date} onChange={(next) => combine(date, next)} />
       </div>
     </div>
   );

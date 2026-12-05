@@ -33,6 +33,8 @@ const Wallet = require('../models/Wallet');
 const Notification = require('../models/Notification');
 const WalletTransaction = require('../models/WalletTransaction');
 const GraduationPlan = require('../models/GraduationPlan');
+const OfficeHourSlot = require('../models/OfficeHourSlot');
+const Meeting = require('../models/Meeting');
 const ExitExamRequest = require('../models/ExitExamRequest');
 
 const courses = require('./data/course.json');
@@ -60,6 +62,8 @@ const activityHistoryData = require('./data/activityHistory.json');
 const advisingSchedulesData = require('./data/advisingSchedules.json');
 const slotChangeRequestsData = require('./data/slotChangeRequests.json');
 const removalRequestsData = require('./data/removalRequests.json');
+const officeHoursData = require('./data/officeHours.json');
+const { localToUtc } = require('../services/calendarService');
 const { refreshWorkflowStatus } = require('../services/advisingService');
 
 const MONGO_URI = config.MONGO_URI;
@@ -845,6 +849,80 @@ async function seedRemovalRequests() {
   console.log(`Inserted ${removalRequestsData.length} mandatory-course removal requests`);
 }
 
+/**
+ * Office hours and meetings (Req. 149-155), dated from the seed run so there is always something upcoming and
+ * something past. They are in person only: an online time needs a connected Google Calendar, which cannot be seeded.
+ * No office hours fall on a Friday, so such a date moves one day away from today.
+ */
+async function seedOfficeHours() {
+  const timezone = config.UNIVERSITY_TIMEZONE || 'Africa/Cairo';
+  const dayFromNow = (days) => {
+    const date = new Date(Date.now() + 86400000 * days);
+    if (date.getUTCDay() === 5) date.setUTCDate(date.getUTCDate() + (days < 0 ? -1 : 1));
+    return date;
+  };
+  const at = (date, time) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return localToUtc(timezone, date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hours, minutes);
+  };
+  const byEmail = async (email) => {
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) throw new Error(`Office hours name an unknown account: ${email}`);
+    return user;
+  };
+  let times = 0;
+  let meetings = 0;
+
+  for (const entry of officeHoursData) {
+    const host = await byEmail(entry.hostEmail);
+    const slotAt = (item, extra = {}) => {
+      const day = dayFromNow(item.daysFromNow);
+      return {
+        host: host._id,
+        hostRole: host.role,
+        startsAt: at(day, item.start),
+        endsAt: at(day, item.end),
+        modes: ['in_person'],
+        location: entry.location,
+        ...extra,
+      };
+    };
+    await OfficeHourSlot.insertMany(entry.open.map((item) => slotAt(item)));
+    times += entry.open.length;
+
+    for (const item of entry.meetings) {
+      const guest = await byEmail(item.guestEmail);
+      const student = guest.role === 'STUDENT' ? await Student.findOne({ user: guest._id }) : null;
+      const meetingId = new mongoose.Types.ObjectId();
+      const slot = await OfficeHourSlot.create(slotAt(item, { status: 'Booked', meeting: meetingId }));
+      const bookedAt = new Date(Math.min(Date.now(), slot.startsAt.getTime()) - 86400000 * 3);
+      const dueDate = (days) => new Date(Date.now() + 86400000 * days).toISOString().slice(0, 10);
+      await Meeting.create({
+        _id: meetingId,
+        slot: slot._id,
+        host: host._id,
+        hostRole: host.role,
+        guest: guest._id,
+        guestRole: guest.role,
+        student: student?._id || null,
+        startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
+        mode: 'in_person',
+        location: entry.location,
+        reason: item.reason,
+        attendance: item.attendance || null,
+        notes: item.notes || '',
+        followUps: (item.followUps || []).map((f) => ({ text: f.text, dueDate: dueDate(f.dueInDays), status: f.status })),
+        timeSetAt: bookedAt,
+        history: [{ action: 'Booked', by: guest._id, at: bookedAt, detail: 'in person' }],
+      });
+      times += 1;
+      meetings += 1;
+    }
+  }
+  console.log(`Inserted ${times} office hour times and ${meetings} meetings`);
+}
+
 async function seed() {
   try {
     console.log('Using:', String(config.MONGO_URI).replace(/\/\/([^:/@]+):[^@]*@/, '//$1:****@'));
@@ -1048,6 +1126,7 @@ async function seed() {
     await seedAdvisingSchedules(slotIndex);
     await seedSlotChangeRequests();
     await seedRemovalRequests();
+    await seedOfficeHours();
 
     // Seed standard schedule templates for normal students (Req 28, 30, 34, 35)
     const templatesToSeed = [

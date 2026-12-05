@@ -6,13 +6,13 @@ An academic advising and course-scheduling platform that connects students, advi
 Managing academic schedules and degree audits by hand is error-prone and slow. This project automates the scheduling of "Normal" students through study-group templates and gives "Advising" students a structured pipeline: the advisor builds a draft, the student reviews it, the coordinator approves extra hours and graduation plans, and the schedule is processed. A virtual wallet for extra-hours payments, live notifications and an audit trail keep every decision visible.
 
 ## 🚧 Build Status
-The backend builds and all **987 Jest tests in 54 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
+The backend builds and all **1047 Jest tests in 58 suites pass** (`npm test`, in-memory MongoDB). The client builds with `npm run build`. There is no such thing as a perfect project, so these are the known issues:
 
 - **Client has no automated tests.** The UI was checked by hand and with screenshot comparisons during the style refactor; the payment receipt screen (`PaymentReceipt.jsx`) was not covered by those comparisons.
 - **Coordinator "Financial Records" page** (`/coordinator/financials`) is a placeholder heading; the real financial records are in the extra-hours pages.
 - **Stored statuses.** Status values were aligned with `requirements.xlsx`. `server/scripts/migrateStatuses.js` converts data created before that change; it has not been run on any existing database, so old data may still hold the previous values until it is (`--dry-run` first).
 - **Card payments use Stripe test mode.** Extra-hours and Summer course card payments go through **Stripe Checkout** in test mode (`STRIPE_SECRET_KEY` in `server/.env`; calling checkout without a key returns `503`). The legacy simulated gateway endpoint (`POST /api/extra-hours/:id/pay`) remains in place for existing integration tests.
-- **Email needs credentials.** Invitations, password resets and reminders use Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`); without them those emails fail while the rest of the app works. Google Calendar sync needs a Google OAuth client.
+- **Email needs credentials.** Invitations, password resets and reminders use Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`); without them those emails fail while the rest of the app works. Google Calendar sync and online meetings need a Google OAuth client; the Google Meet creation is tested against a mock only.
 - **No Stripe webhook.** A card payment is confirmed when the student returns to the application from Stripe Checkout.
 - **Large client bundle.** The main JavaScript file is about 1 MB and the build warns about its size; it is not code-split.
 - **Test warnings.** Jest passes but force-exits a worker and prints "Cannot log after tests are done" warnings.
@@ -58,6 +58,7 @@ Captured from the seeded demo data (accounts in `docs/testing/SEED_DATA_SUMMARY.
 - **Coordinator**: pending work overview; student list, search and filters; advisor management and student-advisor assignment; advising schedules; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals (or removing a mandatory course directly), slot changes, graduation plans and exit exams; extra-hours financial records and reversals; activity history.
 - **Administrator**: academic term lifecycle (dates and deadlines); course catalogue with CSV import; course offerings and their slots (publishing and duplication); user account activation and deactivation; student list and schedules; activity history and extra-hours financials.
 - **Summer term** (Req. 129-148): the administrator configures voting and registration and publishes courses with enough votes; advising students vote, register (the system picks a clash-free group, with seat holds and waiting lists), pay by wallet or card, and may request a course above the credit limit; the coordinator finalizes (cancelling and refunding courses below their minimum) and the advisor or coordinator finalizes paid schedules. See [docs/extra features/summer_term.md](docs/extra%20features/summer_term.md).
+- **Office hours and meetings** (Req. 149-155): advisors and coordinators publish online or in-person times; advising students book their advisor and advisors book coordinators; online bookings get a Google Meet link; changes need the other side's answer; each person chooses reminder times and may connect Google Calendar or download a calendar file; hosts record attendance, notes and follow-ups. See [docs/extra features/office_hours.md](docs/extra%20features/office_hours.md).
 - **System**: role-based access control, immediate loss of access when an account is deactivated, requirement-driven status values, audit trail, probation evaluation and warnings, email and in-app notifications.
 
 ## 💻 Code Examples
@@ -266,6 +267,9 @@ All routes are under `/api`. Login, password reset, password setup and the healt
 | POST | `/api/summer/registrations` | Student | Register for a Summer course or join its waiting list |
 | POST | `/api/summer/registrations/:id/pay` | Student | Pay a held Summer seat from the wallet |
 | POST | `/api/summer/terms/:termId/finalize` | Coordinator | Cancel and refund under-enrolled Summer courses |
+| POST | `/api/meetings/slots` | Advisor, Coordinator | Publish office hour times |
+| POST | `/api/meetings` | Advising Student, Advisor | Book an office hour time |
+| PUT | `/api/meetings/:meetingId/record` | Advisor, Coordinator | Record attendance, notes and follow-up actions |
 
 Example:
 ```http
@@ -287,12 +291,12 @@ All backend tests are in `university-advising-system/testing/` (Jest + Supertest
 ```bash
 npm test
 ```
-Result: 54 suites, 987 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`).
+Result: 58 suites, 1047 tests. `testing/TEST_MASTER.xlsx` lists every test case with its data; `docs/testing/README.md` is the full guide. Run the Stripe Checkout unit tests (7 tests, mocked Stripe/DB) from `university-advising-system/server` with `npm run test:stripe` (`server/tests/stripeCheckout.unit.test.js`).
 
 Latest `npm test` run:
 ```text
-Test Suites: 54 passed, 54 total
-Tests:       987 passed, 987 total
+Test Suites: 58 passed, 58 total
+Tests:       1047 passed, 1047 total
 ```
 Example test (`testing/integration/auth/authentication.test.js`):
 ```js

@@ -19,7 +19,7 @@ module.exports = async () => {
   const exitCode = await new Promise((resolve) => {
     const child = spawn(process.execPath, ['seed/seed.js'], {
       cwd: SERVER_DIR,
-      env: { ...process.env, MONGO_URI: templateUri, NODE_ENV: 'development', GMAIL_USER: '', GMAIL_APP_PASSWORD: '' },
+      env: { ...process.env, MONGO_URI: templateUri, NODE_ENV: 'development', GMAIL_USER: '', GMAIL_APP_PASSWORD: '', GOOGLE_CLIENT_ID: '', GOOGLE_CLIENT_SECRET: '' },
       stdio: 'ignore',
     });
     child.on('close', resolve);

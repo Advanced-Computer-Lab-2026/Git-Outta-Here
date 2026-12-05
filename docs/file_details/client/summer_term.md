@@ -12,7 +12,7 @@ Server contract: [`docs/api/summer.md`](../../api/summer.md). Workflow: [`docs/e
 | File | Behavior |
 | :--- | :--- |
 | `components/administrator/TermForm.jsx` | A Summer name shows a second card, `SummerSettingsCard`, under the term card; suggested dates follow the term start. |
-| `components/administrator/SummerSettingsCard.jsx` | Maximum credit hours, minimum votes, seat hold minutes, and date and time for voting start, voting deadline and registration deadline. |
+| `components/administrator/SummerSettingsCard.jsx` | Maximum credit hours, minimum votes, seat hold minutes, and date and time for voting start, voting deadline and registration deadline, chosen with the shared `DatePicker` and `TimePicker`. |
 | `components/administrator/summerSettings.js` | Defaults (10 votes, 15 minutes), suggested dates, validation messages and the request payload. |
 | `pages/administrator/TermsPage.jsx` | Sends the settings with the term. |
 | `pages/administrator/OfferingsPage.jsx` | For a Summer term: phase notice, Votes column, statuses `Ineligible to Offer` and `Cancelled` (also in the filter), and adding, deleting and duplicating blocked once the voting list is locked. |

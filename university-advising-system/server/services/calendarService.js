@@ -1,4 +1,4 @@
-// Requirements: 116 — third-party calendar sync
+// Requirements: 116, 150, 153 — third-party calendar sync and calendar files
 
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
@@ -8,6 +8,7 @@ const config = require('../config/env');
 const CalendarIntegration = require('../models/CalendarIntegration');
 const Student = require('../models/Student');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
+const Meeting = require('../models/Meeting');
 const { currentScheduleFilter } = require('../utils/currentSchedule');
 const AcademicTerm = require('../models/AcademicTerm');
 const { encrypt, decrypt } = require('../utils/tokenCrypto');
@@ -323,14 +324,14 @@ function foldIcsLine(line) {
   return chunks.join('\r\n ');
 }
 
-function buildIcsCalendar(events, { timezone, calendarName }) {
+function buildIcsCalendar(events, { timezone, calendarName, method = 'PUBLISH' }) {
   const stamp = formatIcsUtc(new Date());
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     `PRODID:${PRODUCT_ID}`,
     'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
+    `METHOD:${method}`,
     `X-WR-CALNAME:${escapeIcsText(calendarName)}`,
     `X-WR-TIMEZONE:${timezone}`,
     'X-PUBLISHED-TTL:PT12H',
@@ -343,12 +344,18 @@ function buildIcsCalendar(events, { timezone, calendarName }) {
     lines.push(`DTSTAMP:${stamp}`);
     lines.push(`DTSTART:${event.startUtc}`);
     lines.push(`DTEND:${event.endUtc}`);
-    lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[event.day]};UNTIL=${event.untilUtc}`);
+    // Weekly classes repeat; a meeting (Req. 153) is a single event.
+    if (event.untilUtc) lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${DAY_RRULE[event.day]};UNTIL=${event.untilUtc}`);
+    if (event.sequence !== undefined) lines.push(`SEQUENCE:${event.sequence}`);
     lines.push(`SUMMARY:${escapeIcsText(event.summary)}`);
     lines.push(`DESCRIPTION:${escapeIcsText(event.description)}`);
     if (event.location) lines.push(`LOCATION:${escapeIcsText(event.location)}`);
-    lines.push('STATUS:CONFIRMED');
+    if (event.url) lines.push(`URL:${event.url}`);
+    lines.push(`STATUS:${event.cancelled ? 'CANCELLED' : 'CONFIRMED'}`);
     lines.push('TRANSP:OPAQUE');
+    (event.alarmMinutes || []).forEach((minutes) => {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeIcsText(event.summary)}`, `TRIGGER:-PT${minutes}M`, 'END:VALARM');
+    });
     lines.push('END:VEVENT');
   });
 
@@ -563,6 +570,46 @@ async function revokeProviderToken(integration) {
   }
 }
 
+// --------------------------------------------------------- single meetings
+
+/** Reqs. 149, 150 — true when this account has a working Google Calendar link on a configured server. */
+async function isConnected(userId) {
+  if (!isOAuthConfigured()) return false;
+  return Boolean(await CalendarIntegration.exists({ user: userId, provider: PROVIDER, status: CONNECTED }));
+}
+
+/** An access token and calendar for a connected account, or null when the account is not connected. */
+async function openCalendar(userId) {
+  if (!isOAuthConfigured()) return null;
+  const integration = await CalendarIntegration.findOne({ user: userId, provider: PROVIDER, status: CONNECTED }).select(
+    '+accessToken +refreshToken'
+  );
+  if (!integration) return null;
+  return { accessToken: await getValidAccessToken(integration), calendarId: integration.calendarId || 'primary' };
+}
+
+/**
+ * Reqs. 150, 151 — creates the event, or updates it when `eventId` is given. `sendUpdates=none` keeps Google from
+ * mailing invitations (the system sends its own notices); `conferenceDataVersion=1` lets the body ask for a Meet link.
+ */
+async function saveEvent(calendar, eventId, body) {
+  const base = `${PROVIDERS.google.eventsUrl}/${encodeSegment(calendar.calendarId)}/events`;
+  const url = `${base}${eventId ? `/${encodeSegment(eventId)}` : ''}?conferenceDataVersion=1&sendUpdates=none`;
+  const { ok, status, body: saved } = await httpJson(url, {
+    method: eventId ? 'PATCH' : 'POST',
+    headers: { Authorization: `Bearer ${calendar.accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  // An event the user deleted by hand is created again.
+  if (eventId && (status === 404 || status === 410)) return saveEvent(calendar, null, body);
+  if (!ok || !saved?.id) {
+    throw new ServiceError(502, `Google Calendar rejected the event: ${saved?.error?.message || `HTTP ${status}`}`);
+  }
+  return saved;
+}
+
+const removeEvent = (calendar, eventId) => deleteGoogleEvents(calendar.accessToken, calendar.calendarId, [eventId]);
+
 // -------------------------------------------------------------- public API
 
 function getProviderInfo() {
@@ -624,6 +671,8 @@ async function getStatus(userId) {
     lastSyncStatus: integration?.lastSyncStatus || 'NEVER',
     lastSyncError: integration?.lastSyncError || null,
     syncedEventCount: integration?.syncedEvents?.length || 0,
+    // Req. 153 - meetings are added without a schedule synchronization, so they are counted apart.
+    meetingEventCount: await Meeting.countDocuments({ 'calendarEvents.user': userId }),
     schedulePreview,
   };
 }
@@ -896,6 +945,13 @@ module.exports = {
   syncSchedule,
   disconnect,
   buildScheduleExport,
+  isConnected,
+  openCalendar,
+  saveEvent,
+  removeEvent,
+  buildIcsCalendar,
+  localToUtc,
+  formatIcsUtc,
   // Exposed for unit-style checks in tests/calendar_test.js
   __internals: { buildEventDescriptors, buildIcsCalendar, localToUtc, formatIcsUtc },
 };

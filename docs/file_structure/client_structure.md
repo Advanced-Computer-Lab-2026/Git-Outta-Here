@@ -145,6 +145,8 @@ university-advising-system/client/
 │   │   │   │   └── StudentManagement.jsx           # High-level student record management
 │   │   │   ├── Table/                              # Standardized data table component
 │   │   │   │   └── Table.jsx                       # Standardized data table component
+│   │   │   ├── TimePicker/                         # The time picker, in the colour scheme
+│   │   │   │   └── TimePicker.jsx                  # Hour, minute and AM / PM picker used instead of the browser time input
 │   │   │   ├── Toast/                              # Toast notification display
 │   │   │   │   ├── MessageSlot.jsx                 # Slot at the top of the page content (rendered by AppShell)
 │   │   │   │   └── ToastContainer.jsx              # Renders the current toast notification
@@ -173,6 +175,18 @@ university-advising-system/client/
 │   │   │   ├── layoutUtils.js                      # Helper that builds the initials shown in avatars
 │   │   │   ├── LogoutDialog.jsx                    # Logout confirmation dialog
 │   │   │   └── PageTitleContext.js                 # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it; useBackGuard holds Back
+│   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
+│   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator
+│   │   │   ├── BookingTab.jsx                      # Open times and the booking dialog
+│   │   │   ├── FollowUpsTab.jsx                    # The student's follow-up actions
+│   │   │   ├── LoadState.jsx                       # Loading and retry states of the meeting views
+│   │   │   ├── MeetingDetails.jsx                  # One meeting: facts, changes, calendar file, record, history
+│   │   │   ├── MeetingDialogs.jsx                  # Cancel, reschedule and mode-switch dialogs
+│   │   │   ├── MeetingRecordCard.jsx               # Attendance, notes and follow-up actions
+│   │   │   ├── meetings.css                        # Styles: meetings
+│   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
+│   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role
+│   │   │   └── ReminderPreferencesCard.jsx         # Meeting reminder times (on Calendar Sync)
 │   │   ├── schedule/                               # Scheduling and modification UI
 │   │   │   ├── adminSchedule.css                   # Styles: adminSchedule
 │   │   │   ├── DownloadScheduleButton.jsx          # Download-as-PDF icon for a schedule card (weekly schedule, profile)
@@ -330,6 +344,7 @@ university-advising-system/client/
 │   │       └── TranscriptPage.jsx                  # Academic transcript view
 │   ├── routes/                                     # Navigation and access control
 │   │   ├── AppRoutes.jsx                           # Main route mapping
+│   │   ├── CalendarCallback.jsx                    # Forwards Google's return address to the role's Calendar Sync page
 │   │   ├── ProtectedRoute.jsx                      # Guard for authenticated users
 │   │   └── RoleRoute.jsx                           # Guard for specific user roles
 │   ├── services/                                   # API communication layer
@@ -345,6 +360,7 @@ university-advising-system/client/
 │   │   ├── extraHoursService.js                    # API calls for extra hours
 │   │   ├── graduationService.js                    # API calls for graduation tracking
 │   │   ├── mandatoryCourseService.js               # API calls for mandatory course removals
+│   │   ├── meetingService.js                       # API calls for office hours and meetings
 │   │   ├── notificationService.js                  # API calls for notifications
 │   │   ├── offeringService.js                      # API calls for term offerings
 │   │   ├── profileService.js                       # API calls for user profiles
@@ -369,7 +385,8 @@ university-advising-system/client/
 │   │   │   ├── select-filter.css                   # Labelled dropdown used by Filter
 │   │   │   ├── status-text.css                     # Styles: status-text
 │   │   │   ├── switch.css                          # Two-state switch (published / draft, active / inactive)
-│   │   │   └── table.css                           # Data table look and the card variant
+│   │   │   ├── table.css                           # Data table look and the card variant
+│   │   │   └── time-picker.css                     # Styles: time-picker
 │   │   ├── layout/                                 # Shared layout styles (app shell)
 │   │   │   └── app-shell.css                       # App shell: sidebar, navigation, top bar and page content area
 │   │   ├── legacy-aliases.css                      # Maps the old --admin-* variables onto the tokens (delete once no stylesheet uses them)
@@ -382,6 +399,7 @@ university-advising-system/client/
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting
 │   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
+│   │   ├── meetingFormat.js                        # Dates, labels and calendar-file saving for meetings
 │   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid, in the look of the website's schedule: the type and room capitalised, muted type and room, uppercase day and time headings, a centred Free cell)
 │   │   ├── sounds.js                               # Web Audio sounds for notifications and messages
 │   │   └── summerFormat.js                         # Wording of Summer dates, money, voting state and slot times
