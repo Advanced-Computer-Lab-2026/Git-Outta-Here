@@ -14,7 +14,7 @@ import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import './adminOfferings.css';
 import './adminCourses.css';
-import './OfferingsPage.css';
+// import './OfferingsPage.css';
 import './offeringsTheme.css';
 import '../../../../chef-portal/src/styles/chef-portal.css';
 
@@ -357,141 +357,166 @@ export default function FoodOutletsPage() {
 
     return (
       <div className="offerings-list">
-        <div className="admin-courses__create-page-card">
-            <div className="admin-courses__section-header">
+        <div
+          className="admin-courses__create-page-card"
+          style={{ padding: '20px 24px' }}
+        >
+          <div
+            className="admin-courses__section-header"
+            style={{ marginBottom: 12 }}
+          >
             <div>
-                <h3>
+              <h3 style={{ margin: 0 }}>
                 {isEditPage
-                    ? `Edit ${editingOutlet?.name || 'Food Outlet'}`
-                    : 'Create Campus Food Outlet'}
-                </h3>
-                <span className="admin-courses__section-hint">
-                Configure the campus food outlet details and assign a user with the{' '}
+                  ? `Edit ${editingOutlet?.name || 'Food Outlet'}`
+                  : 'Create Campus Food Outlet'}
+              </h3>
+              <span className="admin-courses__section-hint">
+                Configure outlet details and assign a user with the{' '}
                 <strong>CHEF</strong> role to manage its menu and live orders.
-                </span>
+              </span>
             </div>
-            </div>
+          </div>
 
-            {formError && (
-            <div className="admin-courses__form-error" role="alert">
-                {formError}
+          {formError && (
+            <div
+              className="admin-courses__form-error"
+              role="alert"
+              style={{ marginBottom: 12 }}
+            >
+              {formError}
             </div>
-            )}
+          )}
 
-            <form onSubmit={handleFormSubmit} className="admin-courses__form">
-            <div className="admin-courses__grid">
-                <div className="admin-courses__field">
+          <form
+            onSubmit={handleFormSubmit}
+            className="admin-courses__form"
+            style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+          >
+            <div
+              className="admin-courses__grid"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: '12px 16px',
+                alignItems: 'start',
+              }}
+            >
+              <div className="admin-courses__field">
                 <label htmlFor="outlet-name">Outlet Name</label>
                 <input
-                    id="outlet-name"
-                    type="text"
-                    placeholder="e.g. Friends Cafe"
-                    value={formData.name}
-                    onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
-                    disabled={saving}
-                    required
+                  id="outlet-name"
+                  type="text"
+                  placeholder="e.g. Friends Cafe"
+                  value={formData.name}
+                  onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
+                  disabled={saving}
+                  required
                 />
-                </div>
+              </div>
 
-                <div className="admin-courses__field">
+              <div className="admin-courses__field">
                 <label htmlFor="outlet-location">Campus Location</label>
                 <input
-                    id="outlet-location"
-                    type="text"
-                    placeholder="e.g. C-Building Ground Floor"
-                    value={formData.location}
-                    onChange={(e) => setFormData((f) => ({ ...f, location: e.target.value }))}
-                    disabled={saving}
-                    required
+                  id="outlet-location"
+                  type="text"
+                  placeholder="e.g. C-Building Ground Floor"
+                  value={formData.location}
+                  onChange={(e) => setFormData((f) => ({ ...f, location: e.target.value }))}
+                  disabled={saving}
+                  required
                 />
-                </div>
+              </div>
 
-                <div className="admin-courses__field">
+              <div className="admin-courses__field">
                 <label htmlFor="outlet-hours">Operating Hours</label>
                 <input
-                    id="outlet-hours"
-                    type="text"
-                    placeholder="08:00 AM - 06:00 PM"
-                    value={formData.operatingHours}
-                    onChange={(e) =>
+                  id="outlet-hours"
+                  type="text"
+                  placeholder="08:00 AM - 06:00 PM"
+                  value={formData.operatingHours}
+                  onChange={(e) =>
                     setFormData((f) => ({ ...f, operatingHours: e.target.value }))
-                    }
-                    disabled={saving}
+                  }
+                  disabled={saving}
                 />
-                </div>
+              </div>
 
-                <div className="admin-courses__field">
+              <div className="admin-courses__field">
                 <label htmlFor="outlet-chef">Assigned Chef / Cafe User</label>
                 <Dropdown
-                    id="outlet-chef"
-                    ariaLabel="Assigned Chef / Cafe User"
-                    options={chefDropdownOptions}
-                    value={String(formData.chefUserId || '')}
-                    placeholder="Select Chef / Cafe account"
-                    noun="chefs"
-                    onChange={(val) => setFormData((f) => ({ ...f, chefUserId: val }))}
-                    disabled={saving}
+                  id="outlet-chef"
+                  ariaLabel="Assigned Chef / Cafe User"
+                  options={chefDropdownOptions}
+                  value={String(formData.chefUserId || '')}
+                  placeholder="Select Chef / Cafe account"
+                  noun="chefs"
+                  onChange={(val) => setFormData((f) => ({ ...f, chefUserId: val }))}
+                  disabled={saving}
                 />
-                </div>
+              </div>
 
-                <div className="admin-courses__field">
+              <div className="admin-courses__field">
                 <label htmlFor="outlet-status-select">Ordering Status</label>
                 <Dropdown
-                    id="outlet-status-select"
-                    ariaLabel="Ordering Status"
-                    options={[
+                  id="outlet-status-select"
+                  ariaLabel="Ordering Status"
+                  options={[
                     { value: 'open', label: 'Open for Ordering' },
                     { value: 'closed', label: 'Closed' },
-                    ]}
-                    value={formData.isOpen ? 'open' : 'closed'}
-                    onChange={(val) => setFormData((f) => ({ ...f, isOpen: val === 'open' }))}
-                    disabled={saving}
+                  ]}
+                  value={formData.isOpen ? 'open' : 'closed'}
+                  onChange={(val) => setFormData((f) => ({ ...f, isOpen: val === 'open' }))}
+                  disabled={saving}
                 />
-                </div>
+              </div>
 
-                <div className="admin-courses__field">
+              <div className="admin-courses__field">
                 <label htmlFor="outlet-fulfillment-select">Fulfillment Mode</label>
                 <Dropdown
-                    id="outlet-fulfillment-select"
-                    ariaLabel="Fulfillment Mode"
-                    options={[
+                  id="outlet-fulfillment-select"
+                  ariaLabel="Fulfillment Mode"
+                  options={[
                     { value: 'delivery', label: 'Delivery & Pickup' },
                     { value: 'pickup', label: 'Pickup Only' },
-                    ]}
-                    value={formData.supportsDelivery ? 'delivery' : 'pickup'}
-                    onChange={(val) =>
+                  ]}
+                  value={formData.supportsDelivery ? 'delivery' : 'pickup'}
+                  onChange={(val) =>
                     setFormData((f) => ({ ...f, supportsDelivery: val === 'delivery' }))
-                    }
-                    disabled={saving}
+                  }
+                  disabled={saving}
                 />
-                </div>
+              </div>
             </div>
 
-            <div className="admin-courses__modal-actions">
-                <button
+            <div
+              className="admin-courses__modal-actions"
+              style={{ marginTop: 4, paddingTop: 12, borderTop: '1px solid #e6dfcc' }}
+            >
+              <button
                 type="button"
                 className="offering-btn offering-btn--cancel"
                 onClick={() => navigate('/admin/outlets')}
                 disabled={saving}
-                >
+              >
                 Cancel
-                </button>
-                <button
+              </button>
+              <button
                 type="submit"
                 className="offering-btn offering-btn--primary"
                 disabled={
-                    saving ||
-                    !formData.name.trim() ||
-                    !formData.location.trim() ||
-                    !formData.chefUserId
+                  saving ||
+                  !formData.name.trim() ||
+                  !formData.location.trim() ||
+                  !formData.chefUserId
                 }
-                >
+              >
                 {saving ? 'Saving…' : isEditPage ? 'Save Changes' : 'Create Outlet'}
-                </button>
+              </button>
             </div>
-            </form>
+          </form>
         </div>
-        </div>
+      </div>
     );
   }
 

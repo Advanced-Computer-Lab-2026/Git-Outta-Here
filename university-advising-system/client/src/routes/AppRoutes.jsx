@@ -105,7 +105,7 @@ import AdminProfilePage from '../pages/administrator/ProfilePage';
 import AdminLayout from '../components/administrator/AdminLayout';
 import ActivityLog from '../pages/administrator/activityLog';
 import AdminExtraHoursFinancial from '../pages/administrator/ExtraHoursFinancialsPage';
-import SummerVotingPage from '../pages/administrator/SummerVotingPage';
+// import SummerVotingPage from '../pages/administrator/SummerVotingPage';
 import FoodOutletsPage from '../pages/administrator/FoodOutletsPage';
 
 
@@ -262,7 +262,7 @@ export default function AppRoutes() {
           <Route path="/admin/activity" element={<AdminLayout>{gate(<ActivityLog />)}</AdminLayout>} />
           <Route path="/admin/extra-hours-financials" element={<AdminLayout>{gate(<AdminExtraHoursFinancial />)}</AdminLayout>} />
           <Route path="/admin/mini-game" element={<AdminLayout><MiniGamePage /></AdminLayout>} />
-          <Route path="/admin/summer-voting" element={<AdminLayout>{gate(<SummerVotingPage />)}</AdminLayout>} />
+          {/* <Route path="/admin/summer-voting" element={<AdminLayout>{gate(<SummerVotingPage />)}</AdminLayout>} /> */}
           <Route path="/admin/outlets" element={<AdminLayout>{gate(<FoodOutletsPage/>)}</AdminLayout>} />
           <Route path="/admin/outlets/new" element={<AdminLayout>{gate(<FoodOutletsPage />)}</AdminLayout>} />
           <Route path="/admin/outlets/:id/edit" element={<AdminLayout>{gate(<FoodOutletsPage />)}</AdminLayout>} />

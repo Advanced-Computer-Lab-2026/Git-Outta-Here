@@ -1,8 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { chefOrderService } from '../services/chefApi';
 import ConfirmDialog from '../components/common/ConfirmDialog';
 
 const CATEGORIES = ['MEALS', 'SANDWICHES', 'SNACKS', 'DRINKS', 'DESSERTS'];
+
+const CATEGORY_OPTIONS = [
+  { value: 'ALL', label: 'All Categories' },
+  ...CATEGORIES.map((c) => ({ value: c, label: c })),
+];
+
+const FORM_CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: c }));
+
+const AVAILABILITY_OPTIONS = [
+  { value: 'all', label: 'All Items' },
+  { value: 'available', label: 'Available' },
+  { value: 'unavailable', label: 'Sold Out' },
+];
 
 const EMPTY_ITEM = {
   name: '',
@@ -12,6 +25,170 @@ const EMPTY_ITEM = {
   prepTimeMinutes: 10,
   isAvailable: true,
 };
+
+function Dropdown({
+  id,
+  value,
+  options,
+  placeholder = 'Select…',
+  disabled = false,
+  invalid = false,
+  onChange,
+}) {
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [query, setQuery] = useState('');
+  const rootRef = useRef(null);
+
+  const selectedOption = options.find((opt) => String(opt.value) === String(value));
+  const showSearch = options.length > 7;
+  const filteredOptions = showSearch && query.trim()
+    ? options.filter((opt) =>
+        String(opt.label).toLowerCase().includes(query.trim().toLowerCase())
+      )
+    : options;
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+    const handleKey = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        setQuery('');
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
+
+  const toggleOpen = () => {
+    if (disabled) return;
+    setOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        const idx = filteredOptions.findIndex(
+          (opt) => String(opt.value) === String(value)
+        );
+        setActiveIndex(idx >= 0 ? idx : 0);
+      } else {
+        setQuery('');
+      }
+      return next;
+    });
+  };
+
+  const handleSelect = (opt) => {
+    if (opt.disabled) return;
+    onChange(opt.value);
+    setOpen(false);
+    setQuery('');
+  };
+
+  const handleTriggerKeyDown = (event) => {
+    if (disabled) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        setActiveIndex(0);
+        return;
+      }
+      const delta = event.key === 'ArrowDown' ? 1 : -1;
+      setActiveIndex((prev) => {
+        if (!filteredOptions.length) return -1;
+        return (prev + delta + filteredOptions.length) % filteredOptions.length;
+      });
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      if (open && activeIndex >= 0 && filteredOptions[activeIndex]) {
+        event.preventDefault();
+        handleSelect(filteredOptions[activeIndex]);
+      }
+    }
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={`dropdown${open ? ' is-open' : ''}${invalid ? ' is-invalid' : ''}`}
+    >
+      <button
+        id={id}
+        type="button"
+        className="dropdown__trigger"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={toggleOpen}
+        onKeyDown={handleTriggerKeyDown}
+      >
+        <span className={`dropdown__value${!selectedOption ? ' is-placeholder' : ''}`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+      </button>
+
+      {open && (
+        <div className="dropdown__menu" role="listbox" aria-labelledby={id}>
+          {showSearch && (
+            <div className="dropdown__search">
+              <input
+                type="text"
+                value={query}
+                placeholder="Filter options…"
+                aria-label="Filter options"
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActiveIndex(0);
+                }}
+              />
+            </div>
+          )}
+
+          {showSearch && (
+            <div className="dropdown__count">
+              {filteredOptions.length} option{filteredOptions.length === 1 ? '' : 's'}
+            </div>
+          )}
+
+          <div className="dropdown__options">
+            {filteredOptions.map((opt, idx) => {
+              const isSelected = String(opt.value) === String(value);
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  disabled={opt.disabled}
+                  className={`dropdown__option${isSelected ? ' is-selected' : ''}${
+                    isActive ? ' is-active' : ''
+                  }`}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => handleSelect(opt)}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+
+            {filteredOptions.length === 0 && (
+              <p className="dropdown__empty">No matching options.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function PenIcon() {
   return (
@@ -37,6 +214,7 @@ function TrashIcon() {
 export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
   const [form, setForm] = useState(EMPTY_ITEM);
   const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [availabilityFilter, setAvailabilityFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [saving, setSaving] = useState(false);
   const [busyItemId, setBusyItemId] = useState('');
@@ -54,12 +232,16 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
 
   const filteredItems = items.filter((item) => {
     const matchesCat = categoryFilter === 'ALL' || item.category === categoryFilter;
+    const matchesAvail =
+      availabilityFilter === 'all' ||
+      (availabilityFilter === 'available' && Boolean(item.isAvailable)) ||
+      (availabilityFilter === 'unavailable' && !item.isAvailable);
     const q = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !q ||
       (item.name || '').toLowerCase().includes(q) ||
       (item.description || '').toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
+    return matchesCat && matchesAvail && matchesSearch;
   });
 
   const handleAddItem = async (e) => {
@@ -225,15 +407,12 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
 
             <div className="chef-field">
               <label htmlFor="chef-item-cat">Category</label>
-              <select
+              <Dropdown
                 id="chef-item-cat"
                 value={form.category}
-                onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+                options={FORM_CATEGORY_OPTIONS}
+                onChange={(val) => setForm((f) => ({ ...f, category: val }))}
+              />
             </div>
 
             <div className="chef-field">
@@ -299,14 +478,58 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
           </div>
         </div>
 
-        <div style={{ marginBottom: 14 }}>
-          <input
-            type="search"
-            className="chef-search-input"
-            placeholder="Search menu items by name or description…"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+            marginBottom: 14,
+          }}
+        >
+          <div
+            className="search-field"
+            style={{ flex: '1 1 240px', maxWidth: 'none', minWidth: 220 }}
+          >
+            <input
+              type="search"
+              className="search-field__input"
+              aria-label="Search menu items"
+              placeholder="Search menu items by name or description…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', flexShrink: 0 }}>
+            {/* <div className="select-filter">
+              <label htmlFor="chef-menu-cat-filter" className="select-filter__label">
+                Category
+              </label>
+              <div style={{ minWidth: 165 }}>
+                <Dropdown
+                  id="chef-menu-cat-filter"
+                  value={categoryFilter}
+                  options={CATEGORY_OPTIONS}
+                  onChange={(val) => setCategoryFilter(val)}
+                />
+              </div>
+            </div> */}
+
+            <div className="select-filter">
+              <label htmlFor="chef-menu-avail-filter" className="select-filter__label">
+                Status
+              </label>
+              <div style={{ minWidth: 150 }}>
+                <Dropdown
+                  id="chef-menu-avail-filter"
+                  value={availabilityFilter}
+                  options={AVAILABILITY_OPTIONS}
+                  onChange={(val) => setAvailabilityFilter(val)}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="chef-table-wrap">
@@ -434,15 +657,12 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
 
               <div className="chef-field">
                 <label htmlFor="chef-edit-cat">Category</label>
-                <select
+                <Dropdown
                   id="chef-edit-cat"
                   value={editForm.category}
-                  onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
+                  options={FORM_CATEGORY_OPTIONS}
+                  onChange={(val) => setEditForm((f) => ({ ...f, category: val }))}
+                />
               </div>
 
               <div className="chef-field">
