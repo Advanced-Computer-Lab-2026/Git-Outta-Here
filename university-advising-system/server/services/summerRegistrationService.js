@@ -97,8 +97,8 @@ async function loadOpenOffering(offeringId, session, now) {
   const offering = await CourseOffering.findById(offeringId).session(session);
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
   const term = await rules.requireSummerTerm(offering.term, session);
-   // Accept both published and draft courses (if voting is closed)
-  if (!['published', 'draft'].includes(offering.publicationStatus) || rules.votingState(term, now) !== 'CLOSED') {
+  
+   if (offering.publicationStatus !== 'published' || rules.votingState(term, now) !== 'CLOSED') {
     throw new ServiceError(409, 'This course is not open for registration.');
   }
   if (rules.registrationDeadlinePassed(term, now) || term.summer.finalizedAt) {
@@ -378,10 +378,9 @@ async function overview(userId, now = new Date()) {
   if (!term) return { term: null, offerings: [], registrations: [], requests: [] };
 
       const [offerings, transcript, registrations, exempt, requests] = await Promise.all([
-    CourseOffering.find({ 
+        CourseOffering.find({ 
       term: term._id, 
-      // Just look for any course that hasn't been cancelled
-      publicationStatus: { $in: ['published', 'draft'] } 
+      publicationStatus: 'published' 
     }).populate('course').lean(),
     rules.transcriptOf(student._id),
     registrationViews(student._id, term._id),

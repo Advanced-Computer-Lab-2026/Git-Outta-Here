@@ -126,5 +126,28 @@ async function results(termId, now = new Date()) {
       .sort((a, b) => a.course.courseCode.localeCompare(b.course.courseCode)),
   };
 }
+/**
+ * Run this right after the voting deadline.
+ * It checks votes and publishes or cancels drafts.
+ */
+async function publishQualifiedOfferings(termId) {
+  const term = await rules.requireSummerTerm(termId);
+  const offerings = await CourseOffering.find({ term: term._id, publicationStatus: 'draft' });
 
-module.exports = { ballot, castVote, results };
+  for (const offering of offerings) {
+    // Count how many students voted for this specific course
+    const voteCount = await SummerVote.countDocuments({ 
+      term: term._id, 
+      courses: offering.course 
+    });
+
+    // Check against the term's minimum votes
+    if (voteCount >= term.summer.minVotes) {
+      offering.publicationStatus = 'published';
+    } else {
+      offering.publicationStatus = 'cancelled'; // This hides it from registration
+    }
+    await offering.save();
+  }
+}
+module.exports = { ballot, castVote, results, publishQualifiedOfferings};
