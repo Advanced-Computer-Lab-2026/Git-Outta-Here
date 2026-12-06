@@ -12,6 +12,7 @@ export const chefNavigationGroups = [
     key: 'Account',
     label: 'Account',
     items: [
+      { to: '/notifications', label: 'Notifications', match: ['/notifications'] },
       { to: '/profile', label: 'Outlet Details', match: ['/profile'] },
     ],
   },
@@ -21,6 +22,7 @@ export function getChefPageTitle(pathname) {
   if (pathname === '/orders') return 'Live Orders';
   if (pathname === '/orders/history') return 'Order History';
   if (pathname.startsWith('/orders/history/')) return 'Order Details';
+  if (pathname === '/notifications') return 'Notifications';
   if (pathname === '/profile') return 'Outlet Details';
   return 'Menu Management';
 }

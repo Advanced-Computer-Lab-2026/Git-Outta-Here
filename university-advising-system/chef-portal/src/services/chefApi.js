@@ -35,5 +35,11 @@ export const chefOrderService = {
   login: (credentials) => chefHttp.post('/auth/login', credentials),
 };
 
+export const chefNotificationService = {
+  list: (params = {}) => chefHttp.get('/notifications', { params }),
+  markRead: (id) => chefHttp.patch(`/notifications/${encodeURIComponent(id)}/read`),
+  markAllRead: () => chefHttp.post('/notifications/read-all'),
+};
+
 export const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL || API_BASE_URL.replace(/\/api\/?$/, '');

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { getChefPageTitle, getInitials } from '../../config/chefShellConfig';
 import ChefSidebar from './ChefSidebar';
 import ChefAccountMenu from './ChefAccountMenu';
+import ChefNotificationBell from '../common/ChefNotificationBell';
 import ConfirmDialog from '../common/ConfirmDialog';
 
 export default function ChefAppShell({
@@ -51,6 +52,7 @@ export default function ChefAppShell({
           </div>
 
           <div className="app-topbar__actions">
+            <ChefNotificationBell onNavigate={onNavigate} />
             <span
               className={`chef-socket-pill chef-socket-pill--${socketStatus}`}
               title="Real-time order stream status"

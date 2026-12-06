@@ -1,6 +1,9 @@
 // Requirements: (food ordering — cancel before chef accepts)
 const FoodOrder = require('../models/FoodOrder');
 const FoodOutlet = require('../models/FoodOutlet');
+const User = require('../models/User');
+const notificationService = require('./notificationService');
+const notificationTemplates = require('./notificationTemplates');
 const { emitToUser } = require('../socket');
 const { getStripe } = require('../utils/stripe'); 
 
@@ -88,7 +91,7 @@ const refundIfPaid = async (order) => {
 };
 
 const cancelOrder = async (orderId, req) => {
-  const order = await FoodOrder.findById(orderId).populate('outlet', 'chefUser');
+  const order = await FoodOrder.findById(orderId).populate('outlet', 'chefUser name');
   if (!order) throw Object.assign(new Error('Food order not found.'), { statusCode: 404 });
 
   assertMayCancel(req, order);
@@ -96,16 +99,12 @@ const cancelOrder = async (orderId, req) => {
 
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
 
-  // 1. Try the refund FIRST. The order is still PLACED, so two concurrent
-  //    cancels cannot both reach this point — the second would fail the
-  //    assertCancellable guard on a subsequent read.
   const refund = await refundIfPaid(order);
   const wasPaid = order.paymentStatus === 'PAID';
   if (refund.refunded && wasPaid) {
     order.paymentStatus = 'REFUNDED';
   }
 
-  // 2. Flip to CANCELLED and record the whole story in a single statusHistory entry.
   const refundSuffix = refund.note ? ` — ${refund.note}` : '';
   order.status = 'CANCELLED';
   order.cancellationReason = reason;
@@ -116,8 +115,28 @@ const cancelOrder = async (orderId, req) => {
   });
   await order.save();
 
-  // 3. Notify the Chef/Cafe.
   if (order.outlet?.chefUser) {
+    // Persistent notification for the chef so it survives a page reload,
+    // alongside the live Socket.IO event.
+    try {
+      const customerUser = await User.findById(order.customer).select('fullName').lean();
+      const template = notificationTemplates.chefFoodOrderCancelled({
+        orderNumber: order.orderNumber,
+        customerName: customerUser?.fullName || null,
+        reason,
+      });
+      await notificationService.notify({
+        userId: order.outlet.chefUser,
+        type: template.type,
+        title: template.title,
+        message: template.message,
+        relatedEntity: { kind: 'FoodOrder', id: order._id },
+        metadata: template.metadata,
+      });
+    } catch (notifyErr) {
+      console.error('[foodOrderService] Chef cancellation notification failed:', notifyErr.message);
+    }
+
     emitToUser(order.outlet.chefUser, 'foodOrder:cancelled', {
       orderId: order._id,
       orderNumber: order.orderNumber,
@@ -128,6 +147,7 @@ const cancelOrder = async (orderId, req) => {
 
   return order;
 };
+
 // Requirements: (food ordering — track active order + history)
 const ACTIVE_STATUSES = ['PLACED', 'RECEIVED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'];
 // All statuses an order can hold, in the order the FE filter lists them.
@@ -264,7 +284,6 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
 
   const order = await FoodOrder.findOne({ _id: orderId, outlet: outlet._id });
   if (!order) {
-    // 404 (not 403) so an unknown id and someone else's order look identical.
     throw Object.assign(new Error('Food order not found.'), { statusCode: 404 });
   }
 
@@ -282,21 +301,14 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
     );
   }
 
-  // Component-specific rules the transition table can't express.
   if (nextStatus === 'READY_FOR_PICKUP' && order.fulfillmentType !== 'PICKUP') {
-    throw Object.assign(
-      new Error('READY_FOR_PICKUP is only valid for PICKUP orders.'),
-      { statusCode: 400 }
-    );
+    throw Object.assign(new Error('READY_FOR_PICKUP is only valid for PICKUP orders.'), { statusCode: 400 });
   }
   if (nextStatus === 'OUT_FOR_DELIVERY' && order.fulfillmentType !== 'DELIVERY') {
-    throw Object.assign(
-      new Error('OUT_FOR_DELIVERY is only valid for DELIVERY orders.'),
-      { statusCode: 400 }
-    );
+    throw Object.assign(new Error('OUT_FOR_DELIVERY is only valid for DELIVERY orders.'), { statusCode: 400 });
   }
 
-  // ── REJECT branch: refund (Stripe / GATEWAY) then flip to REJECTED ───────
+  // ── REJECT branch: refund then flip to REJECTED, then notify the customer ─
   if (nextStatus === 'REJECTED') {
     if (!CHEF_REJECTABLE.includes(order.status)) {
       throw Object.assign(
@@ -328,6 +340,28 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
     }
     await order.save();
 
+    // Notify the ordering user: the order was rejected (and whether the
+    // payment was refunded). Wrapped so a notification failure never rolls
+    // back the rejection.
+    try {
+      const template = notificationTemplates.customerFoodOrderRejected({
+        orderNumber: order.orderNumber,
+        outletName: outlet.name,
+        reason: order.cancellationReason,
+        refunded: refund.refunded,
+      });
+      await notificationService.notify({
+        userId: order.customer,
+        type: template.type,
+        title: template.title,
+        message: template.message,
+        relatedEntity: { kind: 'FoodOrder', id: order._id },
+        metadata: template.metadata,
+      });
+    } catch (notifyErr) {
+      console.error('[foodOrderService] Rejection notification failed:', notifyErr.message);
+    }
+
     emitToUser(order.customer, 'foodOrder:statusChanged', {
       orderId: order._id,
       orderNumber: order.orderNumber,
@@ -352,7 +386,7 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
     order.estimatedReadyAt = new Date(Date.now() + order.estimatedMinutes * 60 * 1000);
   }
 
-  // ── Normal forward transition (RECEIVED, PREPARING, READY, OUT, COMPLETED) ─
+  // ── Normal forward transition ────────────────────────────────────────────
   order.status = nextStatus;
   order.statusHistory.push({
     status: nextStatus,
@@ -363,6 +397,46 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
         : `Status set to ${nextStatus} by CHEF`,
   });
   await order.save();
+
+  // Notify the ordering user about the transition.
+  try {
+    const common = { orderNumber: order.orderNumber, outletName: outlet.name };
+    let template = null;
+    if (nextStatus === 'RECEIVED') {
+      template = notificationTemplates.customerFoodOrderAccepted(common);
+    } else if (nextStatus === 'PREPARING') {
+      template = notificationTemplates.customerFoodOrderPreparing({
+        ...common,
+        estimatedMinutes: order.estimatedMinutes,
+        estimatedReadyAt: order.estimatedReadyAt,
+      });
+    } else if (nextStatus === 'READY_FOR_PICKUP') {
+      template = notificationTemplates.customerFoodOrderReadyForPickup({
+        ...common,
+        deliveryLocation: order.deliveryLocation,
+      });
+    } else if (nextStatus === 'OUT_FOR_DELIVERY') {
+      template = notificationTemplates.customerFoodOrderOutForDelivery({
+        ...common,
+        deliveryLocation: order.deliveryLocation,
+      });
+    } else if (nextStatus === 'COMPLETED') {
+      template = notificationTemplates.customerFoodOrderCompleted(common);
+    }
+
+    if (template) {
+      await notificationService.notify({
+        userId: order.customer,
+        type: template.type,
+        title: template.title,
+        message: template.message,
+        relatedEntity: { kind: 'FoodOrder', id: order._id },
+        metadata: template.metadata,
+      });
+    }
+  } catch (notifyErr) {
+    console.error('[foodOrderService] Status notification failed:', notifyErr.message);
+  }
 
   emitToUser(order.customer, 'foodOrder:statusChanged', {
     orderId: order._id,
