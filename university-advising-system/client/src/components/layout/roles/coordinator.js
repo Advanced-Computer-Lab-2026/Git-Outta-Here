@@ -8,6 +8,7 @@ const navigationGroups = [
       { to: '/coordinator/dashboard', label: 'Dashboard' },
       { to: '/coordinator/pending-work', label: 'Pending Work' },
       { to: '/coordinator/activity', label: 'Activity History' },
+      { to: '/coordinator/calendar', label: 'Calendar Sync' },
     ],
   },
   {
@@ -23,6 +24,7 @@ const navigationGroups = [
     label: 'Academic',
     items: [
       { to: '/coordinator/schedule-builder', label: 'Advising Schedules' },
+      { to: '/coordinator/office-hours', label: 'Office Hours' },
       { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
        { to: '/coordinator/summer-finalize', label: 'Summer Finalization' },
@@ -51,6 +53,9 @@ function getPageTitle(pathname, search = '') {
     return search.includes('record=') ? 'Extra Hours Financial Details' : 'Extra Hours Financials';
   }
   if (pathname === '/coordinator/dashboard') return 'Dashboard';
+  if (pathname === '/coordinator/calendar') return 'Calendar Sync';
+  if (pathname === '/coordinator/office-hours') return 'Office Hours';
+  if (pathname.startsWith('/coordinator/office-hours/')) return 'Meeting Details';
   if (pathname === '/coordinator/profile') return 'My Profile';
   if (pathname === '/coordinator/students') return 'Students';
   if (/^\/coordinator\/students\/[^/]+\/history$/.test(pathname)) return 'Scheduling History';
@@ -134,6 +139,7 @@ const coordinatorShellConfig = {
         ? `/coordinator/extra-hours-financials?record=${recordId}`
         : '/coordinator/extra-hours-financials');
     } else if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) navigate('/coordinator/activity');
+    else if (/^\/coordinator\/office-hours\/[^/]+$/.test(pathname)) navigate('/coordinator/office-hours');
     else if (studentSub) navigate(`/coordinator/students/${studentSub[1]}`);
     else if (/^\/coordinator\/students\/[^/]+$/.test(pathname)) navigate('/coordinator/students');
     else if (/^\/coordinator\/advisors\/[^/]+$/.test(pathname)) navigate('/coordinator/advisors');

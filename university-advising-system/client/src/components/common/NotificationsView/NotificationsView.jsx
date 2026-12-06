@@ -34,6 +34,12 @@ export const STUDENT_ROUTES = {
   GRADUATION_PLAN: '/student/graduation',
   EXIT_EXAM: '/student/graduation',
   PROBATION_WARNING: '/student/profile',
+  // Reqs. 145–148 — Summer notices open the page where the student acts on them.
+  SUMMER_VOTING: '/student/summer-voting',
+  SUMMER_REGISTRATION: '/student/summer-courses',
+  SUMMER_PAYMENT: '/student/transactions',
+  // Reqs. 150–154 — meeting notices.
+  MEETING: '/student/office-hours?tab=meetings',
 };
 
 // Req. 119 — advisor notifications about assignments and advisee requests.
@@ -44,6 +50,10 @@ export const ADVISOR_ROUTES = {
   SLOT_CHANGE: '/advisor/requests/slot-changes',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
   ADVISOR_DEADLINE_REMINDER: '/advisor/students',
+  // Req. 142 — Summer course requests waiting for the advisor.
+  EXTRA_HOURS: '/advisor/requests/extra-hours',
+  // Reqs. 150–154 — meeting notices.
+  MEETING: '/advisor/office-hours?tab=meetings',
 };
 
 // Req. 120 — coordinator notifications open the exact review queue.
@@ -55,15 +65,24 @@ export const COORDINATOR_ROUTES = {
   REFUND: '/coordinator/extra-hours-financials',
   // Req. 121 — advising-deadline reminders for assigned schedules that remain open.
   ADVISOR_DEADLINE_REMINDER: '/coordinator/requests',
-  SUMMER_VOTING_CREATED: '/coordinator/summer-finalize',
-SUMMER_VOTING_ENDED: '/coordinator/summer-finalize',
-SUMMER_REGISTRATION_DEADLINE: '/coordinator/summer-finalize',
+  // Reqs. 131, 134
+  SUMMER_VOTING: '/coordinator/summer-finalize',
+  SUMMER_REGISTRATION: '/coordinator/summer-finalize',
+  // Reqs. 150–154 — meeting notices.
+  MEETING: '/coordinator/office-hours?tab=meetings',
+};
+
+// Reqs. 131, 133 — the administrator publishes the Summer offerings.
+export const ADMINISTRATOR_ROUTES = {
+  SUMMER_VOTING: '/admin/offerings',
+  SUMMER_REGISTRATION: '/admin/offerings',
 };
 
 export const ROUTES_BY_ROLE = {
   student: STUDENT_ROUTES,
   advisor: ADVISOR_ROUTES,
   coordinator: COORDINATOR_ROUTES,
+  administrator: ADMINISTRATOR_ROUTES,
 };
 
 export const TYPE_LABELS = {
@@ -80,9 +99,10 @@ export const TYPE_LABELS = {
   ADVISOR_ASSIGNED: 'Advisor assignment',
   ADVISOR_DEADLINE_REMINDER: 'Advising deadline',
   PROBATION_WARNING: 'Academic probation',
-  SUMMER_VOTING_CREATED: 'Summer voting created',
-SUMMER_VOTING_ENDED: 'Summer voting ended',
-SUMMER_REGISTRATION_DEADLINE: 'Summer registration deadline',
+  SUMMER_VOTING: 'Summer voting',
+  SUMMER_REGISTRATION: 'Summer registration',
+  SUMMER_PAYMENT: 'Summer payment',
+  MEETING: 'Meeting',
 };
 
 const humanizeType = (type) =>

@@ -1374,7 +1374,6 @@ export default function CoursesPage() {
       {courseToDelete && (
         <ConfirmDialog
           idPrefix="delete-course"
-          eyebrow="Course Catalog"
           title="Delete this course?"
           description={(
             <>

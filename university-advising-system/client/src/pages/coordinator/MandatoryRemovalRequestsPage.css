@@ -13,13 +13,13 @@
 
 @media (max-width: 600px) {
   .slot-requests .filter-bar {
-    flex-wrap: wrap;
-  }
+      flex-wrap: wrap;
+    }
 
-  .slot-requests .filter-bar .filter-bar__field--grow,
-  .slot-requests .filter-bar .filter-bar__field--date {
-    flex: 1 1 100%;
-  }
+    .slot-requests .filter-bar .filter-bar__field--grow,
+    .slot-requests .filter-bar .filter-bar__field--date {
+      flex: 1 1 100%;
+    }
 }
 
 /* Loading and empty states under the filter bar. */
@@ -87,8 +87,7 @@
   border-top: 1px solid #cdc6b4;
 }
 
-.mandatory-removal__decision [role='alert'],
-.mandatory-removal__decision .admin-ui-notice {
+.mandatory-removal__decision [role='alert'] {
   margin-bottom: 12px;
 }
 
@@ -161,18 +160,18 @@
 
 @media (max-width: 600px) {
   .mandatory-removal__decision {
-    padding: 16px;
-  }
+      padding: 16px;
+    }
 
-  .mandatory-removal__span-2 {
-    grid-column: 1 / -1;
-  }
+    .mandatory-removal__span-2 {
+      grid-column: 1 / -1;
+    }
 
-  .mandatory-removal__actions {
-    flex-direction: column-reverse;
-  }
+    .mandatory-removal__actions {
+      flex-direction: column-reverse;
+    }
 
-  .mandatory-removal__btn {
-    width: 100%;
-  }
+    .mandatory-removal__btn {
+      width: 100%;
+    }
 }

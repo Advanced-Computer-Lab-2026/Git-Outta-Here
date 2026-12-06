@@ -353,7 +353,6 @@ export default function GraduationPlanDetailsPage() {
       {pending && (
         <ConfirmDialog
           idPrefix="plan-decision"
-          eyebrow="Graduation Plan"
           title={pending === 'ACCEPTED' ? 'Accept this plan?' : 'Reject this plan?'}
           description={
             pending === 'ACCEPTED'

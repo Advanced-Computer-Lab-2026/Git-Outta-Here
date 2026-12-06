@@ -38,7 +38,7 @@ describe('Req 14: reassigning mid-draft', () => {
     const minaAdvisor = await model('Advisor').findOne({ user: (await model('User').findOne({ email: A.advisorMina.email }))._id });
     expect((await api.patch(`/api/students/${student._id}/advisor`, coordinator, { advisorId: String(minaAdvisor._id) })).status).toBe(200);
     const res = await api.post(`/api/advisors/students/67-10002/draft/save`, mariam, { term: 'Winter 2026', courses: [], slots: [] });
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 });
 

@@ -15,6 +15,4 @@ router.get('/', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getAll)
 router.get('/student/:studentId', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getByStudentId);
 router.get('/:activityId', auth, role(['COORDINATOR', 'ADMINISTRATOR']), controller.getById);
 
-router.post('/', auth, role(['COORDINATOR', 'ADMINISTRATOR', 'ADVISOR']), controller.create);
-
 module.exports = router;

@@ -13,6 +13,7 @@ import { useSessionState } from '../../hooks/useSessionState';
 import { useAdvisingDeadline } from '../../hooks/useAdvisingDeadline';
 import DeadlineNotice from '../../components/common/DeadlineNotice/DeadlineNotice';
 import AdvisorExtraHoursRequestPage from './ExtraHoursRequestPage';
+import { errorMessage, summerService } from '../../services/summerService';
 import '../administrator/adminUsers.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequests.css';
 import '../../components/common/ProfileView/AccountProfileView.css';
@@ -29,6 +30,7 @@ import '../../components/common/ExtraHours/extraHoursFinancials.css';
 
 // Decision filter options and the decision shown: Pending waits (olive), Accepted is done (green), the rest are red.
 const DECISION_OPTIONS = [
+  { value: 'AWAITING_ADVISOR', label: 'Awaiting you' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'APPROVED', label: 'Accepted' },
   { value: 'REJECTED', label: 'Rejected' },
@@ -43,7 +45,10 @@ const STATUS_DISPLAY = {
   WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
+  AWAITING_ADVISOR: { label: 'Awaiting your decision', tone: 'pending' },
 };
+// Requests that still need someone are listed first.
+const WAITING = ['AWAITING_ADVISOR', 'PENDING'];
 const TABS = [['request', 'Request details'], ['courses', 'Requested courses']];
 
 // What happens to a cancelled request's money, shown in its Request details.
@@ -63,9 +68,14 @@ const asList = (value) => (Array.isArray(value) ? value : value?.data || []);
  * as Expired (the same rule as slot change requests).
  */
 function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
-  if (req.status === 'CANCELLED') return req.settlementStatus ? 'CANCELLED' : 'WITHDRAWN';
-  if (req.status === 'PENDING') {
-    const deadline = deadlineByTermId.get(String(req.term?._id || req.term || ''));
+  if (req.status === 'CANCELLED') {
+    // Req. 143: an add summer course request is only cancelled by expiring at the registration deadline.
+    if (req.isSummer) return 'EXPIRED';
+    return req.settlementStatus ? 'CANCELLED' : 'WITHDRAWN';
+  }
+  if (WAITING.includes(req.status)) {
+    const termId = String(req.term?._id || req.term || '');
+    const deadline = deadlineByTermId.get(req.isSummer ? `summer:${termId}` : termId);
     if (deadline && deadline <= now) return 'EXPIRED';
   }
   return req.status;
@@ -122,6 +132,8 @@ export default function AdvisorExtraHoursRequestsPage() {
       asList(termList).forEach((term) => {
         const time = term?.advisingDeadline ? new Date(term.advisingDeadline).getTime() : NaN;
         if (!Number.isNaN(time)) map.set(String(term._id), time);
+        const summerTime = term?.summer?.registrationDeadline ? new Date(term.summer.registrationDeadline).getTime() : NaN;
+        if (!Number.isNaN(summerTime)) map.set(`summer:${term._id}`, summerTime);
       });
       setDeadlineByTermId(map);
       setRequests(asList(requestList));
@@ -155,13 +167,58 @@ export default function AdvisorExtraHoursRequestsPage() {
         return [req.student?.studentId, req.student?.user?.fullName].some((v) => String(v || '').toLowerCase().includes(term));
       })
       .sort((a, b) => {
-        if (a.displayStatus === 'PENDING' && b.displayStatus !== 'PENDING') return -1;
-        if (a.displayStatus !== 'PENDING' && b.displayStatus === 'PENDING') return 1;
+        if (WAITING.includes(a.displayStatus) && !WAITING.includes(b.displayStatus)) return -1;
+        if (!WAITING.includes(a.displayStatus) && WAITING.includes(b.displayStatus)) return 1;
         return new Date(b.createdAt) - new Date(a.createdAt);
       });
   }, [decorated, search, decision]);
 
   const openRequest = (req) => setSearchParams({ request: req._id });
+
+  // Req. 143: the advisor forwards an add summer course request to the coordinator, or declines it.
+  const [advisorNote, setAdvisorNote] = useState('');
+  const [summerChoice, setSummerChoice] = useState(null);
+  const [summerBusy, setSummerBusy] = useState(false);
+  const [summerError, setSummerError] = useState('');
+
+  const confirmSummerChoice = async () => {
+    const { request, decision: choice } = summerChoice;
+    setSummerBusy(true);
+    setSummerError('');
+    try {
+      await summerService.advisorDecision(request._id, choice, advisorNote.trim() || undefined);
+      const who = request.student?.user?.fullName || 'the student';
+      showSuccess(
+        choice === 'FORWARD'
+          ? `The add summer course request of ${who} was forwarded to the coordinator.`
+          : `The add summer course request of ${who} was declined and the student was told.`,
+        choice === 'FORWARD' ? 'Request forwarded' : 'Request declined'
+      );
+      setSummerChoice(null);
+      setAdvisorNote('');
+      await load();
+    } catch (err) {
+      setSummerError(errorMessage(err, 'The request could not be updated.'));
+    } finally {
+      setSummerBusy(false);
+    }
+  };
+
+  const summerDialog = summerChoice && (
+    <ConfirmDialog
+      idPrefix="summer-advisor-decision"
+      title={summerChoice.decision === 'FORWARD' ? 'Forward this request?' : 'Decline this request?'}
+      description={summerChoice.decision === 'FORWARD'
+        ? 'The coordinator makes the final decision.'
+        : 'The request ends here and the student is told.'}
+      tone={summerChoice.decision === 'FORWARD' ? 'primary' : 'danger'}
+      confirmLabel={summerChoice.decision === 'FORWARD' ? 'Forward' : 'Decline'}
+      busy={summerBusy}
+      error={summerError}
+      onCancel={() => setSummerChoice(null)}
+      onConfirm={confirmSummerChoice}
+    />
+  );
 
   const askToWithdraw = (req) => {
     setWithdrawing(req);
@@ -186,7 +243,6 @@ export default function AdvisorExtraHoursRequestsPage() {
   const withdrawDialog = withdrawing && (
     <ConfirmDialog
       idPrefix="withdraw-petition"
-      eyebrow="Extra Credit Hours"
       title="Withdraw this petition?"
       description={(
         <>
@@ -244,7 +300,8 @@ export default function AdvisorExtraHoursRequestsPage() {
 
     const studentName = request.student?.user?.fullName || 'Unknown student';
     const shown = STATUS_DISPLAY[request.displayStatus] || { label: request.displayStatus || 'Pending', tone: 'pending' };
-    const isPending = request.displayStatus === 'PENDING';
+    const isPending = request.displayStatus === 'PENDING' && !request.isSummer;
+    const awaitingMe = request.displayStatus === 'AWAITING_ADVISOR';
     const hours = Number(request.requestedCreditHours) || 0;
     const subtotalByCode = new Map((request.itemizedCost?.subtotals || []).map((sub) => [sub.courseCode, sub]));
     const lines = (request.courses?.length ? request.courses : request.itemizedCost?.subtotals || []).map((course) => {
@@ -257,7 +314,9 @@ export default function AdvisorExtraHoursRequestsPage() {
       || (request.displayStatus === 'WITHDRAWN' ? 'Withdrawn before review.'
         : request.displayStatus === 'EXPIRED' ? 'Expired before review.'
           : ['APPROVED', 'CANCELLED'].includes(request.displayStatus) ? 'Approved.'
-            : 'Waiting for the coordinator.');
+            : request.displayStatus === 'REJECTED' ? 'Rejected.'
+              : awaitingMe ? 'Waiting for your decision.'
+                : 'Waiting for the coordinator.');
 
     return (
       <section className="acct-page">
@@ -298,10 +357,12 @@ export default function AdvisorExtraHoursRequestsPage() {
                 <Field label="Term" value={request.term?.name || 'Current term'} />
                 <Field label="Requested hours" value={`${hours} ${hours === 1 ? 'hour' : 'hours'}`} />
                 <Field label="Courses" value={`${lines.length} ${lines.length === 1 ? 'course' : 'courses'}`} />
-                <Field label="Itemized cost" value={`EGP ${(request.itemizedCost?.totalCost || 0).toLocaleString()}`} />
+                <Field label={request.isSummer ? 'Price at registration' : 'Itemized cost'} value={`EGP ${(request.itemizedCost?.totalCost || 0).toLocaleString()}`} />
+                {request.isSummer && <Field label="Request type" value={<span className="summer-tag">Summer</span>} />}
+                {request.isSummer && request.studentReason && <Field label="Student reason" value={request.studentReason} wide />}
                 <Field label="Submitted at" value={request.createdAt ? new Date(request.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'} />
                 <div className="slot-request__rule" role="separator" />
-                <Field label="Coordinator response" value={responseNote} wide />
+                <Field label={awaitingMe ? 'Next step' : 'Coordinator response'} value={responseNote} wide />
                 {request.displayStatus === 'CANCELLED' && (
                   <Field
                     label="Cancellation"
@@ -355,6 +416,28 @@ export default function AdvisorExtraHoursRequestsPage() {
             )}
           </div>
 
+          {awaitingMe && (
+            <div className="slot-request__decision slot-request__decision--in-card">
+              <label className="acct-label slot-request__note-label" htmlFor="summer-advisor-note">Note (optional)</label>
+              <textarea
+                id="summer-advisor-note"
+                className="slot-request__note"
+                rows={3}
+                value={advisorNote}
+                onChange={(event) => setAdvisorNote(event.target.value)}
+                placeholder="For example, needed to stay on track for graduation"
+              />
+              <div className="slot-request__actions">
+                <button type="button" className="slot-request__btn slot-request__btn--outline" onClick={() => { setSummerError(''); setSummerChoice({ request, decision: 'DECLINE' }); }}>
+                  Decline
+                </button>
+                <button type="button" className="slot-request__btn slot-request__btn--primary" onClick={() => { setSummerError(''); setSummerChoice({ request, decision: 'FORWARD' }); }}>
+                  Forward to Coordinator
+                </button>
+              </div>
+            </div>
+          )}
+
           {isPending && (
             <div className="slot-request__decision slot-request__decision--in-card">
               <div className="slot-request__actions">
@@ -366,6 +449,7 @@ export default function AdvisorExtraHoursRequestsPage() {
           )}
         </article>
         {withdrawDialog}
+        {summerDialog}
       </section>
     );
   }
@@ -383,7 +467,16 @@ export default function AdvisorExtraHoursRequestsPage() {
   };
 
   const columns = [
-    { key: 'student', title: 'Student', render: (_, req) => req.student?.user?.fullName || 'N/A' },
+    {
+      key: 'student',
+      title: 'Student',
+      render: (_, req) => (
+        <>
+          {req.student?.user?.fullName || 'N/A'}
+          {req.isSummer && <span className="summer-tag">Summer</span>}
+        </>
+      ),
+    },
     { key: 'studentId', title: 'Student ID', nowrap: true, render: (_, req) => req.student?.studentId || '—' },
     { key: 'hours', title: 'Requested Hours', nowrap: true, render: (_, req) => `${req.requestedCreditHours} ${Number(req.requestedCreditHours) === 1 ? 'hour' : 'hours'}` },
     {
@@ -411,7 +504,7 @@ export default function AdvisorExtraHoursRequestsPage() {
       nowrap: true,
       render: (_, req) => (
         <div className="adv-request__row-actions">
-          {req.displayStatus === 'PENDING' && (
+          {req.displayStatus === 'PENDING' && !req.isSummer && (
             <button
               type="button"
               className="icon-btn is-danger"

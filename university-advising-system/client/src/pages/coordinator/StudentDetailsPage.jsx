@@ -151,12 +151,7 @@ export default function StudentDetailsPage() {
   }, [id]);
 
   if (loading) {
-    return (
-      // <section className="acct-page">
-      //   <div className="acct-skeleton administrator-student-details-page__div-1" aria-busy="true"/>
-      // </section>
-      <InteractiveLoadingScreen/>
-    );
+    return <InteractiveLoadingScreen />;
   }
 
   if (error || !student) {

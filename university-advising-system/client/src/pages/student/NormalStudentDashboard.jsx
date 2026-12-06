@@ -1,9 +1,8 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
 import { scheduleService } from '../../services/scheduleService';
 import { calendarService } from '../../services/calendarService';
-import { NotificationContext } from '../../context/NotificationContext';
 import DashboardHero, { NextClass, Row, componentName, dayLine, upcomingClasses, useFitRows, useNow, recallDashboard, useRememberDashboard } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
@@ -78,8 +77,6 @@ export default function NormalStudentDashboard({ profile }) {
   const { term, schedule, registered, mySwaps, calendar, swapOffers, swapGroups, failed } = data || {};
   // offers and groups only count while swaps are open; after the deadline they read "Closed"
   const swapsOpen = Boolean(term?.scheduleSwapDeadline) && new Date(term.scheduleSwapDeadline).getTime() >= Date.now();
-  // the newest notification, from the app's notification list (bell in the top bar)
-  const notes = useContext(NotificationContext)?.notifications || [];
   const group = schedule?.studyGroup ?? profile.studyGroup;
   const hasGroup = group != null && group !== '';
   const now = useNow();

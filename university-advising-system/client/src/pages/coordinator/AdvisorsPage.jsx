@@ -326,7 +326,6 @@ export default function AdvisorsPage() {
       {advisorToRemove && (
         <ConfirmDialog
           idPrefix="remove-advisor"
-          eyebrow="Advisor Access"
           title="Remove this advisor?"
           description={`${advisorToRemove.user?.fullName || 'This advisor'} will no longer be able to sign in, and their assigned students will have no advisor until you reassign them. Their previous schedule actions stay in the activity history.`}
           tone="danger"

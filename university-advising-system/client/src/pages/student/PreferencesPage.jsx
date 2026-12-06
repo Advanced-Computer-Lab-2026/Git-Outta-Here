@@ -290,7 +290,6 @@ export default function PreferencesPage() {
     });
   };
 
-  const handleRankClearAll = () => setRankDraft(['', '', '', '', '', '']);
   const handleRankApply = () => {
     if (deadlinePassed) return; setPriorityOrder([...rankDraft]); setRankOpen(false); };
 
@@ -328,7 +327,7 @@ export default function PreferencesPage() {
       priorityOrder: priorityOrder.filter((p) => p !== ''),
     };
     try {
-      const response = await api.post('/preferences/submit', payload);
+      await api.post('/preferences/submit', payload);
       showSuccess('Your advisor sees them when building your draft schedule. You can change them until the schedule is processed.', 'Preferences saved');
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Failed to save preferences.');

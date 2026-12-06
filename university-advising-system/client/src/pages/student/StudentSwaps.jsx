@@ -262,7 +262,6 @@ export default function StudentSwaps() {
       {toWithdraw && (
         <ConfirmDialog
           idPrefix="swap-withdraw"
-          eyebrow="Schedule Swap"
           title="Withdraw this swap request?"
           description="Other students will no longer be able to complete it."
           tone="danger"
@@ -280,7 +279,6 @@ export default function StudentSwaps() {
       {toComplete && (
         <ConfirmDialog
           idPrefix="swap-complete"
-          eyebrow="Schedule Swap"
           title={`Move to Group ${toComplete.requesterGroup}?`}
           description="You will switch schedules with this student."
           tone="primary"

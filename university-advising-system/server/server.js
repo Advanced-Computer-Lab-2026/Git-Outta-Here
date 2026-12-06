@@ -1,4 +1,4 @@
-// Requirements: none — application entry point (starts the schedulers for Reqs 118 and 121)
+// Requirements: none — application entry point (starts the schedulers for Reqs 118, 121, 131–147 and 151–153)
 
 const dns = require('dns');
 const net = require('net');
@@ -41,7 +41,11 @@ const profileRoutes = require('./routes/profileRoutes');
 const preferenceRoutes = require('./routes/preferenceRoutes');
 const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
 const probationRoutes = require('./routes/probationRoutes');
+const summerRoutes = require('./routes/summerRoutes');
+const meetingRoutes = require('./routes/meetingRoutes');
+const meetingReminderService = require('./services/meetingReminderService');
 const advisingReminderService = require('./services/advisingReminderService');
+const summerSchedulerService = require('./services/summerSchedulerService');
 const foodOrderRoutes = require('./routes/foodOrderRoutes');
 const app = express();
 
@@ -103,9 +107,8 @@ app.use('/api/activity', activityRoutes);
 app.use('/api/preferences', preferenceRoutes); // Req 57
 app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
-
-
-app.use('/api/summer', require('./routes/summerRoutes'));
+app.use('/api/summer', summerRoutes); // Reqs. 129–148
+app.use('/api/meetings', meetingRoutes); // Reqs. 149–155
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes);
 // Mini Talabat — campus food ordering & Chef portal API
@@ -131,12 +134,10 @@ if (config.NODE_ENV !== 'test') {
   swapExpiryService.startExpirationScheduler();
   // Reqs. 16, 17 — pending mandatory-course removal requests expire at the advising deadline.
   removalRequestExpiryService.startExpirationScheduler();
-    removalRequestExpiryService.startExpirationScheduler();
-
-  // 👇 ADD YOUR SUMMER SEAT-RELEASE CRON HERE
-  require('./controllers/summerCronSetup')();
-  // 👆 END ADD
-
+  // Reqs. 131–147 — Summer notices, seat holds and waiting lists.
+  summerSchedulerService.startScheduler();
+  // Reqs. 151–153 — meeting reminders, expired change requests and calendar retries.
+  meetingReminderService.startScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

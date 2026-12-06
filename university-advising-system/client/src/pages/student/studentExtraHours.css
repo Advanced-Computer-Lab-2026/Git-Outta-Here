@@ -2,60 +2,11 @@
    the entries of the decision history card; the details view reuses the slot
    change request details layout. */
 
-.student-eh__heading-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
 .student-eh__filters {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 28px;
-}
-
-/* ── Requests list (all rows inside one card) ────────────────────────────── */
-
-.student-eh__list {
-  display: grid;
-  gap: 14px;
-}
-
-.student-eh__row {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px 16px;
-  border: 1px solid #e8e6e0;
-  border-radius: 8px;
-  background: #fff;
-  color: #171717;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-
-.student-eh__row:hover,
-.student-eh__row:focus-visible {
-  border-color: #e5ce63;
-  background: #fbf5d6;
-  outline: none;
-}
-
-.student-eh__row-line {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-/* Second line: course + hours on the left, payment on the right. */
-.student-eh__row-line--body {
-  margin-top: 6px;
 }
 
 /* First line: title + status (left, inline) and the date on the right. */
@@ -77,46 +28,7 @@
   white-space: nowrap;
 }
 
-.student-eh__row-meta {
-  min-width: 0;
-  color: #737373;
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.student-eh__amount {
-  font-size: 14px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* ── Details view ────────────────────────────────────────────────────────── */
-
-.student-eh__details {
-  display: flex;
-  flex-direction: column;
-  gap: var(--admin-gap, 20px);
-}
-
-.student-eh__action {
-  min-height: 40px;
-  padding: 0 16px;
-  font-size: 13px;
-}
-
 /* ── StudentFinancialHub: styles moved out of inline style props ── */
-
-.student-financial-hub__div-1 {
-  margin-top: 0;
-}
-
-.student-financial-hub__button-1 {
-  font-size: 12px;
-  padding: 4px 12px;
-  height: 34px;
-}
 
 .student-financial-hub__div-2.student-financial-hub__div-2 {
   max-width: 1000px;

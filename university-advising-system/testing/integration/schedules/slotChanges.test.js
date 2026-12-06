@@ -53,7 +53,7 @@ describe('Req 40: request a change to one slot', () => {
 
   test('TC-086: the student cannot change a slot directly (advisor endpoints refuse the student)', async () => {
     const res = await api.put(`/api/advisors/students/${studentSara.studentId}/draft/slots`, sara, { slotId: String(lecture().slotId) });
-    expect([401, 403]).toContain(res.status);
+    expect(res.status).toBe(403);
   });
 
   test('TC-389: a request for a course or slot that is not in the student\'s schedule is rejected', async () => {
@@ -95,7 +95,7 @@ describe('Req 41 / 42: my requests and withdrawing', () => {
     const after = await model('SlotChangeRequest').findById(requestId);
     await model('SlotChangeRequest').updateOne({ _id: requestId }, { status: 'Pending' });
     await model('Student').updateOne({ _id: studentSara._id }, { workflowStatus: 'Change Request Pending' });
-    expect([400, 403, 404]).toContain(res.status);
+    expect(res.status).toBe(403);
     expect(after.status).toBe('Pending');
   });
 

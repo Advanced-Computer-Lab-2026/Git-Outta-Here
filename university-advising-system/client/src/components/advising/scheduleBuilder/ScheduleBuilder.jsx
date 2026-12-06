@@ -13,6 +13,7 @@ import AdviseePicker from './AdviseePicker';
 import CoursesScreen from './CoursesScreen';
 import ProcessedScheduleScreen from './ProcessedScheduleScreen';
 import SlotsScreen from './SlotsScreen';
+import SummerSchedules from './SummerSchedules';
 import useScheduleBuilder from './useScheduleBuilder';
 import './ScheduleBuilder.css';
 import InteractiveLoadingScreen from '../../../components/common/LoadingScreen/InteractiveLoadingScreen';
@@ -115,11 +116,15 @@ export default function ScheduleBuilder({ userRole = 'ADVISOR' }) {
 
   if (!studentId) {
     return (
-      <AdviseePicker
-        userRole={userRole}
-        closedMessage={deadline.passed ? deadlineClosedMessage(deadline.termName) : ''}
-        onOpen={(id) => setSearchParams({ studentId: id })}
-      />
+      <>
+        {/* Req. 140: paid Summer courses waiting for a final schedule review */}
+        <SummerSchedules />
+        <AdviseePicker
+          userRole={userRole}
+          closedMessage={deadline.passed ? deadlineClosedMessage(deadline.termName) : ''}
+          onOpen={(id) => setSearchParams({ studentId: id })}
+        />
+      </>
     );
   }
   // Wait for the deadline so a closed builder never shows its pages first.

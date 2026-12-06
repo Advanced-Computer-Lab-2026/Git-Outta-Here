@@ -13,7 +13,6 @@ function ReopenDialog({ studentName, busy, onCancel, onConfirm }) {
   return (
     <ConfirmDialog
       idPrefix="reopen"
-      eyebrow="Advising Schedule"
       title={`Reopen ${studentName}'s schedule?`}
       description="The schedule goes back to Draft."
       tone="primary"

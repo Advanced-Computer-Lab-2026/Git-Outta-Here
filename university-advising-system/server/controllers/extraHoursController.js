@@ -22,6 +22,12 @@ const notificationTemplates = require('../services/notificationTemplates');
 const advisingService = require('../services/advisingService');
 const { HOLDING, findBachelorPlan, getExtraHoursLimit, overLimitMessage } = require('../services/extraHoursLimitService');
 const { SETTLEMENT_STATUSES } = require('../constants/statuses');
+const { getStripe } = require('../utils/stripe');
+const summerRequestService = require('../services/summerRequestService');
+
+// Reqs. 142–144 — an add summer course request is not an extra-hours purchase: it is never paid, deferred, cancelled or
+// refunded here.
+const SUMMER_REQUEST_MESSAGE = 'This is an add summer course request. It has no extra-hours payment, cancellation or refund.';
 const { AdvisorScopeError, requireAdvisor, assignedStudentIds, isAssigned } = require('../utils/advisorScope');
 
 // Req. 16, 17 — true when the term's advising deadline has passed. An unknown term or one without a deadline is
@@ -89,6 +95,10 @@ exports.create = async (req, res, next) => {
     // Req. 83 — an advisor can only request extra hours for their own advising students.
     if (!student.advisor || String(student.advisor) !== String(advisor._id)) {
       return errorResponse(res, 'You can only request extra hours for students assigned to you', 403);
+    }
+
+    if (mongoose.Types.ObjectId.isValid(termId) && await AcademicTerm.exists({ _id: termId, termType: 'SUMMER' })) {
+      return errorResponse(res, 'Extra hours are not requested for a Summer term. The student sends an add summer course request from Summer Courses.', 400);
     }
 
     // Req. 16, 17 — after the term's advising deadline a new request could never be decided, so none is accepted.
@@ -268,7 +278,9 @@ exports.getAll = async (req, res, next) => {
       if (advisorId) query.advisor = advisorId;
     }
 
-    if (decision) query.status = decision.toUpperCase();
+    // Req. 143: the coordinator sees an add summer course request once the advisor forwards it.
+    if (req.user.role === 'COORDINATOR' || req.user.role === 'ADMINISTRATOR') query.status = { $ne: 'AWAITING_ADVISOR' };
+    if (decision && !(req.user.role !== 'ADVISOR' && decision.toUpperCase() === 'AWAITING_ADVISOR')) query.status = decision.toUpperCase();
     if (settlementOption) query.settlementOption = settlementOption.toUpperCase();
     if (settlementStatus) {
       const wanted = String(settlementStatus).toLowerCase();
@@ -339,6 +351,19 @@ exports.update = async (req, res, next) => {
 
     const request = await ExtraHoursRequest.findById(id);
     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+    // Req. 143 — a forwarded add summer course request has its own rules and no settlement.
+    if (request.isSummer) {
+      if (request.status !== 'PENDING') {
+        return errorResponse(res, 'This add summer course request is not waiting for a coordinator decision.', 400);
+      }
+      try {
+        const decided = await summerRequestService.coordinatorDecision(request, status.toUpperCase(), coordinatorResponse, req.user.id);
+        return successResponse(res, decided, `Add summer course request ${status.toLowerCase()} successfully`);
+      } catch (summerError) {
+        if (!summerError.statusCode) throw summerError;
+        return errorResponse(res, summerError.message, summerError.statusCode);
+      }
+    }
     // Req. 87 — a request is decided once.
     if (request.status !== 'PENDING') {
       return errorResponse(res, `This request was already ${request.status.toLowerCase()} and cannot be decided again`, 400);
@@ -390,7 +415,7 @@ exports.update = async (req, res, next) => {
 // Req. 98, 99, 100, 101, 127
 exports.getFinancialRecords = async (req, res, next) => {
   try {
-    const records = await ExtraHoursRequest.find()
+    const records = await ExtraHoursRequest.find({ isSummer: { $ne: true } })
       .populate({
         path: 'student',
         select: 'studentId user',
@@ -438,6 +463,7 @@ exports.cancelRequest = async (req, res, next) => {
 
     const request = await ExtraHoursRequest.findById(id).populate('student');
     if (!request) return errorResponse(res, 'Extra-hours request not found', 404);
+    if (request.isSummer) return errorResponse(res, SUMMER_REQUEST_MESSAGE, 400);
 
     if (['CANCELLED', 'WITHDRAWN', 'REJECTED'].includes(request.status)) {
       return errorResponse(res, 'This extra-hours request is already closed', 400);
@@ -498,6 +524,7 @@ exports.refundOrCancel = async (req, res, next) => {
     // 1. Find the request and populate the student
     const request = await ExtraHoursRequest.findById(id).populate('student');
     if (!request) return errorResponse(res, 'Request not found', 404);
+    if (request.isSummer) return errorResponse(res, SUMMER_REQUEST_MESSAGE, 400);
 
     // 2. Validate status
     // Req. 102 — a cancelled request is reversed. An approved request is cancelled by this same call
@@ -678,7 +705,7 @@ exports.getMyRequests = async (req, res, next) => {
       return errorResponse(res, 'Student profile not found for authenticated user', 404);
     }
 
-    const requests = await ExtraHoursRequest.find({ student: student._id })
+    const requests = await ExtraHoursRequest.find({ student: student._id, isSummer: { $ne: true } })
       .populate('advisor', 'name email')
       .populate('term', 'name')
       .sort({ createdAt: -1 })
@@ -750,6 +777,7 @@ exports.chooseSettlement = async (req, res, next) => {
     if (!request) {
       return errorResponse(res, 'Extra-hours request not found', 404);
     }
+    if (request.isSummer) return errorResponse(res, SUMMER_REQUEST_MESSAGE, 400);
 
     if (request.student.toString() !== student._id.toString()) {
       return errorResponse(res, 'Forbidden: You do not own this request', 403);
@@ -900,6 +928,7 @@ exports.payRequest = async (req, res, next) => {
     if (!request) {
       return errorResponse(res, 'Extra-hours request not found', 404);
     }
+    if (request.isSummer) return errorResponse(res, SUMMER_REQUEST_MESSAGE, 400);
 
     if (request.student.toString() !== student._id.toString()) {
       return errorResponse(res, 'Forbidden: You do not own this request', 403);
@@ -1365,7 +1394,43 @@ exports.downloadSettlementDocumentPDF = async (req, res, next) => {
 
 // Req. 95 — Helper: Build chronological decision & status history
 // Computes the comprehensive timeline for newly created and existing/seeded requests
+// Reqs. 142–144 — how each event of an add summer course request is titled in its history.
+const SUMMER_EVENTS = {
+  SUBMITTED: ['Add Summer Course Request Submitted', 'The student asked to add a course above the Summer credit-hour limit.'],
+  ADVISOR_FORWARDED: ['Forwarded to the Coordinator', 'The advisor forwarded the request.'],
+  ADVISOR_DECLINED: ['Declined by the Advisor', 'The advisor declined the request.'],
+  COORDINATOR_APPROVED: ['Coordinator Approved', 'The student can register for the course.'],
+  COORDINATOR_REJECTED: ['Coordinator Rejected', 'The coordinator rejected the request.'],
+  EXPIRED: ['Request Expired', 'The registration deadline passed.'],
+};
+const SUMMER_STATUS = {
+  AWAITING_ADVISOR: 'Awaiting Advisor', PENDING: 'Pending Review', APPROVED: 'Approved', REJECTED: 'Rejected',
+};
+
+// A Summer request has no payment of its own, so its timeline is exactly what was recorded.
+const summerTimeline = (request) => ({
+  currentStatus: SUMMER_STATUS[request.status] || 'Cancelled',
+  coordinatorDecision: {
+    decision: ['APPROVED', 'REJECTED'].includes(request.status) ? request.status : 'PENDING',
+    responseNote: request.coordinatorResponse || '',
+    decidedAt: ['APPROVED', 'REJECTED'].includes(request.status) ? request.updatedAt : null,
+  },
+  timeline: (request.decisionHistory || []).map((entry) => {
+    const [title, note] = SUMMER_EVENTS[entry.action] || [entry.status, ''];
+    return {
+      milestone: entry.action,
+      action: entry.action,
+      title,
+      status: entry.status,
+      timestamp: entry.timestamp,
+      actor: { name: entry.actor?.name, role: entry.actor?.role },
+      note: entry.note || note,
+    };
+  }),
+});
+
 exports.buildDecisionTimeline = (request, payment, deferredCharge) => {
+  if (request.isSummer) return summerTimeline(request);
   let currentStatus = 'Pending Review';
 
   // The reversal entry says what was reversed: a wallet refund, or a deferred charge that was cancelled (Req. 102).
@@ -1779,6 +1844,7 @@ exports.withdrawRequest = async (req, res, next) => {
     if (!request) {
       return errorResponse(res, 'Extra-hours request not found', 404);
     }
+    if (request.isSummer) return errorResponse(res, SUMMER_REQUEST_MESSAGE, 400);
 
     // Role & Ownership check
     const advisor = await Advisor.findOne({ user: req.user.id });
@@ -1882,6 +1948,7 @@ exports.getMySettlementHistory = async (req, res, next) => {
     }
 
     const requests = await ExtraHoursRequest.find({
+      isSummer: { $ne: true },
       student: student._id,
       $or: [
         { settlementStatus: { $in: ['Paid', 'Deferred to Next Installment', 'Refunded'] } },
@@ -1982,13 +2049,6 @@ exports.getMySettlementHistory = async (req, res, next) => {
 // Only the last four digits and the card brand come back from Stripe and are stored.
 // The secret key lives in server/.env as STRIPE_SECRET_KEY (never committed).
 // ==========================================
-const getStripe = () => {
-  const key = process.env.STRIPE_SECRET_KEY;
-  if (!key) return null;
-  // eslint-disable-next-line global-require
-  return require('stripe')(key);
-};
-
 // Shared checks before taking a payment: the student owns the request, it is approved, and it is not settled yet
 async function loadPayableRequest(req, id) {
   const student = await Student.findOne({ user: req.user.id });
@@ -1996,6 +2056,7 @@ async function loadPayableRequest(req, id) {
   const request = await ExtraHoursRequest.findById(id);
   if (!request) return { error: ['Extra-hours request not found', 404] };
   if (request.student.toString() !== student._id.toString()) return { error: ['Forbidden: You do not own this request', 403] };
+  if (request.isSummer) return { error: [SUMMER_REQUEST_MESSAGE, 400] };
   if (request.status !== 'APPROVED') return { error: ['Request is not approved for payment', 400] };
   if (request.settlementStatus === 'Paid') return { error: ['This request has already been paid and settled', 400] };
   if (request.settlementStatus === 'Deferred to Next Installment') {

@@ -34,6 +34,7 @@ const advisingNavigationGroups = [
     items: [
       { to: '/student/schedule', label: 'Weekly Schedule' },
       { to: '/student/registered-courses', label: 'Registered Courses' },
+      { to: '/student/office-hours', label: 'Office Hours' },
       { to: '/student/preferences', label: 'Scheduling Preferences' },
       { to: '/student/graduation', label: 'Graduation Plan' },
       { to: '/student/academic-records', label: 'Academic Records' },
@@ -72,6 +73,9 @@ function getPageTitle(pathname) {
   if (/^\/student\/transactions\/receipts\/[^/]+$/.test(pathname)) return 'Receipt Details';
   if (/^\/student\/transactions\/refunds\/[^/]+$/.test(pathname)) return 'Refund Details';
   if (pathname === '/student/transactions') return 'Payments';
+  if (pathname === '/student/calendar') return 'Calendar Sync';
+  if (pathname === '/student/office-hours') return 'Office Hours';
+  if (pathname.startsWith('/student/office-hours/')) return 'Meeting Details';
   if (pathname === '/student/summer-voting') return 'Summer Voting';
 if (pathname === '/student/summer-courses') return 'Summer Courses';
   return 'Student Portal';

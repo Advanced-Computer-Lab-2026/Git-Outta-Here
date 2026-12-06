@@ -36,16 +36,15 @@
 
 @media (max-width: 760px) {
   .admin-student-history .filter-bar {
-    flex-wrap: wrap;
-    padding: 16px;
-  }
+      flex-wrap: wrap;
+      padding: 16px;
+    }
 
-  .admin-student-history .filter-bar .filter-bar__field--grow {
-    flex: 1 1 100%;
-  }
+    .admin-student-history .filter-bar .filter-bar__field--grow {
+      flex: 1 1 100%;
+    }
 
-  .admin-student-history .filter-bar .filter-bar__field--fixed,
-  .admin-student-history .filter-bar .admin-student-history__date {
-    flex: 1 1 120px;
-  }
+    .admin-student-history .filter-bar .filter-bar__field--fixed {
+      flex: 1 1 120px;
+    }
 }

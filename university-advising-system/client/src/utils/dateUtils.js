@@ -13,7 +13,3 @@ export function formatDateTime(dateString) {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} `
     + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
-
-export function formatTimeSlot(start, end) {
-  return `${start} - ${end}`;
-}

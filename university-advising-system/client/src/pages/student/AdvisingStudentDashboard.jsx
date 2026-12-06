@@ -1,11 +1,10 @@
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import adminService from '../../services/adminService';
 import { extraHoursService } from '../../services/extraHoursService';
 import { graduationService } from '../../services/graduationService';
 import { scheduleService } from '../../services/scheduleService';
-import { NotificationContext } from '../../context/NotificationContext';
 import DashboardHero, { NextClass, Row, componentName, upcomingClasses, useFitRows, useNow, recallDashboard, useRememberDashboard } from '../administrator/DashboardHero';
 import '../administrator/adminOverview.css';
 
@@ -79,7 +78,6 @@ export default function AdvisingStudentDashboard({ profile }) {
         scheduleService.getMySlotRequests(),
         graduationService.getMyPlan(),
         graduationService.getMyExitExamRequests(),
-        needsId(() => api.get(`/wallet/history/${studentId}`)),
         needsId(() => scheduleService.getWeeklySchedule(studentId)),
         needsId(() => scheduleService.getRegisteredCourses(studentId)),
         api.get('/preferences/my')
@@ -91,7 +89,7 @@ export default function AdvisingStudentDashboard({ profile }) {
       const slotRows = ok(2) ? unwrap(val(2)) : undefined;
       const exitRows = val(4);
       // a schedule the student may not see yet comes back as 403 or 404: that is a normal state, not a failure
-      const hidden = !ok(6) && [403, 404].includes(results[6].reason?.response?.status);
+      const hidden = !ok(5) && [403, 404].includes(results[5].reason?.response?.status);
       setData({
         term: val(0),
         extraPending: requests?.filter((r) => r.status === 'PENDING').length,
@@ -99,11 +97,10 @@ export default function AdvisingStudentDashboard({ profile }) {
         slotPending: Array.isArray(slotRows) ? slotRows.filter((r) => norm(r.status) === 'pending').length : undefined,
         plan: ok(3) ? val(3) || null : undefined,
         exitPending: Array.isArray(exitRows) ? exitRows.filter((r) => r.status === 'PENDING').length : undefined,
-        wallet: ok(5) && studentId ? unwrap(val(5)) : undefined,
-        schedule: ok(6) ? unwrap(val(6)) : hidden ? null : undefined,
-        registered: ok(7) ? unwrap(val(7)) : undefined,
-        preferences: ok(8) ? unwrap(val(8)) || null : undefined,
-        failed: results.some((r, i) => r.status === 'rejected' && !(i === 6 && hidden) && i !== 8)
+        schedule: ok(5) ? unwrap(val(5)) : hidden ? null : undefined,
+        registered: ok(6) ? unwrap(val(6)) : undefined,
+        preferences: ok(7) ? unwrap(val(7)) || null : undefined,
+        failed: results.some((r, i) => r.status === 'rejected' && !(i === 5 && hidden) && i !== 7)
       });
       setLoading(false);
     })();
@@ -112,14 +109,11 @@ export default function AdvisingStudentDashboard({ profile }) {
     };
   }, [studentId, attempt]);
 
-  const { term, extraPending, toPay, slotPending, plan, exitPending, wallet, schedule, registered, preferences, failed } = data || {};
-  const balance = wallet?.balance;
+  const { term, extraPending, toPay, slotPending, plan, exitPending, schedule, registered, preferences, failed } = data || {};
   const status = profile.scheduleStatus || 'Not Started';
   const classes = useMemo(() => upcomingClasses(schedule?.slots, 8, now), [schedule, now]);
   const fit = useFitRows(listBox, [loading, data]);
   const prefDate = preferences?.updatedAt || preferences?.submittedAt || preferences?.createdAt;
-  // the newest notification, from the app's notification list (bell in the top bar)
-  const notes = useContext(NotificationContext)?.notifications || [];
   // classes per week and how many different courses they belong to
   const weekly = schedule?.slots?.length
     ? { classes: schedule.slots.length, courses: new Set(schedule.slots.map((x) => x.courseCode)).size }

@@ -5,12 +5,13 @@ Frontend architecture of the University Advising System (React 18 + Vite). Every
 ```text
 university-advising-system/client/
 ├── public/                                         # Static assets available to the browser
-│   └── favicon.ico                                 # Application icon
+│   ├── favicon.ico                                 # Application icon
+│   └── Transform.png                               # Image asset
 ├── src/                                            # Frontend source code
 │   ├── assets/                                     # Static media files
 │   │   ├── icons/                                  # UI icons and vector graphics
-│   │   │   ├── Notification Bell.png               # Image asset
-│   │   │   └── Search.png                          # Image asset
+│   │   │   ├── gameicon.png                        # Icon of the mini-game button in the top bar
+│   │   │   └── Notification Bell.png               # Image asset
 │   │   └── images/                                 # Application images and logos
 │   │       ├── guc.png                             # Image asset
 │   │       └── gucBG.png                           # Image asset
@@ -30,26 +31,29 @@ university-advising-system/client/
 │   │   │   ├── OfferingFormModal.css               # Styles for OfferingFormModal.jsx
 │   │   │   ├── OfferingFormModal.jsx               # Modal for course offering details
 │   │   │   ├── SlotFormModal.jsx                   # Modal for time slot details
+│   │   │   ├── summerPublishDialog.css             # Styles for summerPublishDialog.jsx
+│   │   │   ├── SummerPublishDialog.jsx             # Confirmation asking for the minimum enrolment when a Summer offering is published (Req. 133)
+│   │   │   ├── summerSettings.js                   # Defaults, validation and payload of the Summer term settings
+│   │   │   ├── SummerSettingsCard.jsx              # Voting and registration card of the Summer term form (Req. 129)
 │   │   │   ├── termForm.css                        # Styles for termForm.jsx
 │   │   │   ├── TermForm.jsx                        # Create / edit form for an academic term, with suggested dates
 │   │   │   └── termUtils.js                        # Helpers for academic terms: season and year parsing, default dates
 │   │   ├── advising/                               # Advising schedule builder (shared by advisor and coordinator)
-│   │   │   ├── scheduleBuilder/
-│   │   │   │   ├── AdviseePicker.jsx               # Advisee list of the Advising Schedules page (search, workflow-status filter, table)
-│   │   │   │   ├── BachelorProjectCard.jsx         # Bachelor-project card on the Mandatory page: switch, term, Add to draft (Req 60)
-│   │   │   │   ├── courseRules.js                  # Humanities codes, bachelor limits, counts, limit issues and terms, accepted removal reasons
-│   │   │   │   ├── CoursesScreen.jsx               # Mandatory and Eligible course pages: credit-hours card with the page arrow, course table (Reqs 59-64, 69-73)
-│   │   │   │   ├── CreditHoursCard.jsx             # Credit-hours card (figures, bar, page controls) shared by the builder pages (Req 73)
-│   │   │   │   ├── icons.jsx                       # Line icons (next arrow, new draft) for the builder's icon buttons
-│   │   │   │   ├── preferenceMarks.js              # Student scheduling preferences turned into axis lines, preferred-group stars, Day off labels and the ? panel's details (Reqs 57, 62)
-│   │   │   │   ├── ProcessedScheduleScreen.jsx     # Processed schedule: the student's weekly-schedule page with Reopen (Reqs 81, 82)
-│   │   │   │   ├── RemovalDialogs.jsx              # Advisor removal-request dialog and coordinator removal confirmation (Reqs 64, 69)
-│   │   │   │   ├── ScheduleBuilder.css             # Styles for the builder shell and its screens
-│   │   │   │   ├── ScheduleBuilder.jsx             # Shell: picker without ?studentId, otherwise the screen that still needs work
-│   │   │   │   ├── SlotsScreen.jsx                 # Slots page: course dropdown, Save draft and review action, Available slots (with the preferences ? panel) and Schedule grids, review-issues and save-reminder dialogs, validation (Reqs 75-81)
-│   │   │   │   └── useScheduleBuilder.js           # Shared data loading and server actions of every builder screen
-│   │   │   ├── AdvisingScheduleBuilder.css         # Styles for AdvisingScheduleBuilder.jsx
-│   │   │   └── AdvisingScheduleBuilder.jsx         # Advising schedule builder used by advisors and coordinators (Reqs 70-82, 123)
+│   │   │   └── scheduleBuilder/                    # Screens, cards and the state hook of the advising schedule builder
+│   │   │       ├── AdviseePicker.jsx               # Advisee list of the Advising Schedules page (search, workflow-status filter, table)
+│   │   │       ├── BachelorProjectCard.jsx         # Bachelor-project card on the Mandatory page: switch, term, Add to draft (Req 60)
+│   │   │       ├── courseRules.js                  # Humanities codes, bachelor limits, counts, limit issues and terms, accepted removal reasons
+│   │   │       ├── CoursesScreen.jsx               # Mandatory and Eligible course pages: credit-hours card with the page arrow, course table (Reqs 59-64, 69-73)
+│   │   │       ├── CreditHoursCard.jsx             # Credit-hours card (figures, bar, page controls) shared by the builder pages (Req 73)
+│   │   │       ├── icons.jsx                       # Line icons (next arrow, new draft) for the builder's icon buttons
+│   │   │       ├── preferenceMarks.js              # Student scheduling preferences turned into axis lines, preferred-group stars, Day off labels and the ? panel's details (Reqs 57, 62)
+│   │   │       ├── ProcessedScheduleScreen.jsx     # Processed schedule: the student's weekly-schedule page with Reopen (Reqs 81, 82)
+│   │   │       ├── RemovalDialogs.jsx              # Advisor removal-request dialog and coordinator removal confirmation (Reqs 64, 69)
+│   │   │       ├── ScheduleBuilder.css             # Styles for the builder shell and its screens
+│   │   │       ├── ScheduleBuilder.jsx             # Shell: picker without ?studentId, otherwise the screen that still needs work
+│   │   │       ├── SlotsScreen.jsx                 # Slots page: course dropdown, Save draft and review action, Available slots (with the preferences ? panel) and Schedule grids, review-issues and save-reminder dialogs, validation (Reqs 75-81)
+│   │   │       ├── SummerSchedules.jsx             # Paid Summer schedules to review and finalize, in Advising Schedules (Req. 140)
+│   │   │       └── useScheduleBuilder.js           # Shared data loading and server actions of every builder screen
 │   │   ├── advisor/                                # Advisor-specific UI
 │   │   │   ├── AdvisorLayout.jsx                   # Advisor layout (wraps AppShell with the advisor config)
 │   │   │   ├── AdvisorStudentsCard.css             # Styles for AdvisorStudentsCard.jsx
@@ -59,11 +63,11 @@ university-advising-system/client/
 │   │   │   ├── LoginForm.jsx                       # User login interface
 │   │   │   └── ResetPasswordForm.jsx               # New password entry interface
 │   │   ├── common/                                 # Shared components used by several roles
-│   │   │   ├── ConfirmDialog/                      # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
-│   │   │   │   └── ConfirmDialog.jsx               # The one confirmation dialog for every role (icon tile, eyebrow, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
-│   │   │   ├── DatePicker/                       # The one date picker (calendar in the colour scheme)
-│   │   │   │   └── DatePicker.jsx                # Replaces the browser's date input: trigger, calendar, keyboard
-│   │   │   ├── DeadlineNotice/                     # The card that says a deadline has passed, at the top of every page a deadline closes (Req. 16, 17)
+│   │   │   ├── ConfirmDialog/                      # The one confirmation dialog for every role (icon tile, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
+│   │   │   │   └── ConfirmDialog.jsx               # The one confirmation dialog for every role (icon tile, title, text, extra content, Cancel, confirm); also exports StateConfirmDialog
+│   │   │   ├── DatePicker/                         # Replaces the browser's date input: trigger, calendar, keyboard
+│   │   │   │   └── DatePicker.jsx                  # Replaces the browser's date input: trigger, calendar, keyboard
+│   │   │   ├── DeadlineNotice/                     # Renders the card; nothing without a message
 │   │   │   │   ├── DeadlineNotice.css              # The card style (outline border, 8px corners, header-band fill)
 │   │   │   │   └── DeadlineNotice.jsx              # Renders the card; nothing without a message
 │   │   │   ├── DownloadIconButton/                 # Icon-only download button (arrow over a base line) shared by the weekly schedule, profile calendar and academic records
@@ -89,10 +93,16 @@ university-advising-system/client/
 │   │   │   ├── Loading/                            # Spinner/Loading state indicator
 │   │   │   │   ├── Loading.css                     # Styles for Loading.jsx
 │   │   │   │   └── Loading.jsx                     # Spinner/Loading state indicator
+│   │   │   ├── LoadingScreen/                      # Interactive loading screen (mini-game) and the route wrapper that shows it
+│   │   │   │   ├── interactiveLoadingScreen.css    # Styles for InteractiveLoadingScreen.jsx
+│   │   │   │   ├── InteractiveLoadingScreen.jsx    # Loading screen with a progress strip and one of three mini-games
+│   │   │   │   └── RouteLoadingGate.jsx            # Shows the loading screen while the first requests of a page are running
 │   │   │   ├── MandatoryRemoval/                   # Mandatory course removal request views
 │   │   │   │   └── MandatoryRemovalStatus.jsx      # Status badge for mandatory removal requests
-│   │   │   ├── Message/
-│   │   │   │   └── Message.jsx
+│   │   │   ├── Message/                            # The one success / error / warning message
+│   │   │   │   └── Message.jsx                     # Success, error and warning message with an optional bold lead-in and dismiss button
+│   │   │   ├── MiniGame/                           # Mini-game page opened from the top bar
+│   │   │   │   └── MiniGamePage.jsx                # The mini-game as a page, with an Exit button
 │   │   │   ├── Modal/                              # Pop-up dialog container
 │   │   │   │   ├── Modal.css                       # Styles for Modal.jsx
 │   │   │   │   └── Modal.jsx                       # Pop-up dialog container
@@ -105,7 +115,6 @@ university-advising-system/client/
 │   │   │   ├── ProfileView/                        # User profile display and settings
 │   │   │   │   ├── AccountProfileView.css          # Styles for AccountProfileView.jsx
 │   │   │   │   ├── AccountProfileView.jsx          # Account profile card shared by all roles; exports the active-term hook
-│   │   │   │   ├── ProfileSchedule.css             # Styles for ProfileSchedule.jsx
 │   │   │   │   ├── ProfileSchedule.jsx             # Read-only weekly calendar of a student's finalized schedule
 │   │   │   │   ├── ProfileView.css                 # Styles for ProfileView.jsx
 │   │   │   │   ├── ProfileView.jsx                 # User profile display and settings
@@ -117,9 +126,6 @@ university-advising-system/client/
 │   │   │   │   ├── ScheduleActivityDetails.jsx     # Details of one schedule activity entry
 │   │   │   │   ├── scheduleActivityHistory.css     # Styles for scheduleActivityHistory.jsx
 │   │   │   │   └── ScheduleActivityHistory.jsx     # Activity history list for schedule processing and reopening
-│   │   │   ├── ScheduleHistory/                    # Processing and reopening history for one student (Req 123)
-│   │   │   │   ├── ScheduleHistory.css             # Styles for ScheduleHistory.jsx
-│   │   │   │   └── ScheduleHistory.jsx             # Processing and reopening history for one student (Req 123)
 │   │   │   ├── SearchBar/                          # Global search input
 │   │   │   │   └── SearchBar.jsx                   # Global search input
 │   │   │   ├── SlotChangeRequests/                 # Slot-change request list, details and status
@@ -133,22 +139,19 @@ university-advising-system/client/
 │   │   │   ├── StatusBadge/                        # Color-coded status indicators
 │   │   │   │   ├── StatusBadge.css                 # Styles for StatusBadge.jsx
 │   │   │   │   └── StatusBadge.jsx                 # Color-coded status indicators
-│   │   │   ├── StatusText/
-│   │   │   │   └── StatusText.jsx
-│   │   │   ├── StudentDetails/                     # Student details view
-│   │   │   │   ├── StudentDetailsView.css          # Styles for StudentDetailsView.jsx
-│   │   │   │   └── StudentDetailsView.jsx          # Student details view shared by administrator and coordinator
+│   │   │   ├── StatusText/                         # Status shown as coloured text with a dot
+│   │   │   │   └── StatusText.jsx                  # Coloured status text with a dot; also the workflow status colours
 │   │   │   ├── StudentManagement/                  # High-level student record management
 │   │   │   │   └── StudentManagement.jsx           # High-level student record management
 │   │   │   ├── Table/                              # Standardized data table component
 │   │   │   │   └── Table.jsx                       # Standardized data table component
+│   │   │   ├── TimePicker/                         # The time picker, in the colour scheme
+│   │   │   │   └── TimePicker.jsx                  # Hour, minute and AM / PM picker used instead of the browser time input
 │   │   │   ├── Toast/                              # Toast notification display
 │   │   │   │   ├── MessageSlot.jsx                 # Slot at the top of the page content (rendered by AppShell)
 │   │   │   │   └── ToastContainer.jsx              # Renders the current toast notification
-│   │   │   ├── TransferIcons/                      # The download, upload, export and import glyphs
-│   │   │   │   └── TransferIcons.jsx               # The download, upload, export and import glyphs
-│   │   │   └── UploadIconButton/                   # Upload icon button, no text
-│   │   │       └── UploadIconButton.jsx            # Upload icon button, no text
+│   │   │   └── TransferIcons/                      # The download, upload, export and import glyphs
+│   │   │       └── TransferIcons.jsx               # The download, upload, export and import glyphs
 │   │   ├── coordinator/                            # Coordinator-specific UI
 │   │   │   └── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
 │   │   ├── extraHours/                             # Extra hours, payment and wallet UI
@@ -159,8 +162,6 @@ university-advising-system/client/
 │   │   │   ├── Payment.jsx                         # Payment processing interface
 │   │   │   ├── PaymentReceipt.css                  # Styles for PaymentReceipt.jsx
 │   │   │   └── PaymentReceipt.jsx                  # Transaction confirmation view
-│   │   ├── graduation/                             # Graduation tracking UI
-│   │   │   └── graduationPlans.css                 # Styles: graduationPlans
 │   │   ├── layout/                                 # App shell shared by all four roles (sidebar, top bar, account menu, logout dialog)
 │   │   │   ├── roles/                              # Per-role configuration for the app shell (navigation, titles, back behaviour)
 │   │   │   │   ├── admin.js                        # Administrator navigation, titles and back behaviour
@@ -174,11 +175,23 @@ university-advising-system/client/
 │   │   │   ├── layoutUtils.js                      # Helper that builds the initials shown in avatars
 │   │   │   ├── LogoutDialog.jsx                    # Logout confirmation dialog
 │   │   │   └── PageTitleContext.js                 # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it; useBackGuard holds Back
+│   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
+│   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator
+│   │   │   ├── BookingTab.jsx                      # Open times and the booking dialog
+│   │   │   ├── FollowUpsTab.jsx                    # The student's follow-up actions
+│   │   │   ├── LoadState.jsx                       # Loading and retry states of the meeting views
+│   │   │   ├── MeetingDetails.jsx                  # One meeting: facts, changes, calendar file, record, history
+│   │   │   ├── MeetingDialogs.jsx                  # Cancel, reschedule and mode-switch dialogs
+│   │   │   ├── MeetingRecordCard.jsx               # Attendance, notes and follow-up actions
+│   │   │   ├── meetings.css                        # Styles: meetings
+│   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
+│   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role
+│   │   │   └── ReminderPreferencesCard.jsx         # Meeting reminder times (on Calendar Sync)
 │   │   ├── schedule/                               # Scheduling and modification UI
 │   │   │   ├── adminSchedule.css                   # Styles: adminSchedule
 │   │   │   ├── DownloadScheduleButton.jsx          # Download-as-PDF icon for a schedule card (weekly schedule, profile)
-│   │   │   ├── PendingScheduleCard.css                 # Styles for PendingScheduleCard.jsx
-│   │   │   ├── PendingScheduleCard.jsx                 # Schedule card while there is no schedule to show (title, note, the card icons)
+│   │   │   ├── PendingScheduleCard.css             # Styles for PendingScheduleCard.jsx
+│   │   │   ├── PendingScheduleCard.jsx             # Schedule card while there is no schedule to show (title, note, the card icons)
 │   │   │   ├── ScheduleGrid.jsx                    # The one read-only weekly schedule grid and card title (reference: administrator student details)
 │   │   │   ├── scheduleTemplate.css                # Styles for scheduleTemplate.jsx
 │   │   │   ├── ScheduleTemplate.jsx                # View and select schedule patterns
@@ -186,26 +199,29 @@ university-advising-system/client/
 │   │   │   ├── TemplateStudents.jsx                # Assign Students page for a schedule template
 │   │   │   ├── WeeklySchedule.css                  # Styles for WeeklySchedule.jsx
 │   │   │   └── WeeklySchedule.jsx                  # Calendar view of the weekly plan
-│   │   └── student/                                # Student-specific UI
-│   │       ├── StudentLayout.jsx                   # Student layout (wraps AppShell with the student config)
-│   │       └── SwapScheduleCarousel.jsx            # One-at-a-time group schedule carousel and choose button (swap request, scheduling preferences)
+│   │   ├── student/                                # Student-specific UI
+│   │   │   ├── StudentLayout.jsx                   # Student layout (wraps AppShell with the student config)
+│   │   │   └── SwapScheduleCarousel.jsx            # One-at-a-time schedule carousel used on the swap pages
+│   │   ├── CatCursor.css                           # Styles for CatCursor.jsx
+│   │   └── CatCursor.jsx                           # Cat animation shown at the pointer when the page address changes (mounted in App.jsx)
 │   ├── context/                                    # State management (React Context)
 │   │   ├── AuthContext.jsx                         # Global user authentication state
+│   │   ├── LoadingContext.jsx                      # Counts running requests for the loading screen
 │   │   ├── NotificationContext.jsx                 # Global notification state; subscribes to Socket.IO (Reqs 117/119)
 │   │   └── ToastContext.jsx                        # Global toast notification state
 │   ├── hooks/                                      # Custom React hooks
 │   │   ├── useAdvisingDeadline.js                  # The active term's advising deadline, which closes the schedule builder (Req. 16, 17)
 │   │   ├── useAuth.js                              # Hook for accessing auth state/methods
-│   │   ├── useNotifications.js                     # Hook for managing notifications
 │   │   ├── useCourseNames.js                       # Course code -> name from the catalogue, shared by every schedule layout
+│   │   ├── useNotifications.js                     # Hook for managing notifications
 │   │   └── useSessionState.js                      # useState kept in sessionStorage (list filters survive opening a row)
 │   ├── pages/                                      # Route-level page components, each with its own stylesheet
 │   │   ├── administrator/                          # Administrator pages
 │   │   │   ├── activityLog.jsx                     # Administrator activity history page
 │   │   │   ├── adminCourses.css                    # Styles: adminCourses
-│   │   │   ├── adminDashboard.css                  # Styles for adminDashboard.jsx
 │   │   │   ├── AdminDashboard.jsx                  # Admin main activity overview
 │   │   │   ├── adminOfferings.css                  # Styles: adminOfferings
+│   │   │   ├── adminOverview.css                   # Styles shared by all role dashboards
 │   │   │   ├── adminStudentDetails.css             # Styles: adminStudentDetails
 │   │   │   ├── adminStudents.css                   # Styles: adminStudents (headings, loading and error blocks, action buttons; the filter bar itself comes from styles/components/filter-bar.css)
 │   │   │   ├── adminTerms.css                      # Styles: adminTerms
@@ -213,12 +229,11 @@ university-advising-system/client/
 │   │   │   ├── courseFormTheme.css                 # Colours and shape of the create / edit course form (layout unchanged)
 │   │   │   ├── CoursesPage.css                     # Styles for CoursesPage.jsx
 │   │   │   ├── CoursesPage.jsx                     # Management page for all courses
+│   │   │   ├── DashboardHero.jsx                   # Welcome band, list rows, next class card and helpers shared by the dashboards
 │   │   │   ├── ExtraHoursFinancialsPage.jsx        # Administrator extra hours financial records
 │   │   │   ├── ImportCoursesPage.jsx               # Interface for CSV course import
 │   │   │   ├── ImportCoursesPage.module.css        # Scoped styles for ImportCoursesPage
-│   │   │   ├── OfferingDetailsPage.css             # Styles for OfferingDetailsPage.jsx
 │   │   │   ├── OfferingDetailsPage.jsx             # Detailed view of a course offering
-│   │   │   ├── OfferingsPage.css                   # Styles for OfferingsPage.jsx
 │   │   │   ├── OfferingsPage.jsx                   # Management page for term offerings
 │   │   │   ├── offeringsTheme.css                  # Theme layer for the offerings pages (list, details, form, dialogs)
 │   │   │   ├── ProfilePage.jsx                     # Admin profile settings
@@ -230,7 +245,6 @@ university-advising-system/client/
 │   │   │   ├── TermsPage.jsx                       # Academic term management
 │   │   │   └── UsersPage.jsx                       # User account and role management
 │   │   ├── advisor/                                # Advisor pages
-│   │   │   ├── AdvisorDashboard.css                # Styles for AdvisorDashboard.jsx
 │   │   │   ├── AdvisorDashboard.jsx                # Advisor main activity overview
 │   │   │   ├── advisorRequests.css                 # Styles of the new exit exam and extra hours request forms
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One advisor exit exam request (read-only)
@@ -249,7 +263,6 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests of the advisor's own advisees
 │   │   │   ├── StudentAcademicRecordsPage.css      # Styles for StudentAcademicRecordsPage.jsx
 │   │   │   ├── StudentAcademicRecordsPage.jsx      # Academic records of one student (also used by coordinator and student)
-│   │   │   ├── StudentDetailsPage.css              # Old styles of the advisor details page. Nothing imports it now
 │   │   │   ├── StudentDetailsPage.jsx              # Read-only details of any advising student: account card with tabs, then the weekly schedule
 │   │   │   └── StudentsPage.jsx                    # Advisees: every advising student with advisor, status, blocking step and last update; filters run in the browser
 │   │   ├── auth/                                   # Login and password pages
@@ -264,13 +277,11 @@ university-advising-system/client/
 │   │   │   ├── AdvisorAssignmentPage.jsx           # Assign or reassign a student's advisor and see the advisor history
 │   │   │   ├── AdvisorDetailsPage.jsx              # One advisor: account card and the advisor's students
 │   │   │   ├── AdvisorsPage.jsx                    # Advisors directory (same design as the administrator Users page; add or remove an advisor)
-│   │   │   ├── coordinatorDashboard.css            # Styles for coordinatorDashboard.jsx
 │   │   │   ├── CoordinatorDashboard.jsx            # Coordinator main overview
 │   │   │   ├── CoordinatorExtraHoursPage.jsx       # Coordinator view of extra hours requests (Reqs 84-87)
 │   │   │   ├── coordinatorPages.css                # Styles: coordinatorPages
 │   │   │   ├── coordinatorStudentDetails.css       # Styles: coordinatorStudentDetails
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One exit exam request with the coordinator's decision (Req 109)
-│   │   │   ├── ExitExamRequestsPage.css            # Styles for ExitExamRequestsPage.jsx
 │   │   │   ├── ExitExamRequestsPage.jsx            # Coordinator exit exam request review (Req 109)
 │   │   │   ├── ExtraHoursFinancialsPage.jsx        # Coordinator extra hours financial records
 │   │   │   ├── FinancialRecordsPage.css            # Styles for FinancialRecordsPage.jsx
@@ -288,29 +299,32 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests across all advisors
 │   │   │   ├── StudentDetailsPage.jsx              # Detailed student view for coordinators
-│   │   │   └── StudentsPage.jsx                    # Global student record management
+│   │   │   ├── StudentsPage.jsx                    # Global student record management
+│   │   │   ├── summerFinalize.css                  # Styles: summerFinalize
+│   │   │   └── SummerFinalizePage.jsx              # Summer votes, enrolment and finalization of the offerings (Req. 132, 135)
 │   │   └── student/                                # Student pages
-│   │       ├── wallet/                         # Student Payments and Pay or Defer pages (Reqs 89-94)
-│   │       │   ├── AwaitingPaymentsPage.jsx    # Not routed: moved into the Payments Awaiting payment tab (pending deletion)
-│   │       │   ├── PayOrDeferPage.jsx          # Pay or Defer one approved extra-hours fee
-│   │       │   ├── DeferredDetailsPage.jsx     # Deferred Payment Details, opened from a Deferred row
-│   │       │   ├── FeeCoursesTable.jsx         # Courses table in the Courses tab of FeeDetailsCard
-│   │       │   ├── FeeDetailsCard.jsx          # Tabbed card shared by Receipt, Refund and Deferred Payment Details
-│   │       │   ├── ReceiptDetailsPage.jsx      # Receipt Details and Refund Details, opened from Transactions rows
-│   │       │   ├── TransactionsPage.jsx        # Payments: Awaiting payment, Transactions and Deferred tabs
-│   │       │   ├── wallet.css                  # Styles for these pages and scoped theme overrides of Payment / PaymentReceipt
+│   │       ├── wallet/                             # Student awaiting payments, transactions and receipts pages
+│   │       │   ├── DeferredDetailsPage.jsx         # Deferred Payment Details, opened from a Deferred row
+│   │       │   ├── FeeCoursesTable.jsx             # Courses table in the Courses tab of FeeDetailsCard
+│   │       │   ├── FeeDetailsCard.jsx              # Tabbed card shared by Receipt, Refund and Deferred Payment Details
+│   │       │   ├── PayOrDeferPage.jsx              # Pay or Defer one approved extra-hours fee
+│   │       │   ├── ReceiptDetailsPage.jsx          # Receipt Details and Refund Details, opened from Transactions rows
+│   │       │   ├── TransactionsPage.jsx            # Payments: Awaiting payment, Transactions and Deferred tabs
+│   │       │   ├── wallet.css                      # Styles for these pages and scoped theme overrides of Payment / PaymentReceipt
 │   │       │   └── walletData.js                   # useWalletData hook and wallet / receipt helpers
-│   │       ├── AdvisingStudentsList.css            # Styles: AdvisingStudentsList
+│   │       ├── AdvisingStudentDashboard.jsx        # Dashboard of an advising student
+│   │       ├── AdvisingStudentsList.css            # Styles for the advising students list
 │   │       ├── CalendarSyncPage.css                # Styles for CalendarSyncPage.jsx
 │   │       ├── CalendarSyncPage.jsx                # Google Calendar connection and schedule sync (Req. 116)
 │   │       ├── CoursesPage.jsx                     # Student's registered courses
 │   │       ├── GraduationPage.css                  # Styles for GraduationPage.jsx
 │   │       ├── GraduationPage.jsx                  # The student's graduation plan: details, roadmap and exit exam requests (tabs)
+│   │       ├── NormalStudentDashboard.jsx          # Dashboard of a normal (group schedule) student
 │   │       ├── PreferencesPage.css                 # Styles for PreferencesPage.jsx
 │   │       ├── PreferencesPage.jsx                 # Scheduling preferences settings
 │   │       ├── PreferencesPage.module.css          # Page styling
 │   │       ├── ProfilePage.jsx                     # Personal profile settings
-│   │       ├── StudentDashboard.jsx                # General student overview
+│   │       ├── StudentDashboard.jsx                # Picks the advising or normal student dashboard from the profile
 │   │       ├── studentExtraHours.css               # Styles: studentExtraHours
 │   │       ├── StudentFinancialHub.jsx             # Wallet and extra hours hub (wallet or extra-hours mode)
 │   │       ├── StudentRegisteredCourses.css        # Styles for StudentRegisteredCourses.jsx
@@ -318,15 +332,19 @@ university-advising-system/client/
 │   │       ├── StudentRegisteredCourseSlots.css    # Styles for StudentRegisteredCourseSlots.jsx
 │   │       ├── StudentRegisteredCourseSlots.jsx    # Slots of one registered course
 │   │       ├── StudentRequestSwap.jsx              # Create a schedule swap request
-│   │       ├── StudentScheduleHistoryPage.css      # Styles for StudentScheduleHistoryPage.jsx
-│   │       ├── StudentScheduleHistoryPage.jsx
-│   │       ├── StudentSlotChangeDetailsPage.jsx
+│   │       ├── StudentScheduleHistoryPage.jsx      # Slot-change requests of the signed-in student (Req 41)
+│   │       ├── StudentSlotChangeDetailsPage.jsx    # One of the own slot-change requests, with withdraw while pending (Reqs 41, 42)
+│   │       ├── studentSummer.css                   # Styles: studentSummer
+│   │       ├── StudentSummerRegistration.jsx       # Summer registration, waiting lists and add summer course requests (Req. 137, 138, 142-144)
+│   │       ├── StudentSummerVoting.jsx             # Summer course voting (Req. 136)
+│   │       ├── StudentSwapRequestSchedule.jsx      # Schedule offered by an eligible swap request, with the swap action (Reqs 36, 37)
 │   │       ├── studentSwaps.css                    # Styles for studentSwaps.jsx
 │   │       ├── StudentSwaps.jsx                    # Schedule swap requests (my requests and eligible requests)
 │   │       ├── TranscriptPage.css                  # Styles for TranscriptPage.jsx
 │   │       └── TranscriptPage.jsx                  # Academic transcript view
 │   ├── routes/                                     # Navigation and access control
 │   │   ├── AppRoutes.jsx                           # Main route mapping
+│   │   ├── CalendarCallback.jsx                    # Forwards Google's return address to the role's Calendar Sync page
 │   │   ├── ProtectedRoute.jsx                      # Guard for authenticated users
 │   │   └── RoleRoute.jsx                           # Guard for specific user roles
 │   ├── services/                                   # API communication layer
@@ -342,12 +360,14 @@ university-advising-system/client/
 │   │   ├── extraHoursService.js                    # API calls for extra hours
 │   │   ├── graduationService.js                    # API calls for graduation tracking
 │   │   ├── mandatoryCourseService.js               # API calls for mandatory course removals
+│   │   ├── meetingService.js                       # API calls for office hours and meetings
 │   │   ├── notificationService.js                  # API calls for notifications
 │   │   ├── offeringService.js                      # API calls for term offerings
 │   │   ├── profileService.js                       # API calls for user profiles
 │   │   ├── realtime.js                             # Socket.IO client for live notifications (Req. 117)
 │   │   ├── scheduleService.js                      # API calls for schedule management
 │   │   ├── studentService.js                       # API calls for student records
+│   │   ├── summerService.js                        # Summer term API calls (Req. 129-144)
 │   │   ├── templateService.js                      # API calls for schedule templates
 │   │   ├── termService.js                          # API calls for academic terms
 │   │   └── userService.js                          # API calls for user accounts
@@ -365,21 +385,24 @@ university-advising-system/client/
 │   │   │   ├── select-filter.css                   # Labelled dropdown used by Filter
 │   │   │   ├── status-text.css                     # Styles: status-text
 │   │   │   ├── switch.css                          # Two-state switch (published / draft, active / inactive)
-│   │   │   └── table.css                           # Data table look and the card variant
+│   │   │   ├── table.css                           # Data table look and the card variant
+│   │   │   └── time-picker.css                     # Styles: time-picker
 │   │   ├── layout/                                 # Shared layout styles (app shell)
 │   │   │   └── app-shell.css                       # App shell: sidebar, navigation, top bar and page content area
 │   │   ├── legacy-aliases.css                      # Maps the old --admin-* variables onto the tokens (delete once no stylesheet uses them)
 │   │   ├── main.css                                # Global style entry: imports tokens and the shared component styles
 │   │   └── tokens.css                              # Design tokens: colours, type scale, radius, shadow and spacing
 │   ├── utils/                                      # Utility helper functions
-│   │   ├── courseOrder.js
+│   │   ├── courseOrder.js                          # Sorts course codes in catalogue order
 │   │   ├── dateUtils.js                            # Formatting and manipulating dates
 │   │   ├── extraHoursFinancialCsv.js               # Builds the CSV export of extra hours financial records
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting
 │   │   ├── graduationFormat.js                     # Labels and formatting helpers for graduation plans
+│   │   ├── meetingFormat.js                        # Dates, labels and calendar-file saving for meetings
 │   │   ├── schedulePdf.js                          # Builds the weekly schedule PDF with jsPDF and saves it at once (university logo and card title as header, then the weekly grid, in the look of the website's schedule: the type and room capitalised, muted type and room, uppercase day and time headings, a centred Free cell)
-│   │   └── sounds.js
+│   │   ├── sounds.js                               # Web Audio sounds for notifications and messages
+│   │   └── summerFormat.js                         # Wording of Summer dates, money, voting state and slot times
 │   ├── App.jsx                                     # Root component providing context and routes
 │   ├── index.css                                   # Base resets, body styles and the shared error-banner rule
 │   └── main.jsx                                    # Application mounting point; loads the global style entry first
@@ -395,11 +418,3 @@ university-advising-system/client/
 - **`src/components/layout/`** is the single layout for all roles. `AdminLayout`, `AdvisorLayout`, `CoordinatorLayout` and `StudentLayout` are seven-line wrappers that pass a role configuration from `layout/roles/` to `AppShell`. Routes import the wrappers.
 - **`src/pages/<role>/`** contains the route-level pages. A page that had inline styles now has a `<Page>.css` next to it; the shared look comes from `src/styles/`.
 - Several file names exist in more than one role folder (for example `StudentsPage.jsx`, `ProfilePage.jsx`, `RequestsPage.jsx`). Their generated CSS classes carry the folder name (`student-requests-page__…`, `advisor-requests-page__…`) so they never collide.
-
-## Components with no importer
-
-These 3 files are not imported by any other file in `src/`. They are leftovers from earlier scaffolding and have not been deleted; confirm before removing any of them.
-
-- `src/components/advising/AdvisingScheduleBuilder.jsx`
-- `src/components/common/StudentDetails/StudentDetailsView.jsx`
-- `src/components/common/UploadIconButton/UploadIconButton.jsx`

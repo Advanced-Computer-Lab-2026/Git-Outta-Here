@@ -3,7 +3,6 @@
 import api from './api';
 
 export const advisorService = {
-  getDashboard: async () => (await api.get('/advisors/dashboard')).data,
   // Req. 50: every advising student, with the assigned advisor, workflow status, blocking step and last update.
   // Req. 53: one advising student's profile (any advisor may open any advising student).
   getAdvisingStudentProfile: async (studentId) =>
@@ -59,12 +58,6 @@ export const advisorService = {
   getCourses: async (params = {}) => {
     const { data } = await api.get('/courses', { params });
     return Array.isArray(data?.data) ? data.data : (data || []);
-  },
-
-  /** Every published course offering of every term, without slot conflicts (for the graduation plan builder). */
-  getPublishedOfferings: async () => {
-    const { data } = await api.get('/offerings', { params: { status: 'published', skipConflicts: 'true' } });
-    return Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
   },
 
   /** Courses with published offerings in the current or active term (for slot change request filter). */
@@ -207,12 +200,6 @@ export const advisorService = {
       params: term ? { term } : {},
     })).data,
 
-  // Requirement 73: Live credit-hour tracking (selected, allowed, extra, remaining)
-  getCreditHoursSummary: async (studentId, term) =>
-    (await api.get(`/advisors/students/${encodeURIComponent(studentId)}/credit-hours`, {
-      params: term ? { term } : {},
-    })).data,
-
   // Requirement 74: Retrieve draft schedule
   // options.withOfferings=false skips the term's offerings and slots (offeringsByCourse) in the response
   getDraftSchedule: async (studentId, term, { withOfferings = true } = {}) =>
@@ -236,24 +223,12 @@ export const advisorService = {
   getSchedulingPreferences: async (studentId) =>
     (await api.get(`/advisors/scheduling-preferences/${encodeURIComponent(studentId)}`)).data,
 
-  addMandatoryCourses: async (studentId, data) =>
-    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/add-mandatory-courses`, data)).data,
-
-  addBachelorProject: async (studentId, data) =>
-    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/add-bachelor-project`, data)).data,
-
   // Requirement 71: Add eligible non-mandatory course to draft schedule
   addEligibleCourse: async (studentId, data) =>
-    (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/draft/courses`, data)).data,
-  addNonMandatoryCourse: async (studentId, data) =>
     (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/draft/courses`, data)).data,
 
   // Requirement 72: Remove non-mandatory course from draft schedule (releasing seats)
   removeEligibleCourse: async (studentId, courseId, term) =>
-    (await api.delete(`/advisors/students/${encodeURIComponent(studentId)}/draft/courses/${encodeURIComponent(courseId)}`, {
-      params: term ? { term } : {},
-    })).data,
-  removeNonMandatoryCourse: async (studentId, courseId, term) =>
     (await api.delete(`/advisors/students/${encodeURIComponent(studentId)}/draft/courses/${encodeURIComponent(courseId)}`, {
       params: term ? { term } : {},
     })).data,

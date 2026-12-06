@@ -1,8 +1,6 @@
 import api from './api';
 
 export const graduationService = {
-  getPlan: async () => (await api.get('/graduation/plan')).data,
-  submitPlan: async (plan) => (await api.post('/graduation/plan', plan)).data,
 
   // Req. 110 / 111 / 112: submitted plans with status counts, paging, filters and search.
   //   params: { q, status, advisorId, from, to, page, limit }
@@ -40,6 +38,12 @@ export const graduationService = {
   getRejectedRecord: async (id, signal) => {
     const { data } = await api.get(`/graduation/rejected/${id}`, { signal });
     return data?.data;
+  },
+
+  // The offerings a plan may use in each term (Advisor): published, plus a Summer term's voting list
+  getPlannableOfferings: async () => {
+    const { data } = await api.get('/graduation/plannable-offerings');
+    return data?.data || [];
   },
 
   // One plan with its courses (Advisor: own plans; Coordinator: submitted plans)

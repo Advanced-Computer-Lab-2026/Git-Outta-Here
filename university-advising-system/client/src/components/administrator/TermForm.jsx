@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { DATE_ROLES, SEASON_MONTHS, parseSeasonAndYear } from './termUtils';
+import SummerSettingsCard from './SummerSettingsCard';
+import { suggestSummerSettings, summerSettingsErrors } from './summerSettings';
 import './termForm.css';
 
 const SEASONS = ['Winter', 'Spring', 'Summer'];
@@ -215,7 +217,9 @@ export default function TermForm({
   const nextYear = freeYear(season, year + 1, 1);
 
   const errors = fieldErrors(form);
-  const hasErrors = Object.keys(errors).length > 0;
+  const summerErrors = isSummer ? summerSettingsErrors(form) : [];
+  const hasErrors = Object.keys(errors).length > 0 || summerErrors.length > 0;
+  const summerFinalized = Boolean(form.summerFinalizedAt);
   // Shown between the year and Suggest Dates, in the order the dates appear on the page.
   const messages = [
     isDuplicate && `${name} already exists. Choose another season or year.`,
@@ -232,7 +236,9 @@ export default function TermForm({
   const setName = (nextSeason, nextYear) => {
     const nextName = `${nextSeason} ${nextYear}`;
     onChangeField('name', nextName);
-    applyDates(suggestTermDates(nextName));
+    const dates = suggestTermDates(nextName);
+    applyDates(dates);
+    if (nextSeason === 'Summer') onChangeField('summer', suggestSummerSettings(dates.termStart));
   };
 
 
@@ -277,111 +283,105 @@ export default function TermForm({
 
   return (
     <form className="term-form" onSubmit={handleSubmit} noValidate>
-      <section className="term-form__term-row" aria-label="Academic term">
-        <div className="term-form__field">
-          <span className="term-form__label" id="term-form-season">Season</span>
-          <div className="term-form__segmented" role="radiogroup" aria-labelledby="term-form-season">
-            {SEASONS.map((s) => (
+      <div className="term-form__card">
+        <section className="term-form__term-row" aria-label="Academic term">
+          <div className="term-form__field">
+            <span className="term-form__label" id="term-form-season">Season</span>
+            <div className="term-form__segmented" role="radiogroup" aria-labelledby="term-form-season">
+              {SEASONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={season === s}
+                  className={`term-form__segment${season === s ? ' is-selected' : ''}`}
+                  onClick={() => chooseSeason(s)}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="term-form__field term-form__field--year">
+            <span className="term-form__label" id="term-form-year">Year</span>
+            <div className="term-form__stepper">
               <button
-                key={s}
                 type="button"
-                role="radio"
-                aria-checked={season === s}
-                className={`term-form__segment${season === s ? ' is-selected' : ''}`}
-                onClick={() => chooseSeason(s)}
+                className="term-form__step-btn"
+                onClick={() => setName(season, prevYear)}
+                disabled={prevYear === null}
+                aria-label={prevYear ? `Previous year without a ${season} term: ${prevYear}` : 'No earlier year available'}
+                title={prevYear ? `${season} ${prevYear}` : `No earlier year without a ${season} term`}
               >
-                {s}
+                −
               </button>
-            ))}
+              <span className="term-form__step-value" aria-labelledby="term-form-year" aria-live="polite">{year}</span>
+              <button
+                type="button"
+                className="term-form__step-btn"
+                onClick={() => setName(season, nextYear)}
+                disabled={nextYear === null}
+                aria-label={nextYear ? `Next year without a ${season} term: ${nextYear}` : 'No later year available'}
+                title={nextYear ? `${season} ${nextYear}` : `No later year without a ${season} term`}
+              >
+                +
+              </button>
+            </div>
           </div>
-        </div>
-        <div className="term-form__field term-form__field--year">
-          <span className="term-form__label" id="term-form-year">Year</span>
-          <div className="term-form__stepper">
-            <button
-              type="button"
-              className="term-form__step-btn"
-              onClick={() => setName(season, prevYear)}
-              disabled={prevYear === null}
-              aria-label={prevYear ? `Previous year without a ${season} term: ${prevYear}` : 'No earlier year available'}
-              title={prevYear ? `${season} ${prevYear}` : `No earlier year without a ${season} term`}
-            >
-              −
-            </button>
-            <span className="term-form__step-value" aria-labelledby="term-form-year" aria-live="polite">{year}</span>
-            <button
-              type="button"
-              className="term-form__step-btn"
-              onClick={() => setName(season, nextYear)}
-              disabled={nextYear === null}
-              aria-label={nextYear ? `Next year without a ${season} term: ${nextYear}` : 'No later year available'}
-              title={nextYear ? `${season} ${nextYear}` : `No later year without a ${season} term`}
-            >
-              +
-            </button>
+          <div id="term-form-errors" className="term-form__summary" role="alert">
+            {messages.length > 0 && (
+              <ul className="term-form__errors">
+                {messages.map((message) => <li key={message}>{message}</li>)}
+              </ul>
+            )}
           </div>
-        </div>
-        <div id="term-form-errors" className="term-form__summary" role="alert">
-          {messages.length > 0 && (
-            <ul className="term-form__errors">
-              {messages.map((message) => <li key={message}>{message}</li>)}
-            </ul>
-          )}
-        </div>
-        <button
-          type="button"
-          className="icon-btn term-form__suggest"
-          onClick={() => applyDates(suggested)}
-          title={`Suggest dates: fill all dates with the usual ${season} schedule`}
-          aria-label={`Suggest dates: fill all dates with the usual ${season} schedule`}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 18h6" />
-            <path d="M10 21.5h4" />
-            <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6v-.5c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z" />
-          </svg>
-        </button>
-      </section>
+          <button
+            type="button"
+            className="icon-btn term-form__suggest"
+            onClick={() => {
+              applyDates(suggested);
+              if (isSummer && !summerFinalized) {
+                onChangeField('summer', { ...suggestSummerSettings(suggested.termStart), minVotes: form.summer?.minVotes || '10', seatHoldMinutes: form.summer?.seatHoldMinutes || '15' });
+              }
+            }}
+            title={`Suggest dates: fill all dates with the usual ${season} schedule`}
+            aria-label={`Suggest dates: fill all dates with the usual ${season} schedule`}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 18h6" />
+              <path d="M10 21.5h4" />
+              <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6v-.5c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z" />
+            </svg>
+          </button>
+        </section>
 
-    <section className="term-form__groups" aria-label="Term dates">
-  {[
-    ['Term', ['termStart', 'termEnd']],
-    ['Teaching', ['teachingStart', 'teachingEnd']],
-    ['Deadlines', ['scheduleSwapDeadline', 'advisingDeadline']],
-  ].map(([title, keys]) => (
-    <div key={title} className="term-form__group">
-      <h4 className="term-form__group-title">{title}</h4>
-      {keys.map(stepper)}
-    </div>
-  ))}
-</section>
+        <section className="term-form__groups" aria-label="Term dates">
+          {[
+            ['Term', ['termStart', 'termEnd']],
+            ['Teaching', ['teachingStart', 'teachingEnd']],
+            ['Deadlines', ['scheduleSwapDeadline', 'advisingDeadline']],
+          ].map(([title, keys]) => (
+            <div key={title} className="term-form__group">
+              <h4 className="term-form__group-title">{title}</h4>
+              {keys.map(stepper)}
+            </div>
+          ))}
+        </section>
 
-{isSummer && (
-  <div className="term-form__summer-limit">
-    <label htmlFor="maxSummerCreditHours" className="term-form__label">
-      Maximum Summer Credit Hours
-    </label>
+        <p className="term-form__hint">
+          Press Shift to move all dates by a day, or hold Shift to move them by a week.
+        </p>
+      </div>
 
-    <input
-      id="maxSummerCreditHours"
-      type="number"
-      min="1"
-      step="1"
-      value={form.maxSummerCreditHours ?? ''}
-      onChange={(e) => onChangeField('maxSummerCreditHours', e.target.value)}
-      placeholder="e.g. 9"
-      disabled={saving}
-    />
-
-    <span className="term-form__summer-hint">
-      Maximum total credit hours a student can register for during this Summer term.
-    </span>
-  </div>
-)}
-
-      <p className="term-form__hint">
-        Press Shift to move all dates by a day, or hold Shift to move them by a week.
-      </p>
+      {isSummer && (
+        <SummerSettingsCard
+          form={form}
+          onChangeField={onChangeField}
+          disabled={saving || summerFinalized}
+          // An empty limit is only asked for, not reported as an error, until something is typed.
+          errors={summerErrors.filter((message) => form.maxSummerCreditHours !== '' || !message.startsWith('Maximum'))}
+        />
+      )}
 
       <div className="term-form__footer">
         <div className="term-form__actions">

@@ -33,7 +33,7 @@ describe('Req 122: pending-work data (the dashboard is built from the student an
   });
 
   test('TC-462: an advisor cannot open the pending-work data (student list)', async () => {
-    expect([401, 403]).toContain((await api.get('/api/students', mina)).status);
+    expect((await api.get('/api/students', mina)).status).toBe(403);
   });
 });
 
@@ -83,6 +83,16 @@ describe('Req 123-125: schedule activity history', () => {
     for (const route of routes.slice(2)) expect((await api.get(route, coordinator)).status).toBe(200);
   });
 
+  test('TC-543: no role can write a history entry by hand', async () => {
+    const student = await model('Student').findOne({ studentId: '67-10001' });
+    const before = await model('ActivityLog').countDocuments({});
+    for (const token of [coordinator, admin, await tokenFor(A.advisorMina.email)]) {
+      const res = await api.post('/api/activity', token, { studentId: String(student._id), action: 'PROCESSED', scheduleVersion: 1 });
+      expect(res.status).toBe(404);
+    }
+    expect(await model('ActivityLog').countDocuments({})).toBe(before);
+  });
+
   test('TC-339, TC-123: the global history covers all advising students and both administrator and coordinator can open it', async () => {
     for (const token of [coordinator, admin]) {
       const res = await api.get('/api/activity', token);
@@ -97,10 +107,10 @@ describe('Req 123-125: schedule activity history', () => {
     expect(res.body.data).toEqual([]);
   });
 
-  test('TC-341, TC-125: searching with a malformed staff email gives an empty list or a validation error', async () => {
+  test('TC-341, TC-125: searching with a malformed staff email gives an empty list', async () => {
     const res = await api.get('/api/activity?search=not-an-email@@', coordinator);
-    expect(res.status).toBeLessThan(500);
-    if (res.status === 200) expect(res.body.data).toEqual([]);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual([]);
   });
 
   test('TC-125: search by student ID and by staff name', async () => {

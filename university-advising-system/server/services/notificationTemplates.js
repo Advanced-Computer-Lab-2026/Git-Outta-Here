@@ -1,4 +1,4 @@
-// Requirements: 117–121 — notification message builders
+// Requirements: 117–121, 131, 134, 140–148, 150–154 — notification message builders
 
 /**
  * Reqs 117 / 119 / 120 / 121 — notification copy.
@@ -367,7 +367,161 @@ const graduationPlanDecision = ({ status, note }) =>
     ? graduationPlanAccepted({ note })
     : graduationPlanRejected({ note });
 
+// ── Summer term (Reqs. 131, 134, 140–148) ───────────────────────────────────
+
+const dateTime = (value) => new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
+}).format(new Date(value));
+
+const summerVotingOpened = ({ term, deadline }) =>
+  build(TYPE.SUMMER_VOTING, EVENT.OPEN, `${term} voting is open`,
+    `Voting for ${term} courses is open until ${dateTime(deadline)}. Open Summer Voting to choose the courses you would like to take.`,
+    { term });
+
+const summerVotingReminder = ({ term, deadline }) =>
+  build(TYPE.SUMMER_VOTING, EVENT.REMINDER, `${term} voting closes soon`,
+    `Voting for ${term} courses closes on ${dateTime(deadline)}. You can cast or change your vote until then.`,
+    { term });
+
+const summerVotingEndedAdmin = ({ term }) =>
+  build(TYPE.SUMMER_VOTING, EVENT.COMPLETED, `${term} voting has ended`,
+    `Review the ${term} vote totals in Course Offerings and publish the qualified courses to open registration.`,
+    { term });
+
+const summerVotingEndedCoordinator = ({ term }) =>
+  build(TYPE.SUMMER_VOTING, EVENT.COMPLETED, `${term} voting has ended`,
+    `The ${term} vote totals are available in Summer Finalization.`,
+    { term });
+
+const summerRegistrationOpened = ({ term, deadline }) =>
+  build(TYPE.SUMMER_REGISTRATION, EVENT.OPEN, `${term} registration is open`,
+    `${term} courses are published. Register and pay before ${dateTime(deadline)} in Summer Courses.`,
+    { term });
+
+const summerRegistrationReminder = ({ term, deadline }) =>
+  build(TYPE.SUMMER_REGISTRATION, EVENT.REMINDER, `${term} registration closes soon`,
+    `Registration for ${term} closes on ${dateTime(deadline)}. Unpaid seats are released at that time.`,
+    { term });
+
+const summerRegistrationEnded = ({ term }) =>
+  build(TYPE.SUMMER_REGISTRATION, EVENT.COMPLETED, `${term} registration has closed`,
+    `Review ${term} enrolment and finalize the offerings in Summer Finalization.`,
+    { term });
+
+const summerSeatWarning = ({ courseCode, deadline, amount }) =>
+  build(TYPE.SUMMER_PAYMENT, EVENT.WARNING, `Pay for ${courseCode} before your seat is released`,
+    `Your ${courseCode} seat is held until ${dateTime(deadline)}. Pay ${money(amount)} on the Payments page to keep it.`,
+    { courseCode, amount });
+
+const summerSeatReleased = ({ courseCode }) =>
+  build(TYPE.SUMMER_REGISTRATION, EVENT.CANCELLED, `Your ${courseCode} seat was released`,
+    `The ${courseCode} seat was not paid in time and has been released. You can register again while seats remain.`,
+    { courseCode });
+
+const summerSeatOffered = ({ courseCode, deadline }) =>
+  build(TYPE.SUMMER_PAYMENT, EVENT.OPEN, `A seat in ${courseCode} is yours to pay`,
+    `A seat opened in ${courseCode} and is held for you from the waiting list. Pay for it before ${dateTime(deadline)}.`,
+    { courseCode });
+
+const summerPaymentReceived = ({ courseCode, amount, method }) =>
+  build(TYPE.SUMMER_PAYMENT, EVENT.PAID, `Payment received for ${courseCode}`,
+    `Your ${money(amount)} ${method === 'WALLET' ? 'wallet' : 'card'} payment for ${courseCode} was received.`,
+    { courseCode, amount });
+
+const summerLatePaymentCredited = ({ courseCode, amount }) =>
+  build(TYPE.SUMMER_PAYMENT, EVENT.REFUNDED, `${courseCode} payment returned to your wallet`,
+    `Your card payment for ${courseCode} arrived after the seat was no longer held, so ${money(amount)} was added to your wallet.`,
+    { courseCode, amount });
+
+const summerCourseCancelled = ({ courseCode, term, refunded }) =>
+  build(TYPE.SUMMER_REGISTRATION, EVENT.CANCELLED, `${courseCode} was cancelled for ${term}`,
+    `${courseCode} did not reach its minimum enrolment and was cancelled.${refunded ? ` ${money(refunded)} was refunded to your wallet.` : ' Nothing was charged.'}`,
+    { courseCode, term, refunded: refunded || 0 });
+
+const summerScheduleFinalized = ({ term }) =>
+  build(TYPE.SUMMER_REGISTRATION, EVENT.PROCESSED, `Your ${term} schedule is finalized`,
+    `Your ${term} schedule is finalized. It appears in Weekly Schedule while ${term} is the active term; Summer Courses lists it at any time.`,
+    { term });
+
+const summerRequestSubmitted = ({ studentId, courseCode }) =>
+  build(TYPE.EXTRA_HOURS, EVENT.SUBMITTED, 'New add summer course request',
+    `Student ${studentId} asked to take ${courseCode} above the Summer credit-hour limit. Forward or decline it in Extra Hours Requests.`,
+    { studentId, courseCode });
+
+const summerRequestForwarded = ({ studentId, courseCode }) =>
+  build(TYPE.EXTRA_HOURS, EVENT.SUBMITTED, 'Add summer course request awaiting review',
+    `Student ${studentId}'s request to take ${courseCode} above the Summer credit-hour limit was forwarded by the advisor.`,
+    { studentId, courseCode });
+
+const summerRequestDecided = ({ courseCode, approved, note }) =>
+  build(TYPE.SUMMER_REGISTRATION, approved ? EVENT.APPROVED : EVENT.REJECTED,
+    `Add summer course request ${approved ? 'approved' : 'rejected'}`,
+    approved
+      ? `You may now register for ${courseCode} above the Summer credit-hour limit in Summer Courses.`
+      : `Your request to take ${courseCode} above the Summer credit-hour limit was rejected.${note ? ` Note: ${note}` : ''}`,
+    { courseCode });
+
+// ── Office hours and coordinator meetings (Reqs. 150–154) ────────────────────
+
+// `where` is the sentence that says how to attend: the office, or the Google Meet link.
+const meetingBooked = ({ name, when, mode, reason, where }) =>
+  build(TYPE.MEETING, EVENT.BOOKED, 'Meeting booked', `${name} booked an ${mode} meeting on ${when}. Reason: ${reason}. ${where}`);
+
+const meetingBookingConfirmed = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.BOOKED, 'Your meeting is booked', `Your ${mode} meeting with ${name} on ${when} is booked. ${where}`);
+
+const meetingCancelled = ({ name, when, reason }) =>
+  build(TYPE.MEETING, EVENT.CANCELLED, 'Meeting cancelled',
+    `The meeting with ${name} on ${when} was cancelled.${reason ? ` Reason: ${reason}` : ''}`);
+
+const meetingChangeRequested = ({ name, when, change }) =>
+  build(TYPE.MEETING, EVENT.CHANGE_REQUESTED, 'A meeting change needs your answer',
+    `${name} asks to ${change}, for your meeting on ${when}. Accept or decline it on the meeting page.`);
+
+const meetingChangeAccepted = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.ACCEPTED, 'Meeting changed', `${name} accepted the change. Your meeting is now ${mode} on ${when}. ${where}`);
+
+const meetingChangeDeclined = ({ name, when }) =>
+  build(TYPE.MEETING, EVENT.DECLINED, 'Meeting change declined', `${name} declined the change. Your meeting on ${when} stays as it was.`);
+
+const meetingChangeClosed = ({ name, when, reason }) =>
+  build(TYPE.MEETING, EVENT.WITHDRAWN, 'Meeting change closed',
+    `The requested change to your meeting with ${name} on ${when} ${reason}. The meeting stays as it was.`);
+
+const meetingReminder = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.REMINDER, 'Meeting reminder', `Reminder: your ${mode} meeting with ${name} is on ${when}. ${where}`);
+
+const meetingFollowUps = ({ name, when, count }) =>
+  build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
+    `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
+
 module.exports = {
+  meetingBooked,
+  meetingBookingConfirmed,
+  meetingCancelled,
+  meetingChangeRequested,
+  meetingChangeAccepted,
+  meetingChangeDeclined,
+  meetingChangeClosed,
+  meetingReminder,
+  meetingFollowUps,
+  summerVotingOpened,
+  summerVotingReminder,
+  summerVotingEndedAdmin,
+  summerVotingEndedCoordinator,
+  summerRegistrationOpened,
+  summerRegistrationReminder,
+  summerRegistrationEnded,
+  summerSeatWarning,
+  summerSeatReleased,
+  summerSeatOffered,
+  summerPaymentReceived,
+  summerLatePaymentCredited,
+  summerCourseCancelled,
+  summerScheduleFinalized,
+  summerRequestSubmitted,
+  summerRequestForwarded,
+  summerRequestDecided,
   swapRequestOpened,
   swapRequestAvailable,
   swapCompleted,

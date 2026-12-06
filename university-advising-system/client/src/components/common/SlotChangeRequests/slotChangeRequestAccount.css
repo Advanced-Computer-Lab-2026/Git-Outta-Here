@@ -75,8 +75,7 @@
   border-top: 1px solid #cdc6b4;
 }
 
-.slot-request__decision [role='alert'],
-.slot-request__decision .admin-ui-notice {
+.slot-request__decision [role='alert'] {
   margin-bottom: 12px;
 }
 
@@ -183,14 +182,14 @@
 
 @media (max-width: 600px) {
   .slot-request__schedule {
-    padding: 16px;
-  }
+      padding: 16px;
+    }
 
-  .slot-request__actions {
-    flex-direction: column-reverse;
-  }
+    .slot-request__actions {
+      flex-direction: column-reverse;
+    }
 
-  .slot-request__btn {
-    width: 100%;
-  }
+    .slot-request__btn {
+      width: 100%;
+    }
 }

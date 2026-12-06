@@ -54,6 +54,7 @@ const STATUS_DISPLAY = {
   WITHDRAWN: { label: 'Withdrawn', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'danger' },
   EXPIRED: { label: 'Expired', tone: 'danger' },
+  AWAITING_ADVISOR: { label: 'Awaiting advisor', tone: 'pending' },
 };
 
 // Settlement status tones, the same as the Extra Hours Financials page.
@@ -79,9 +80,11 @@ function titleCase(value) {
  * as Expired (same rule as the advisor page and slot change requests).
  */
 function getDisplayStatus(req, deadlineByTermId, now = Date.now()) {
+  // Req. 143: an add summer course request expires at the Summer registration deadline, not the advising one.
+  if (req.isSummer && req.status === 'CANCELLED') return 'EXPIRED';
   if (req.status === 'PENDING') {
     const termId = String(req.term?._id || req.term || '');
-    const deadline = deadlineByTermId.get(termId);
+    const deadline = deadlineByTermId.get(req.isSummer ? `summer:${termId}` : termId);
     if (deadline && deadline <= now) return 'EXPIRED';
   }
   return req.status;
@@ -198,6 +201,8 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
         terms.forEach((term) => {
           const time = term?.advisingDeadline ? new Date(term.advisingDeadline).getTime() : NaN;
           if (!Number.isNaN(time)) map.set(String(term._id), time);
+          const summerTime = term?.summer?.registrationDeadline ? new Date(term.summer.registrationDeadline).getTime() : NaN;
+          if (!Number.isNaN(summerTime)) map.set(`summer:${term._id}`, summerTime);
         });
         if (!cancelled) setDeadlineByTermId(map);
       } catch (err) {
@@ -400,10 +405,14 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       const who = activeReviewRequest.student?.user?.fullName || 'the student';
       closeReviewPage();
       fetchRequests();
+      const approvedText = activeReviewRequest.isSummer
+        ? `The add summer course request of ${who} was approved. They can register for the course now.`
+        : `The extra hours request of ${who} was approved. They can now choose how to pay.`;
+      const rejectedText = activeReviewRequest.isSummer
+        ? `The add summer course request of ${who} was rejected and the student was told.`
+        : `The extra hours request of ${who} was rejected and the advisor was told.`;
       showSuccess(
-        decision === 'APPROVED'
-          ? `The extra hours request of ${who} was approved. They can now choose how to pay.`
-          : `The extra hours request of ${who} was rejected and the advisor was told.`,
+        decision === 'APPROVED' ? approvedText : rejectedText,
         decision === 'APPROVED' ? 'Request approved' : 'Request rejected'
       );
     } catch (err) {
@@ -418,7 +427,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
     const verb = decision === 'APPROVED' ? 'approve' : 'reject';
     showConfirm(
       decision === 'APPROVED' ? 'Approve request?' : 'Reject request?',
-      `Are you sure you want to ${verb} this extra credit hours request?`,
+      `Are you sure you want to ${verb} this ${activeReviewRequest.isSummer ? 'add summer course' : 'extra credit hours'} request?`,
       () => executeUpdateDecision(decision),
       decision === 'APPROVED' ? 'Approve' : 'Reject'
     );
@@ -475,7 +484,9 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           </div>
 
           <div className="acct-tabs" role="tablist" aria-label="Request sections">
-            {[['request', 'Request details'], ['courses', 'Requested courses'], ['eligibility', 'Eligibility checks']].map(([key, label]) => (
+            {[['request', 'Request details'], ['courses', 'Requested courses'], ['eligibility', 'Eligibility checks']]
+              .filter(([key]) => !(request.isSummer && key === 'eligibility'))
+              .map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -499,11 +510,14 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 <Field label="Requesting advisor" value={request.advisor?.user?.fullName} />
                 <Field label="Requested hours" value={`${hours} ${hours === 1 ? 'hour' : 'hours'}`} />
                 {/* A status inside a field is coloured text with no dot, like Academic standing. */}
-                <Field label="Settlement status" value={<span className={`acct-status acct-status--${SETTLEMENT_TONES[settlement] || 'pending'}`}>{settlement}</span>} />
+                {request.isSummer
+                  ? <Field label="Request type" value={<span className="summer-tag">Summer</span>} />
+                  : <Field label="Settlement status" value={<span className={`acct-status acct-status--${SETTLEMENT_TONES[settlement] || 'pending'}`}>{settlement}</span>} />}
                 <Field
                   label="Submitted at"
                   value={request.createdAt ? new Date(request.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}
                 />
+                {request.isSummer && request.studentReason && <Field label="Student reason" value={request.studentReason} wide />}
                 {!isPending && request.coordinatorResponse && (
                   <>
                     <div className="slot-request__rule" role="separator" />
@@ -615,7 +629,6 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
           state={dialogState}
           onClose={() => setDialogState({ ...dialogState, isOpen: false })}
           idPrefix="extra-hours-decision"
-          eyebrow="Extra Credit Hours"
         />
       </section>
     );
@@ -625,7 +638,16 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
   // LIST VIEW MODE
   // ==========================================
   const columns = [
-    { key: 'student', title: 'Student', render: (_, req) => req.student?.user?.fullName || 'N/A' },
+    {
+      key: 'student',
+      title: 'Student',
+      render: (_, req) => (
+        <>
+          {req.student?.user?.fullName || 'N/A'}
+          {req.isSummer && <span className="summer-tag">Summer</span>}
+        </>
+      ),
+    },
     { key: 'studentId', title: 'Student ID', nowrap: true, render: (_, req) => req.student?.studentId || '—' },
     { key: 'advisor', title: 'Advisor', render: (_, req) => req.advisor?.user?.fullName || 'N/A' },
     {
@@ -652,6 +674,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       title: 'Settlement',
       nowrap: true,
       render: (_, req) => {
+        if (req.isSummer) return '—';
         const settlement = financialStatus(req);
         return <StatusText tone={SETTLEMENT_TONES[settlement] || 'pending'}>{settlement}</StatusText>;
       },

@@ -19,7 +19,6 @@ export function RemovalRequestDialog({ course, onCancel, onSubmit }) {
   return (
     <ConfirmDialog
       idPrefix="removal-request"
-      eyebrow="Removal request"
       title={`Request the removal of ${course.courseCode}?`}
       description="The coordinator decides. Pick the reason that applies."
       tone="primary"
@@ -61,7 +60,6 @@ export function ConfirmRemovalDialog({ course, studentName, onCancel, onConfirm 
   return (
     <ConfirmDialog
       idPrefix="confirm-removal"
-      eyebrow="Remove mandatory course"
       title={`Remove ${course.courseCode}?`}
       description={`${course.courseCode} will no longer be mandatory for ${studentName} and leaves the draft with its slots. You can add it back from this list.`}
       tone="danger"

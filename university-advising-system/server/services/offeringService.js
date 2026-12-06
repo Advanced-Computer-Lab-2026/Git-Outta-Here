@@ -1,4 +1,4 @@
-// Requirements: 22–27 — course offering management
+// Requirements: 22–27, 130, 133 — course offering management
 
 const mongoose = require('mongoose');
 const Course = require('../models/Course');
@@ -6,16 +6,11 @@ const AcademicTerm = require('../models/AcademicTerm');
 const CourseOffering = require('../models/CourseOffering');
 const CourseSlot = require('../models/CourseSlot');
 const { slotsForHours } = require('../utils/slotRequirements');
+const ServiceError = require('../utils/serviceError');
+const summerRules = require('./summerOfferingRules');
 const DraftSchedule = require('../models/DraftSchedule');
 const ProcessedSchedule = require('../models/ProcessedSchedule');
 
-class ServiceError extends Error {
-  constructor(statusCode, message, details = []) {
-    super(message);
-    this.statusCode = statusCode;
-    this.details = details;
-  }
-}
 
 const isId = (value) => mongoose.Types.ObjectId.isValid(value);
 const toMinutes = (time) => {
@@ -55,7 +50,11 @@ function getSlotInstructors(s) {
  * Detects schedule conflicts (room double-bookings and instructor overlaps) across slots.
  * Returns a Map: offeringIdString -> Set of conflict message strings.
  */
-function detectScheduleConflicts(slots = []) {
+/** A slot of an offering cancelled at Summer finalization (Req. 135) frees its room and instructor. */
+const isInUse = (slot) => slot.offering?.publicationStatus !== 'cancelled';
+
+function detectScheduleConflicts(allSlots = []) {
+  const slots = allSlots.filter(isInUse);
   const conflictsByOffering = new Map();
 
   for (let i = 0; i < slots.length; i++) {
@@ -320,6 +319,7 @@ async function createOffering(body, userId) {
   const [course, term] = await Promise.all([Course.findById(data.courseId), AcademicTerm.findById(data.termId)]);
   if (!course) throw new ServiceError(404, 'Course not found in the catalogue.');
   if (!term) throw new ServiceError(404, 'Academic term not found.');
+  summerRules.assertVotingListOpen(term);
 
   // Auto-derive eligible groups from course info if not explicitly provided
   if (!data.eligibleGroups || data.eligibleGroups.length === 0) {
@@ -378,11 +378,11 @@ async function createOffering(body, userId) {
       term: term._id,
       day: { $in: [...new Set(data.slots.map((s) => s.day))] },
     })
-      .populate({ path: 'offering', select: 'course instructors', populate: { path: 'course', select: 'courseCode code' } })
+      .populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode code' } })
       .lean();
 
     data.slots.forEach((s) => {
-      existing.forEach((e) => {
+      existing.filter(isInUse).forEach((e) => {
         if (e.day === s.day && overlaps(s, e)) {
           const otherCourseCode = e.offering?.course?.courseCode || e.offering?.course?.code || 'another course';
           if (String(e.room || '').toUpperCase() === s.room) {
@@ -535,6 +535,11 @@ async function deleteOffering(id) {
 
   const offering = await CourseOffering.findById(id);
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
+  const summerTerm = await summerRules.summerTermOf(offering);
+  if (summerTerm) {
+    await summerRules.assertNoRegistrations(offering._id, 'delete offering');
+    summerRules.assertVotingListOpen(summerTerm);
+  }
 
   const assignedSlots = await CourseSlot.find({ offering: offering._id, assignedCount: { $gt: 0 } });
   if (assignedSlots.length) {
@@ -648,7 +653,33 @@ async function assertCanPublish(offering) {
   }
 }
 
-async function updatePublicationStatus(id, status) {
+/**
+ * Applies a publication change after its rules. A Summer offering has its own (Req. 133): it is published after
+ * voting with a minimum enrolment, never withdrawn while students are registered, and cancelled only by
+ * finalization once published. Returns the Summer term when this change published a Summer offering.
+ */
+async function applyPublication(offering, status, minEnrollment) {
+  if (!CourseOffering.PUBLICATION_STATUSES.includes(status)) {
+    throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
+  }
+  const term = await summerRules.summerTermOf(offering);
+  const publishing = status === 'published' && offering.publicationStatus !== 'published';
+  if (term) {
+    if (offering.publicationStatus === 'cancelled' && status !== 'cancelled') {
+      throw new ServiceError(409, 'This offering was cancelled at finalization and cannot be reopened.');
+    }
+    if (status !== 'published' && offering.publicationStatus === 'published') {
+      await summerRules.assertNoRegistrations(offering._id, status === 'draft' ? 'unpublish' : 'cancel offering');
+    }
+    if (publishing) offering.minEnrollment = await summerRules.assertCanPublishSummer(offering, term, minEnrollment);
+  }
+  if (status === 'draft' && offering.publicationStatus === 'published') await assertCanUnpublish(offering);
+  if (publishing) await assertCanPublish(offering);
+  offering.publicationStatus = status;
+  return term && publishing ? term : null;
+}
+
+async function updatePublicationStatus(id, status, { minEnrollment } = {}) {
   if (!isId(id)) throw new ServiceError(400, 'Invalid offering id.');
   if (!CourseOffering.PUBLICATION_STATUSES.includes(status)) {
     throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
@@ -657,11 +688,9 @@ async function updatePublicationStatus(id, status) {
   const offering = await CourseOffering.findById(id);
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
 
-  if (status === 'draft' && offering.publicationStatus === 'published') await assertCanUnpublish(offering);
-  if (status === 'published' && offering.publicationStatus !== 'published') await assertCanPublish(offering);
-
-  offering.publicationStatus = status;
+  const openedSummerTerm = await applyPublication(offering, status, minEnrollment);
   await offering.save();
+  if (openedSummerTerm) await summerRules.announceRegistrationOpen(openedSummerTerm);
   return { id: offering._id, publicationStatus: offering.publicationStatus };
 }
 
@@ -697,20 +726,12 @@ async function updateOffering(id, updateData) {
     offering.eligibleGroups = normalizedGroups;
   }
 
-  if (publicationStatus) {
-    if (!CourseOffering.PUBLICATION_STATUSES.includes(publicationStatus)) {
-      throw new ServiceError(400, `Status must be one of: ${CourseOffering.PUBLICATION_STATUSES.join(', ')}.`);
-    }
-    if (publicationStatus === 'draft' && offering.publicationStatus === 'published') {
-      await assertCanUnpublish(offering);
-    }
-    if (publicationStatus === 'published' && offering.publicationStatus !== 'published') {
-      await assertCanPublish(offering);
-    }
-    offering.publicationStatus = publicationStatus;
-  }
+  const openedSummerTerm = publicationStatus
+    ? await applyPublication(offering, publicationStatus, updateData.minEnrollment)
+    : null;
 
   await offering.save();
+  if (openedSummerTerm) await summerRules.announceRegistrationOpen(openedSummerTerm);
   return { id: offering._id, ...offering.toJSON() };
 }
 
@@ -770,9 +791,9 @@ async function createSlot(offeringId, slotData = {}) {
     day,
     startTime: { $lt: endTime },
     endTime: { $gt: startTime }
-  }).populate({ path: 'offering', select: 'course instructors', populate: { path: 'course', select: 'courseCode code' } });
+  }).populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode code' } });
 
-  for (const existingSlot of overlappingSlots) {
+  for (const existingSlot of overlappingSlots.filter(isInUse)) {
     const courseCode = existingSlot.offering?.course?.courseCode || existingSlot.offering?.course?.code || 'another course';
 
     if (String(existingSlot.room || '').trim().toUpperCase() === room) {
@@ -841,6 +862,14 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
   const instructor = updateData.instructor !== undefined ? String(updateData.instructor ?? '').trim() : undefined;
   const maxCapacity = updateData.maxCapacity !== undefined ? Number(updateData.maxCapacity) : (updateData.capacity !== undefined ? Number(updateData.capacity) : undefined);
 
+  // Req. 133 — registered Summer students keep the times they registered for.
+  const retimed = (day && day !== slot.day) || (startTime && startTime !== slot.startTime)
+    || (endTime && endTime !== slot.endTime) || (type && type !== slot.type)
+    || (groupNumber && groupNumber !== slot.groupNumber);
+  if (retimed && offering && await summerRules.summerTermOf(offering)) {
+    await summerRules.assertNoRegistrations(offering._id, 'change the slot times');
+  }
+
   // Capacity Check
   if (maxCapacity !== undefined) {
     if (!Number.isInteger(maxCapacity) || maxCapacity < 1) throw new ServiceError(400, 'Maximum capacity must be a positive whole number.');
@@ -874,9 +903,9 @@ async function updateSlot(offeringId, slotId, updateData = {}) {
       day: updatedDay,
       startTime: { $lt: updatedEnd },
       endTime: { $gt: updatedStart }
-    }).populate({ path: 'offering', select: 'course instructors', populate: { path: 'course', select: 'courseCode code' } });
+    }).populate({ path: 'offering', select: 'course instructors publicationStatus', populate: { path: 'course', select: 'courseCode code' } });
 
-    for (const existingSlot of overlappingSlots) {
+    for (const existingSlot of overlappingSlots.filter(isInUse)) {
       const courseCode = existingSlot.offering?.course?.courseCode || existingSlot.offering?.course?.code || 'another course';
 
       if (String(existingSlot.room || '').trim().toUpperCase() === updatedRoom) {
@@ -955,6 +984,7 @@ async function duplicateOfferings({ sourceYear, sourceSeason, sourceTermId, targ
 
   const targetTerm = await AcademicTerm.findById(targetTermId);
   if (!targetTerm) throw new ServiceError(404, 'Target academic term not found.');
+  summerRules.assertVotingListOpen(targetTerm);
 
   if (sourceTerm._id.toString() === targetTerm._id.toString()) {
     throw new ServiceError(400, 'Target term cannot be the same as the source term.');

@@ -1,63 +1,4 @@
-.admin-offerings {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 24px;
-  color: #171717;
-  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
 
-.admin-offerings__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 8px 4px 0;
-}
-
-.admin-offerings__heading > div:first-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.admin-offerings__heading p,
-.admin-offerings__heading h2,
-.admin-offerings__heading span {
-  margin: 0;
-}
-
-.admin-offerings__eyebrow {
-  color: #737373;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.admin-offerings__heading h2 {
-  color: #171717;
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-
-.admin-offerings__heading span {
-  color: #737373;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.admin-offerings__heading-actions {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  gap: 12px;
-  flex-wrap: nowrap !important;
-  white-space: nowrap;
-}
 
 .admin-offerings__filter-field input:focus-visible,
 .admin-offerings__filter-field select:focus-visible {
@@ -70,17 +11,6 @@
   color: #555;
   font-size: 12px;
   font-weight: 600;
-}
-
-.admin-offerings__create-card {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 28px;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
 }
 
 .admin-offerings__filter-field {
@@ -114,70 +44,6 @@
   color: #99978f;
 }
 
-.admin-offerings__course-code {
-  font-weight: 650;
-  color: #171717;
-  letter-spacing: -0.01em;
-}
-
-.admin-offerings__course-name {
-  color: #262626;
-  font-weight: 500;
-}
-
-.admin-offerings__status-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #393939;
-}
-
-.admin-offerings__status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  display: inline-block;
-}
-
-.admin-offerings__status-text.is-published {
-  color: #2e6930;
-}
-
-.admin-offerings__status-text.is-draft {
-  color: #737373;
-}
-
-.admin-offerings__status-text.is-pending {
-  color: #b45309;
-}
-
-.admin-offerings__status-text.is-approved {
-  color: #2e6930;
-}
-
-.admin-offerings__status-text.is-rejected {
-  color: #a12c2c;
-}
-
-.admin-offerings__status-text.is-withdrawn,
-.admin-offerings__status-text.is-cancelled {
-  color: #737373;
-}
-
-.admin-offerings__state {
-  display: flex;
-  min-height: 120px;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  background: #fff;
-}
-
 .admin-offerings__error {
   padding: 16px 20px;
   border: 1px solid #f1caca;
@@ -192,37 +58,6 @@
 
 .admin-offerings__error > * {
   margin: 0;
-}
-
-.admin-offerings__row-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.admin-offerings__row-actions .admin-offerings__small-button {
-  width: 104px;
-  min-width: 104px;
-  box-sizing: border-box;
-  text-align: center;
-  justify-content: center;
-}
-
-.admin-offerings__table .data-table__table {
-  min-width: 640px;
-}
-
-.admin-offerings__table td {
-  max-width: 360px;
-}
-
-.admin-offerings__table th:last-child,
-.admin-offerings__table td:last-child {
-  text-align: center !important;
-  width: 1%;
-  white-space: nowrap;
 }
 
 .admin-offerings__form-modal {
@@ -273,23 +108,6 @@
   font-size: 14px;
 }
 
-.admin-offering-details {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 24px;
-  color: #171717;
-  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-offering-details__slots,
-.admin-offering-details__fallback-card {
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
 .admin-offerings__primary,
 .admin-offerings__danger {
   min-height: 40px;
@@ -333,113 +151,6 @@
 .admin-offerings__danger:focus-visible {
   outline: 3px solid rgba(244, 231, 161,  0.55);
   outline-offset: 2px;
-}
-
-.admin-offering-details__slots {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 28px;
-}
-
-.admin-offering-details__section-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 24px;
-}
-
-.admin-offering-details__section-heading > div:first-child {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.admin-offering-details__section-heading h2 {
-  margin: 0;
-  color: #171717;
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.admin-offering-details__section-heading span {
-  color: #737373;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.admin-offerings__small-button.is-danger {
-  border-color: #e7bcbc;
-  background: #fff8f8;
-  color: #a12c2c;
-}
-
-.admin-offerings__small-button.is-danger:hover {
-  border-color: #d98f8f;
-  background: #fff0f0;
-}
-
-.admin-offerings__small-button.is-publish,
-.admin-offerings__small-button.is-unpublish,
-.admin-offerings__small-button.is-primary {
-  width: 104px;
-  min-width: 104px;
-  box-sizing: border-box;
-  text-align: center;
-  justify-content: center;
-  border-color: #e5ce63;
-  background: #f4e7a1;
-  color: #171717;
-  font-weight: 600;
-}
-
-.admin-offerings__small-button.is-publish:hover,
-.admin-offerings__small-button.is-unpublish:hover,
-.admin-offerings__small-button.is-primary:hover {
-  border-color: #d6bd4c;
-  background: #efdc7d;
-  transform: translateY(-1px);
-}
-
-.admin-offerings__small-button.is-secondary {
-  border-color: #e1dfd8;
-  background: #fff;
-  color: #525252;
-}
-
-.admin-offerings__small-button.is-secondary:hover {
-  background: #f7f6f1;
-}
-
-.admin-offerings__empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 56px 24px;
-  border: 1px dashed #d1cfc7;
-  border-radius: 16px;
-  background: #faf9f6;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.admin-offerings__empty-state h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 650;
-  color: #171717;
-}
-
-.admin-offerings__empty-state p {
-  margin: 0;
-  font-size: 14px;
-  color: #737373;
-  max-width: 480px;
-  line-height: 1.5;
 }
 
 .admin-offerings__duplicate-modal {
@@ -544,11 +255,6 @@
   animation: spin 0.8s linear infinite;
   margin-right: 8px;
   vertical-align: middle;
-}
-
-.admin-offerings__create.is-loading {
-  opacity: 0.85;
-  cursor: wait;
 }
 
 .admin-offerings__dup-results {
@@ -665,14 +371,6 @@
 }
 
 /* Status conflict text styling (clean, unboxed) */
-.admin-offerings__status-text.is-conflict {
-  color: #b91c1c;
-  font-weight: 600;
-}
-
-.admin-offerings__status-text.is-conflict .admin-offerings__status-dot {
-  background-color: #ef4444;
-}
 
 .admin-offerings__status-conflict-label {
   color: #b91c1c;
@@ -688,223 +386,12 @@
 
 /* Conflict Details Modal */
 /* Publishing Guard Modal */
-.admin-offerings__guard-modal {
-  max-width: 540px;
-}
-
-.admin-offerings__guard-body {
-  display: flex;
-  flex-direction: column;
-}
-
-.admin-offerings__guard-alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  border-radius: 10px;
-  color: #9a3412;
-}
 
 .admin-offerings__guard-alert-title {
   display: block;
   font-size: 13.5px;
   font-weight: 650;
   color: #9a3412;
-}
-
-.admin-offerings__guard-alert-desc {
-  margin: 3px 0 0 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #c2410c;
-}
-
-.admin-offerings__guard-question {
-  margin: 12px 0 16px 0;
-  font-size: 13.5px;
-  font-weight: 550;
-  color: #262626;
-}
-
-.admin-offerings__guard-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  padding-top: 14px;
-  border-top: 1px solid #f1eee7;
-}
-
-.admin-offerings__guard-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 140ms ease;
-}
-
-.admin-offerings__guard-btn.is-cancel {
-  border: 1px solid #d4cfc4;
-  background: #fff;
-  color: #404040;
-}
-
-.admin-offerings__guard-btn.is-cancel:hover {
-  background: #f7f6f1;
-}
-
-.admin-offerings__guard-btn.is-secondary {
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #1e293b;
-}
-
-.admin-offerings__guard-btn.is-secondary:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-}
-
-.admin-offerings__guard-btn.is-proceed {
-  border: 1px solid #dc2626;
-  background: #dc2626;
-  color: #ffffff;
-}
-
-.admin-offerings__guard-btn.is-proceed:hover {
-  background: #b91c1c;
-  border-color: #b91c1c;
-}
-
-.admin-offering-details__state,
-.admin-offering-details__fallback {
-  display: flex;
-  min-height: 50vh;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  color: #737373;
-  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-offering-details__fallback-card {
-  width: min(100%, 520px);
-  padding: 32px;
-  text-align: center;
-}
-
-.admin-offering-details__fallback-icon {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 16px;
-  border-radius: 50%;
-  background: #fff0f0;
-  color: #a12c2c;
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.admin-offering-details__fallback-card h2 {
-  margin: 0 0 8px;
-  color: #171717;
-  font-size: 20px;
-  font-weight: 650;
-}
-
-.admin-offering-details__fallback-card p {
-  margin: 0 0 24px;
-  color: #737373;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.admin-offering-details__fallback-actions {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-}
-
-.admin-offering-confirm__backdrop {
-  position: fixed;
-  z-index: 1100;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(23, 23, 23, 0.48);
-}
-
-.admin-offering-confirm {
-  width: min(100%, 460px);
-  padding: 28px;
-  border: 1px solid #e8e6e0;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
-  color: #171717;
-  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.admin-offering-confirm__icon {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 20px;
-  border-radius: 14px;
-  background: #fbf5d9;
-  color: #7b6823;
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.admin-offering-confirm__eyebrow {
-  margin: 0 0 8px;
-  color: #737373;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.admin-offering-confirm h2 {
-  margin: 0;
-  color: #171717;
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-}
-
-.admin-offering-confirm > p:not(.admin-offering-confirm__eyebrow) {
-  margin: 12px 0 24px;
-  color: #62615c;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.admin-offering-confirm .admin-offering-confirm__error {
-  margin: -12px 0 20px;
-  color: #a12c2c;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.admin-offering-confirm__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
 }
 
 .admin-offerings__slot-modal {
@@ -999,219 +486,106 @@
 }
 
 @media (max-width: 700px) {
-  .admin-offerings__create-card {
-          padding: 24px;
-        }
+  .admin-offerings__slot-modal .modal-dialog {
+            padding: 24px !important;
+          }
 
-    
-    
-      
-      
-      
-        .admin-offerings__heading {
-          align-items: flex-start;
-          flex-direction: column;
-        }
-
-    
-    
-      
       
       
         
-    
-    
-      
-      
-      
         
-    
-    
-      
-      
-      
         
-      
-      
-      
-        .admin-offerings__slot-modal .modal-dialog {
-          padding: 24px !important;
-        }
-
-    
-    
-      
-      
-      
-        .admin-offerings__form-modal .modal-dialog {
-          padding: 24px !important;
-        }
-
-    
-    
-      
-      
-      
-        
-    
-    
-      
-      
-      
-        .admin-offering-details__slots {
-          padding: 24px;
-        }
+          .admin-offerings__form-modal .modal-dialog {
+            padding: 24px !important;
+          }
 }
 
 @media (max-width: 520px) {
-  .admin-offerings__create-card {
-          gap: 20px;
-          padding: 16px;
-        }
+  .admin-offerings__slot-modal .modal-dialog {
+            padding: 20px !important;
+          }
 
-    
-    
-      
       
       
         
-      
-      
-      
-        .admin-offerings__slot-modal .modal-dialog {
-          padding: 20px !important;
-        }
+        
+        
+          .admin-offerings__form-modal .modal-dialog {
+            padding: 20px !important;
+          }
 
-    
-    
-      
-      
-      
-        .admin-offerings__form-modal .modal-dialog {
-          padding: 20px !important;
-        }
-
-    
-    
-      
       
       
         
-    
-    
-      
+        
+        
+          
       
       
         
-    
-    
-      
-      
-      
-        .admin-offering-confirm__actions,
-  .admin-offering-details__fallback-actions {
-          flex-direction: column-reverse;
-        }
-
-    
-    
-      
-      
-      
-        .admin-offering-details__fallback-actions button {
-          width: 100%;
-        }
-
-    
-    
-      
-      
-      
-        .admin-offering-details__slots {
-          padding: 20px;
-        }
-
-    
-    
-      
+        
+        
+          
       
       
         
-    
-    
-      
-      
-      
-        .admin-offering-details__section-heading {
-          align-items: flex-start;
-          flex-direction: column;
-        }
+        
+        
+          
 
-    
-    
-      
       
       
         
-    
-    
-      
-      
-      
-        .admin-offerings__slot-form > div:last-child {
-          flex-direction: column-reverse;
-        }
+        
+        
+          
 
-    
-    
       
       
+        
+        
+        
+          
+
       
-        .admin-offerings__slot-form > div:last-child button {
-          width: 100%;
-        }
+      
+        
+        
+        
+          
+      
+      
+        
+        
+        
+          
+
+      
+      
+        
+        
+        
+          
+      
+      
+        
+        
+        
+          .admin-offerings__slot-form > div:last-child {
+            flex-direction: column-reverse;
+          }
+
+      
+      
+        
+        
+        
+          .admin-offerings__slot-form > div:last-child button {
+            width: 100%;
+          }
 }
 
 /* --- Course Slot Schedule & Publication Filter Styles --- */
-.admin-offerings__status-btn-group {
-  display: inline-flex;
-  width: 100%;
-  min-width: 0;
-  align-self: stretch;
-  align-items: stretch;
-  border: 1px solid #e1dfd8;
-  border-radius: 10px;
-  background: #f7f6f1;
-  padding: 3px;
-  gap: 0;
-  min-height: 40px;
-  box-sizing: border-box;
-}
-
-.admin-offerings__status-btn {
-  flex: 1;
-  border: none;
-  background: transparent;
-  padding: 0 10px;
-  border-radius: 7px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #62615c;
-  cursor: pointer;
-  transition: all 140ms ease;
-  white-space: nowrap;
-}
-
-.admin-offerings__status-btn:hover:not(.is-active) {
-  background: #ebe9e1;
-  color: #171717;
-}
-
-.admin-offerings__status-btn.is-active {
-  background: #171717;
-  color: #fff;
-}
 
 .admin-slot-schedule {
   display: flex;
@@ -1520,415 +894,6 @@
   font-weight: 500;
 }
 
-/* Smart Eligible Groups styles */
-
-.admin-offerings__create-card {
-  width: 100%;
-  box-sizing: border-box;
-  gap: 16px;
-  padding: 28px;
-}
-
-.admin-offerings__course-select {
-  position: relative;
-  width: 100%;
-}
-
-.admin-offerings__course-select-menu {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% + 4px);
-  right: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  max-height: 300px;
-  overflow: hidden;
-  border: 1px solid #e1dfd8;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 12px 28px rgba(24, 24, 24, 0.14);
-}
-
-.admin-offerings__course-select-menu > input {
-  width: auto !important;
-  min-height: 38px !important;
-  margin: 8px;
-}
-
-.admin-offerings__course-select-clear {
-  min-height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-top: 1px solid #f0efeb;
-  background: #fff;
-  color: #62615c;
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-offerings__course-select-options {
-  overflow-y: auto;
-}
-
-.admin-offerings__course-select-options > button {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 12px;
-  border: 0;
-  border-top: 1px solid #f0efeb;
-  background: #fff;
-  color: #292929;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-offerings__course-select-options > button:hover,
-.admin-offerings__course-select-options > button.is-selected {
-  background: #fcf9ec;
-}
-
-.admin-offerings__course-select-options strong {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.admin-offerings__course-select-options span {
-  color: #737373;
-  font-size: 11px;
-}
-
-.admin-offerings__course-select-options p {
-  margin: 0;
-  padding: 12px;
-  color: #737373;
-  font-size: 13px;
-}
-
-.admin-offerings__course-select-options > button:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.55);
-  outline-offset: 2px;
-}
-
-.admin-offering-details {
-  gap: 18px;
-}
-
-.admin-offering-details .admin-offerings__heading {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 8px 4px 0;
-}
-
-.admin-offerings__title-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.admin-offerings__title-row h2 {
-  margin: 0;
-  color: #171717;
-  font-size: var(--page-title-size, clamp(24px, 2.5vw, 30px));
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-}
-
-.admin-offering-dossier {
-  width: 100%;
-  background: #ffffff;
-  border: 1px solid #e8e6e0;
-  border-radius: 16px;
-  box-shadow: 0 8px 28px rgba(24, 24, 24, 0.045);
-}
-
-.admin-offering-dossier .profile-dossier__header {
-  padding: 20px 24px 18px;
-  background: #faf9f5;
-  border-bottom: 1px solid #e8e6e0;
-}
-
-.admin-offering-dossier__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-}
-
-.admin-offering-dossier__term {
-  color: #393939;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.admin-offering-dossier__meta .admin-offerings__status-text {
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Kebab Action Menu */
-.kebab-menu-wrapper {
-  position: relative;
-  display: inline-block;
-}
-
-.kebab-trigger-btn {
-  background: transparent;
-  border: none;
-  font-size: 26px;
-  font-weight: bold;
-  color: #171717;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 6px;
-  transition: background 0.2s, color 0.2s;
-  line-height: 1;
-}
-
-.kebab-trigger-btn:hover {
-  background: var(--admin-yellow, #cca204);
-  color: var(--admin-ink, #1e293b);
-}
-
-.kebab-dropdown-panel {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  background: #ffffff;
-  border: 1px solid var(--admin-border, #e2e8f0);
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  z-index: 100;
-  width: 220px;
-  text-align: left;
-  padding: 4px 0;
-  margin-top: 4px;
-}
-
-.kebab-dropdown-item {
-  width: 100%;
-  padding: 8px 14px;
-  background: none;
-  border: none;
-  text-align: left;
-  font-size: 13px;
-  cursor: pointer;
-  color: #1e293b;
-  display: block;
-  transition: background 0.15s, color 0.15s;
-  box-sizing: border-box;
-}
-
-.kebab-dropdown-item:hover {
-  background: var(--admin-yellow, #cca204);
-  color: var(--admin-ink, #1e293b);
-}
-
-.kebab-dropdown-item.is-danger {
-  color: #dc2626;
-}
-
-.kebab-dropdown-item.is-danger:hover {
-  background: #fef2f2 !important;
-  color: #b91c1c !important;
-}
-
-.kebab-dropdown-divider {
-  height: 1px;
-  background: var(--admin-border, #e2e8f0);
-  margin: 4px 0;
-}
-
-.admin-offering-dossier__title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-
-.admin-offering-dossier .profile-dossier__name {
-  margin: 0;
-}
-
-.admin-offering-dossier .profile-dossier__email,
-.admin-offering-dossier__subtitle {
-  margin: 0;
-  color: #62615c;
-  font-size: 14.5px;
-  line-height: 1.45;
-}
-
-.admin-offering-dossier .profile-dossier__section {
-  padding: 16px 24px 20px;
-}
-
-.admin-offering-dossier .profile-dossier__section-title {
-  margin: 0 0 12px;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
-
-.admin-offering-dossier__split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px 40px;
-  align-items: start;
-}
-
-.admin-offering-dossier__column {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.admin-offering-dossier__lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.admin-offering-dossier__line-item {
-  color: var(--pv-ink, #171717);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.admin-offering-dossier__empty {
-  color: #8c8a82;
-  font-size: 14.5px;
-  font-style: italic;
-  font-weight: 400;
-}
-
-@media (max-width: 600px) {
-  .admin-offering-dossier__split {
-          grid-template-columns: 1fr;
-          gap: 16px;
-        }
-}
-
-/* Semester Number Selector for Offering Creation */
-
-.admin-offerings__create-card {
-  width: 100%;
-  padding: 28px;
-}
-
-.admin-offerings__course-select {
-  position: relative;
-  width: 100%;
-}
-
-.admin-offerings__dropdown-trigger {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px;
-  border: 1px solid #e1dfd8;
-  border-radius: 10px;
-  background: #fff;
-  color: #171717;
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-offerings__dropdown-trigger::after {
-  content: "▾";
-  flex: 0 0 auto;
-  color: #737373;
-  font-size: 14px;
-  line-height: 1;
-}
-
-.admin-offerings__dropdown-trigger[aria-expanded="true"] {
-  border-color: #c5ad43;
-  border-radius: 10px 10px 0 0;
-}
-
-.admin-offerings__dropdown-trigger.is-open {
-  border-color: #c5ad43;
-  border-radius: 10px 10px 0 0;
-}
-
-.admin-offerings__dropdown-trigger:focus-visible {
-  outline: 3px solid rgba(244, 231, 161, 0.45);
-  outline-offset: 2px;
-}
-
-.admin-offerings__dropdown-trigger > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-offerings__course-select-menu {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% - 1px);
-  right: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  max-height: 300px;
-  overflow: hidden;
-  border: 1px solid #e1dfd8;
-  border-radius: 0 0 10px 10px;
-  background: #fff;
-  box-shadow: 0 12px 24px rgba(24, 24, 24, 0.12);
-}
-
-.admin-offerings__dropdown-search {
-  padding: 8px;
-  border-bottom: 1px solid #f0efeb;
-  background: #fff;
-}
-
-.admin-offerings__dropdown-search input,
-.admin-offerings__course-select-menu > input {
-  box-sizing: border-box;
-  width: 100% !important;
-  min-height: 38px !important;
-  margin: 0;
-  padding: 0 10px !important;
-  border: 1px solid #e1dfd8 !important;
-  border-radius: 8px !important;
-  background: #fff !important;
-  font: inherit !important;
-  font-size: 13px !important;
-}
-
-.admin-offerings__course-select-options p {
-  margin: 0;
-  padding: 12px;
-  color: #737373;
-  font-size: 13px;
-}
-
 /* Preset Course Card (Design 2) */
 
 /* Conflict & Season Notices */
@@ -2011,34 +976,6 @@
   margin: 0;
 }
 
-.admin-offering-groups__list {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.admin-offering-groups__reminder-line {
-  margin: 0;
-  padding: 6px 12px;
-  border: 1px solid #f1caca;
-  border-radius: 8px;
-  background: #fff8f8;
-  color: #a12c2c;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.admin-offering-groups__all-good {
-  margin: 0;
-  color: #265936;
-  font-size: 13.5px;
-  font-weight: 550;
-}
-
 /* --- Slot Form Modal Option Selectors --- */
 .admin-slot-modal__filter-section {
   min-width: 0;
@@ -2075,9 +1012,9 @@
 
 @media (max-width: 600px) {
   .admin-slot-modal__field-error {
-          max-width: 100%;
-          text-align: left;
-        }
+            max-width: 100%;
+            text-align: left;
+          }
 }
 
 .admin-slot-modal__input-error {
@@ -2121,8 +1058,8 @@
 
 @media (max-width: 500px) {
   .admin-slot-modal__filter-row-2 {
-          grid-template-columns: minmax(0, 1fr);
-        }
+            grid-template-columns: minmax(0, 1fr);
+          }
 }
 
 .admin-slot-modal__filter-input {

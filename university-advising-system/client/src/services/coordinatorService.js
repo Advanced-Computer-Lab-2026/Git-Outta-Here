@@ -5,11 +5,6 @@ import api from './api';
 // the array directly and don't have to remember the envelope shape.
 
 export const coordinatorService = {
-  /** Create a draft schedule for an advising student. */
-  createDraftSchedule: async (studentId, term) => {
-    const { data } = await api.post(`/advisors/students/${studentId}/create-draft-schedule`, { term });
-    return data.data;
-  },
 
   /** All advisor profiles, each with its `user` populated (name + email). */
   getAdvisors: async () => {
@@ -185,10 +180,6 @@ export const coordinatorService = {
 
   /** Soft-remove an advisor profile without deleting its history. */
   removeAdvisor: async (advisorId) => (await api.delete(`/advisors/${advisorId}`)).data,
-
-  /** Look up an existing user before offering registered-staff enrollment. */
-  lookupAdvisorUser: async (email) =>
-    (await api.get('/advisors/lookup', { params: { email } })).data,
 };
 
 export default coordinatorService;

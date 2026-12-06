@@ -37,8 +37,8 @@ import './GraduationPlansPage.css';
 // Rules the page follows (the server enforces the same ones):
 // - Planned terms are the active term and the two terms after it, in calendar order: from Winter 2026 come Winter 2026,
 //   Spring 2027 and Summer 2027 (Req. 103).
-// - A course goes only into a term that has a published offering of it (a draft offering does not count), of a season
-//   it is offered in, after its prerequisites, and within the term's credit
+// - A course goes only into a term that has a published offering of it (for a Summer term, being on its voting list
+//   is enough), of a season it is offered in, after its prerequisites, and within the term's credit
 //   limit: the student's allowance plus approved extra hours (Req. 59, 103).
 // - The bachelor project needs no offering: it goes once into a Winter or Spring term. That term does not use the
 //   credit limit; beside the project it holds at most two core and two humanities courses and no electives (they are
@@ -162,7 +162,7 @@ export default function AdvisorGraduationPlanPage() {
         advisorService.getAcademicTerms(),
         advisorService.getExitExamRequests(),
         planId ? graduationService.getPlanById(planId) : Promise.resolve(null),
-        advisorService.getPublishedOfferings(),
+        graduationService.getPlannableOfferings(),
       ]);
       const terms = asList(termList);
       const active = terms.find((t) => t.status === 'ACTIVE') || terms[0];
@@ -291,11 +291,12 @@ export default function AdvisorGraduationPlanPage() {
     }
     return null;
   };
-  // Courses with a published offering in the selected term; only these (and the bachelor project) can go into it.
-  const publishedInActiveTerm = useMemo(() => {
+  // Courses offered in the selected term (the server decides which offerings count); only these (and the bachelor
+  // project) can go into it.
+  const offeredInActiveTerm = useMemo(() => {
     const name = String(activeTerm?.termName || '').trim().toLowerCase();
     return new Set(offerings
-      .filter((o) => o.publicationStatus === 'published' && String(o.term?.name || '').trim().toLowerCase() === name)
+      .filter((o) => String(o.term?.name || '').trim().toLowerCase() === name)
       .map((o) => String(o.course?._id || o.course)));
   }, [offerings, activeTerm?.termName]);
   // An approved exit exam course goes into the one term it is taken in (Req. 103), so it is offered here until placed.
@@ -305,13 +306,13 @@ export default function AdvisorGraduationPlanPage() {
   // A prerequisite counts when the student passed it or an earlier term of the plan holds it; the same term does not count.
   const prereqsMet = (course, termIndex, terms) =>
     (course.prerequisites || []).every((p) => passedCodes.has(p) || terms.slice(0, termIndex).some((t) => t.courses.some((c) => c.courseCode === p)));
-  // Only courses that can be added to the selected term are listed: a published offering in that term, its season, prerequisites met in earlier
+  // Only courses that can be added to the selected term are listed: offered in that term, its season, prerequisites met in earlier
   // terms, and within the term's limits. The bachelor project is listed in every term of its seasons, and adding it
   // says why when the courses already in the term do not allow it.
   const bank = sortByCourseCode([...exitCourses, ...remaining]).filter((c) => {
     const isProject = c.courseCode === BACHELOR_PROJECT_CODE;
     return !plannedCodes.has(c.courseCode)
-      && (isProject || publishedInActiveTerm.has(String(c._id)))
+      && (isProject || offeredInActiveTerm.has(String(c._id)))
       && offeredIn(c)
       && prereqsMet(c, activeIndex, plannedTerms)
       && (isProject || !termLimitProblem(c));
@@ -733,7 +734,7 @@ export default function AdvisorGraduationPlanPage() {
                         ? 'Loading courses…'
                         : isReadOnly
                           ? 'This student has no courses in progress this term.'
-                          : 'No course is in progress, and none can be added to this term: the rest are planned, have no published offering in this term, are not offered in this season, waiting for a prerequisite, or over the term\'s limits.'
+                          : 'No course is in progress, and none can be added to this term: the rest are planned, are not offered in this term, are not offered in this season, waiting for a prerequisite, or over the term\'s limits.'
                     }
                   />
                 </div>
@@ -747,7 +748,6 @@ export default function AdvisorGraduationPlanPage() {
       {leaveBack && (
         <ConfirmDialog
           idPrefix="plan-save-reminder"
-          eyebrow="Graduation Plan"
           title="Save the draft before leaving?"
           description="You changed the plan since the last save."
           tone="primary"
@@ -762,7 +762,6 @@ export default function AdvisorGraduationPlanPage() {
       {issues.length > 0 && (
         <ConfirmDialog
           idPrefix="plan-submit-issues"
-          eyebrow="Graduation Plan"
           title="Fix before submitting"
           tone="dark"
           cancelLabel={null}
@@ -778,7 +777,6 @@ export default function AdvisorGraduationPlanPage() {
       {confirm === 'submit' && (
         <ConfirmDialog
           idPrefix="plan-submit"
-          eyebrow="Graduation Plan"
           title="Submit this plan?"
           description="The plan goes to the coordinator for a decision and can no longer be edited."
           tone="primary"

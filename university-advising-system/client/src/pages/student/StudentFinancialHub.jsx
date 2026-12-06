@@ -74,10 +74,6 @@ export default function StudentFinancialHub({ mode }) {
   const [walletData, setWalletData] = useState(null);
   const [requests, setRequests] = useState([]);
   const [settlementHistory, setSettlementHistory] = useState([]);
-  const [summerRegistrations, setSummerRegistrations] = useState([]);
-  const [summerPaymentError, setSummerPaymentError] = useState('');
-  const [summerLoadError, setSummerLoadError] = useState('');
-  const [payingSummerId, setPayingSummerId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState({ requests: false, wallet: false, settlements: false });
@@ -85,8 +81,6 @@ export default function StudentFinancialHub({ mode }) {
   const [downloadingDetailsPdf, setDownloadingDetailsPdf] = useState(false);
   const [detailsPdfError, setDetailsPdfError] = useState(null);
   const [activeDocumentModal, setActiveDocumentModal] = useState(null);
-  const [downloadingDocModal, setDownloadingDocModal] = useState(false);
-  const [docModalError, setDocModalError] = useState(null);
   const [recordFilter, setRecordFilter] = useSessionState('student:financial:records', 'ALL');
   const [extraHoursFilter, setExtraHoursFilter] = useSessionState('student:financial:extraHours', 'ALL');
   const [detailTab, setDetailTab] = useState('request');
@@ -96,12 +90,11 @@ export default function StudentFinancialHub({ mode }) {
   const fetchData = async () => {
     setError(null);
     try {
-     const [reqRes, walRes, setRes, summerRes] = await Promise.allSettled([
-  extraHoursService.getMyRequests(),
-  studentId ? api.get(`/wallet/history/${studentId}`) : Promise.resolve({ data: { data: null } }),
-  extraHoursService.getMySettlements(),
-  api.get('/summer/my-pending-registrations')
-]);
+      const [reqRes, walRes, setRes] = await Promise.allSettled([
+        extraHoursService.getMyRequests(),
+        studentId ? api.get(`/wallet/history/${studentId}`) : Promise.resolve({ data: { data: null } }),
+        extraHoursService.getMySettlements()
+      ]);
       if (reqRes.status === 'fulfilled') {
         const fetchedReqs = reqRes.value.data?.requests || [];
         setRequests(fetchedReqs);
@@ -113,17 +106,6 @@ export default function StudentFinancialHub({ mode }) {
       if (setRes.status === 'fulfilled') {
         setSettlementHistory(setRes.value.data?.data || setRes.value.data || []);
       }
-      if (summerRes.status === 'fulfilled') {
-  const data = summerRes.value.data?.data ?? summerRes.value.data;
-  setSummerRegistrations(Array.isArray(data) ? data : []);
-  setSummerLoadError('');
-} else {
-  setSummerRegistrations([]);
-  setSummerLoadError(
-    summerRes.reason?.response?.data?.message ||
-    'Could not load pending Summer payments.'
-  );
-}
       setFailed({
         requests: reqRes.status === 'rejected',
         wallet: Boolean(studentId) && walRes.status === 'rejected',
@@ -141,66 +123,6 @@ export default function StudentFinancialHub({ mode }) {
     if (authLoading) return;
     fetchData();
   }, [studentId, authLoading]);
-  const handleSummerPayment = async (registrationId) => {
-  setPayingSummerId(registrationId);
-  setSummerPaymentError('');
-
-  try {
-   await api.post('/summer/pay', {
-  registrationId,
-  method: 'wallet',
-});
-
-setSummerPaymentError('');
-await fetchData();
-  } catch (err) {
-    setSummerPaymentError(
-      err.response?.data?.message || 'Summer payment failed.'
-    );
-  } finally {
-    setPayingSummerId(null);
-  }
-};
-
-  const handleDownloadModalDoc = async () => {
-    if (!activeDocumentModal) return;
-    setDownloadingDocModal(true);
-    setDocModalError(null);
-    try {
-      let targetId = activeDocumentModal.requestId;
-      if (!targetId) {
-        const found =
-          requests.find(
-            (r) =>
-              r.paymentDetails?.transactionReference === activeDocumentModal.reference ||
-              r.deferredDetails?.installmentReference === activeDocumentModal.reference ||
-              r._id === activeDocumentModal.reference
-          ) ||
-          settlementHistory.find(
-            (s) => s.reference === activeDocumentModal.reference || s._id === activeDocumentModal.reference
-          ) ||
-          displaySettlements.find(
-            (d) => d.reference === activeDocumentModal.reference || d._id === activeDocumentModal.reference
-          );
-        targetId = found?._id;
-      }
-
-      if (!targetId) {
-        throw new Error('Unable to resolve record identifier for download.');
-      }
-
-      const isDeferred = activeDocumentModal.type === 'DEFERRED';
-      const fallbackName = isDeferred
-        ? `Deferred_Confirmation_${activeDocumentModal.reference}.pdf`
-        : `Payment_Receipt_${activeDocumentModal.reference}.pdf`;
-
-      await extraHoursService.downloadSettlementDocumentPDF(targetId, fallbackName);
-    } catch (err) {
-      setDocModalError(err.message || 'Failed to download official document PDF.');
-    } finally {
-      setDownloadingDocModal(false);
-    }
-  };
 
   const walletBalance = walletData?.balance ?? 0;
   const walletReady = walletLoaded && !failed.wallet;
@@ -234,9 +156,6 @@ await fetchData();
     }
   };
 
-  const pendingRequests = requests.filter(
-    (r) => r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment'
-  );
   const settledRequests = requests.filter(
     (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Deferred to Next Installment'
   );
@@ -259,8 +178,6 @@ await fetchData();
       canViewVoucher: !isPaid
     };
   });
-
-  const settledCount = displaySettlements.length;
 
   const isPaidRecord = (r) => r.settlementStatus === 'Paid' || r.settlementStatus === 'Paid';
   const isDeferredRecord = (r) => r.settlementStatus === 'Deferred to Next Installment' || r.settlementStatus === 'Deferred to Next Installment';
@@ -331,17 +248,6 @@ await fetchData();
   const isAwaitingPayment = (r) =>
     r.status === 'APPROVED' && r.settlementStatus !== 'Paid' && r.settlementStatus !== 'Deferred to Next Installment';
 
-  // Status is plain text; only "Awaiting Payment" is coloured because it needs the student to act.
-  const getRequestStatus = (req) => {
-    if (req.settlementStatus === 'Paid') return { label: 'Paid', color: '#171717' };
-    if (req.settlementStatus === 'Deferred to Next Installment') return { label: 'Deferred', color: '#171717' };
-    if (req.settlementStatus === 'Refunded') return { label: 'Refunded', color: '#171717' };
-    if (isAwaitingPayment(req)) return { label: 'Awaiting Payment', color: '#B45309' };
-    if (req.status === 'PENDING') return { label: 'Under Review', color: '#171717' };
-    const raw = String(req.status || '');
-    return { label: raw.charAt(0) + raw.slice(1).toLowerCase(), color: '#171717' };
-  };
-
   // Status shown on the list rows and the details header (dot + label, like the other request pages).
   const getRequestDisplay = (req) => {
     if (req.settlementStatus === 'Paid') return { label: 'Paid', tone: 'approved' };
@@ -385,7 +291,6 @@ await fetchData();
         isModal
         onClose={() => {
           setActiveDocumentModal(null);
-          setDocModalError(null);
         }}
       />
     );
@@ -734,80 +639,6 @@ await fetchData();
                   </div>
         </div>
 
-        {/* Summer registrations awaiting payment */}
-        <div className="student-financial-hub__div-9">
-          <h2 className="student-financial-hub__h2-2">
-            Summer Payments Awaiting Payment
-          </h2>
-
-          {summerPaymentError && (
-            <div role="alert" className="student-financial-hub__div-6">
-              {summerPaymentError}
-            </div>
-          )}
-
-          {summerLoadError ? (
-            <div role="alert" className="student-financial-hub__div-8">
-              {summerLoadError}
-            </div>
-          ) : summerRegistrations.length === 0 ? (
-            <div className="student-financial-hub__div-8">
-              No Summer registrations are currently awaiting payment.
-            </div>
-          ) : (
-            <div className="student-financial-hub__div-12">
-              {summerRegistrations.map((registration) => {
-                const offering = registration.courseOffering;
-                const course = offering?.course;
-
-                return (
-                  <div
-                    key={registration._id}
-                    className="student-financial-hub__div-7"
-                    style={{ padding: '18px', marginBottom: '12px' }}
-                  >
-                    <div className="student-financial-hub__div-13">
-                      {course?.courseCode || 'Summer Course'}
-                    </div>
-
-                    <div className="student-financial-hub__secondary">
-                      {course?.courseName || 'Course name unavailable'}
-                    </div>
-
-                    <div style={{ marginTop: '10px' }}>
-                      Term: {offering?.term?.name || 'Summer'}
-                    </div>
-
-                    <div>
-                      Amount due: EGP{' '}
-                      {Number(offering?.price || 0).toLocaleString()}
-                    </div>
-
-                    <div>
-                      Payment deadline:{' '}
-                      {registration.paymentDeadline
-                        ? new Date(registration.paymentDeadline).toLocaleString()
-                        : '—'}
-                    </div>
-
-                    <button
-                      type="button"
-                      className="student-financial-hub__doc-button"
-                      onClick={() => handleSummerPayment(registration._id)}
-                      disabled={payingSummerId === registration._id}
-                      style={{ marginTop: '14px' }}
-                    >
-                      {payingSummerId === registration._id
-                        ? 'Processing...'
-                        : 'Pay using Wallet'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
         {/* Part 2: Settlement Records & Vouchers (Req 94 & 97) */}
         <div className="student-financial-hub__div-9">
           {/* Filter Bar */}
@@ -895,7 +726,6 @@ await fetchData();
                                 method: r.settlementOptionLabel || optStyle.label,
                                 date: r.settledAt ? new Date(r.settledAt).toLocaleDateString() : new Date().toLocaleDateString()
                               });
-                              setDocModalError(null);
                             }}
                             className="student-financial-hub__doc-button"
                           >
@@ -934,7 +764,6 @@ await fetchData();
           isModal
           onClose={() => {
             setActiveDocumentModal(null);
-            setDocModalError(null);
           }}
         />
       )}

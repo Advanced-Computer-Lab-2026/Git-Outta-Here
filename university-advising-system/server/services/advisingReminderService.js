@@ -119,7 +119,8 @@ async function resolveTerm({ termId, termName } = {}) {
     return term ? { term } : { notFound: true };
   }
 
-  const term = await AcademicTerm.findOne({ status: 'ACTIVE' }).sort({ termStart: -1 });
+  // A Summer term has no advising schedules to remind about.
+  const term = await AcademicTerm.findOne({ status: 'ACTIVE', termType: { $ne: 'SUMMER' } }).sort({ termStart: -1 });
   return term ? { term } : { notFound: true };
 }
 

@@ -1,6 +1,6 @@
 # Academic Terms API
 
-Creates and maintains the academic terms (Winter, Spring, Summer) with their dates and deadlines. Requirements 16-17; the deadlines drive advising, swap and slot-change cut-offs elsewhere.
+Creates and maintains the academic terms (Winter, Spring, Summer) with their dates and deadlines. Requirements 16-17 and 129; the deadlines drive advising, swap and slot-change cut-offs elsewhere, and a Summer term's settings drive the [Summer term](summer.md).
 
 ## General Information
 - **Base URL**: `/api/terms`
@@ -24,6 +24,22 @@ Creates and maintains the academic terms (Winter, Spring, Summer) with their dat
   "probationEvaluatedCount": 0
 }
 ```
+A Summer term (`termType: "SUMMER"`, set from the name) also has:
+```json
+{
+  "maxSummerCreditHours": 9,
+  "summer": {
+    "votingStart": "2027-05-01T09:00:00.000Z",
+    "votingEnd": "2027-05-15T23:59:00.000Z",
+    "minVotes": 10,
+    "registrationDeadline": "2027-06-10T23:59:00.000Z",
+    "seatHoldMinutes": 15,
+    "finalizedAt": null
+  }
+}
+```
+`summer` also keeps a stamp for every notice that is sent once. The stamps are written only by the system.
+
 `name` must be `Winter`, `Spring` or `Summer` followed by a year of 2020 or later (for example `Winter 2026`); it is stored with a capital first letter and must be unique, ignoring case and extra spaces. `status` is `ACTIVE` or `INACTIVE`.
 
 ## Endpoints
@@ -44,15 +60,16 @@ Creates a term (Req. 16).
 - **Logic**:
   1. Rejects a name that already exists (case-insensitive, whitespace-insensitive).
   2. Checks the date order: the term ends after it starts; teaching ends after it starts and lies inside the term; the advising deadline and the swap deadline both lie inside the term.
-  3. Creates the term.
+  3. For a Summer name, requires `maxSummerCreditHours` (positive whole number) and `summer.votingStart`, `summer.votingEnd` and `summer.registrationDeadline`; `summer.minVotes` defaults to 10 and `summer.seatHoldMinutes` to 15. The voting deadline must be after voting starts, and the registration deadline after the voting deadline and not after the term ends (Req. 129).
+  4. Creates the term.
 - **Returns**: `201` with the term.
 - **Errors**: `400` for impossible dates, an invalid name or a missing date (the message names the problem); `409` for a duplicate name; `401`/`403` for authentication or role.
 
 ### 5. `PUT /:id`
 Updates a term (Req. 17).
-- **Body**: any term fields. The merged result (stored term plus the body) is validated with the same date rules as `POST`.
+- **Body**: any term fields. The merged result (stored term plus the body) is validated with the same date rules as `POST`. Sent Summer settings are merged over the stored ones and checked again; moving a date makes its notices due again. `votingStart` cannot change once students voted; `votingStart`, `votingEnd` and `minVotes` cannot change once a Summer offering is published; nothing but the name and term dates changes after finalization. A Summer term with votes or registrations cannot be renamed to another season.
 - **Returns**: `200` with the updated term.
-- **Errors**: `400` for invalid dates or name; `404` when the term does not exist; `409` for a duplicate name.
+- **Errors**: `400` for invalid dates or name; `404` when the term does not exist; `409` for a duplicate name or a locked Summer setting.
 
 ### 6. `DELETE /:id`
-Deletes a term. **Returns**: `200` with `{ "id": "..." }`. **Errors**: `404` when the term does not exist.
+Deletes a term and its Summer votes. **Returns**: `200` with `{ "id": "..." }`. **Errors**: `404` when the term does not exist; `409` for a Summer term with registrations or published offerings.

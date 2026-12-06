@@ -108,6 +108,30 @@ exports.updateOutlet = async (req, res, next) => {
   }
 };
 
+exports.deleteOutlet = async (req, res, next) => {
+  try {
+    const outlet = await FoodOutlet.findById(req.params.id);
+    if (!outlet) return errorResponse(res, 'Campus food outlet not found.', 404);
+
+    const activeOrders = await FoodOrder.countDocuments({
+      outlet: outlet._id,
+      status: { $nin: ['DELIVERED', 'COMPLETED', 'CANCELLED'] },
+    });
+    if (activeOrders > 0) {
+      return errorResponse(
+        res,
+        `Cannot delete ${outlet.name} while ${activeOrders} active order(s) are still in progress.`,
+        400
+      );
+    }
+
+    await outlet.deleteOne();
+    return successResponse(res, { id: req.params.id }, 'Campus food outlet deleted successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
 // ==========================================
 // F-2 & F-3: Chef / Cafe — Portal Session & Menu Management
 // ==========================================
@@ -183,6 +207,25 @@ exports.updateMenuItem = async (req, res, next) => {
 
     await outlet.save();
     return successResponse(res, outlet.menuItems, 'Menu item updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.deleteMenuItem = async (req, res, next) => {
+  try {
+    const outlet = await FoodOutlet.findOne({ chefUser: req.user.id });
+    if (!outlet) return errorResponse(res, 'Assigned food outlet not found.', 404);
+
+    const item = outlet.menuItems.id(req.params.itemId);
+    if (!item) return errorResponse(res, 'Menu item not found in your assigned outlet.', 404);
+    if (String(item.outletId) !== String(outlet._id)) {
+      return errorResponse(res, 'Menu item does not belong to your assigned outlet.', 403);
+    }
+
+    item.deleteOne();
+    await outlet.save();
+    return successResponse(res, outlet.menuItems, 'Menu item deleted successfully');
   } catch (err) {
     next(err);
   }

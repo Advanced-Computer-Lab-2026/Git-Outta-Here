@@ -71,7 +71,7 @@ describe('Req 64: request the removal of a mandatory course', () => {
 
   test('TC-421: only an advisor may request a removal', async () => {
     for (const token of [coordinator, sara]) {
-      expect([401, 403]).toContain((await request(token, '67-10002', courseA.courseId, 'First makeup')).status);
+      expect((await request(token, '67-10002', courseA.courseId, 'First makeup')).status).toBe(403);
     }
   });
 
@@ -144,8 +144,8 @@ describe('Req 65-68: coordinator list, search, filter, open', () => {
   });
 
   test('TC-422: an advisor cannot open the list or respond', async () => {
-    expect([401, 403]).toContain((await api.get('/api/mandatory-courses/requests', mariam)).status);
-    expect([401, 403]).toContain((await api.patch(`/api/mandatory-courses/requests/${r1._id}/respond`, mariam, { status: 'APPROVED', note: 'x' })).status);
+    expect((await api.get('/api/mandatory-courses/requests', mariam)).status).toBe(403);
+    expect((await api.patch(`/api/mandatory-courses/requests/${r1._id}/respond`, mariam, { status: 'APPROVED', note: 'x' })).status).toBe(403);
   });
 
   test('TC-129, TC-272, TC-061: approving removes the course from the candidates and from an unprocessed draft', async () => {
@@ -206,7 +206,7 @@ describe('Req 64, 69: one open request per course, coordinator removal, putting 
 
   test('TC-472: only a coordinator may remove a mandatory course directly', async () => {
     for (const token of [mariam, sara]) {
-      expect([401, 403]).toContain((await removeDirect(token, courseB.courseId)).status);
+      expect((await removeDirect(token, courseB.courseId)).status).toBe(403);
     }
   });
 

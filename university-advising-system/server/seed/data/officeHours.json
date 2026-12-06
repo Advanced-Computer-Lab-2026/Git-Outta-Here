@@ -1,0 +1,58 @@
+[
+  {
+    "hostEmail": "mina.abdelmassih@guc.edu.eg",
+    "location": "C7.201",
+    "open": [
+      { "daysFromNow": 3, "start": "10:00", "end": "11:00" },
+      { "daysFromNow": 4, "start": "12:00", "end": "12:30" },
+      { "daysFromNow": 10, "start": "10:00", "end": "11:00" }
+    ],
+    "meetings": [
+      {
+        "guestEmail": "ahmed.ali@student.guc.edu.eg",
+        "daysFromNow": 5,
+        "start": "11:00",
+        "end": "11:30",
+        "reason": "Choosing electives for next term"
+      },
+      {
+        "guestEmail": "ahmed.ali@student.guc.edu.eg",
+        "daysFromNow": -7,
+        "start": "10:00",
+        "end": "10:45",
+        "reason": "Review of the failed course and the study plan",
+        "attendance": "Attended",
+        "notes": "Went through the study plan. EDPT 201 is repeated this term.",
+        "followUps": [
+          { "text": "Send the list of electives you are interested in", "dueInDays": 5, "status": "Open" },
+          { "text": "Review the prerequisites of next term's courses", "dueInDays": -2, "status": "Done" }
+        ]
+      },
+      {
+        "guestEmail": "ahmed.ali@student.guc.edu.eg",
+        "daysFromNow": -14,
+        "start": "13:00",
+        "end": "13:30",
+        "reason": "Questions about the advising schedule",
+        "attendance": "No-show"
+      }
+    ]
+  },
+  {
+    "hostEmail": "minerva.mcgonagall@guc.edu.eg",
+    "location": "B3.105",
+    "open": [
+      { "daysFromNow": 6, "start": "14:00", "end": "15:00" },
+      { "daysFromNow": 13, "start": "14:00", "end": "15:00" }
+    ],
+    "meetings": [
+      {
+        "guestEmail": "mina.abdelmassih@guc.edu.eg",
+        "daysFromNow": 8,
+        "start": "09:00",
+        "end": "09:30",
+        "reason": "Advising cases that need the coordinator"
+      }
+    ]
+  }
+]

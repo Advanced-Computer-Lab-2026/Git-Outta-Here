@@ -1,6 +1,7 @@
-// Requirements: 116 — third-party calendar sync
+// Requirements: 116, 153 — third-party calendar sync
 
 const calendarService = require('../services/calendarService');
+const meetingCalendarService = require('../services/meetingCalendarService');
 const { successResponse, errorResponse } = require('../utils/response');
 
 // Wraps an async action: sends { success, message, data } or a structured error.
@@ -32,11 +33,17 @@ exports.getConnectUrl = handle(
 // Req. 116 - POST /api/calendar/connect
 // Exchanges the OAuth authorization code (no calendar password is ever handled).
 exports.connect = handle(
-  async (req) => calendarService.completeConnection({
-    userId: req.user.id,
-    code: req.body?.code,
-    state: req.body?.state,
-  }),
+  async (req) => {
+    await calendarService.completeConnection({
+      userId: req.user.id,
+      code: req.body?.code,
+      state: req.body?.state,
+    });
+    // Req. 153 - upcoming meetings are added as soon as the calendar is linked.
+    await meetingCalendarService.syncUserMeetings(req.user.id);
+    // Read after the meetings were added, so the answer counts them.
+    return calendarService.getStatus(req.user.id);
+  },
   { message: 'Google Calendar connected' }
 );
 
@@ -52,7 +59,11 @@ exports.sync = handle(
 
 // Req. 116 - POST /api/calendar/disconnect
 exports.disconnect = handle(
-  async (req) => calendarService.disconnect(req.user.id),
+  async (req) => {
+    // Req. 153 - the meeting events this app created leave the calendar with the connection.
+    await meetingCalendarService.removeUserEvents(req.user.id);
+    return calendarService.disconnect(req.user.id);
+  },
   { message: 'Google Calendar disconnected' }
 );
 

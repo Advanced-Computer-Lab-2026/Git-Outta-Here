@@ -1413,6 +1413,57 @@ button.account-menu__trigger:hover {
   background: var(--color-divider-warm);
 }
 
+.chef-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.icon-btn {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-muted-warm);
+  font: inherit;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.icon-btn:hover:not(:disabled) {
+  border-color: var(--color-border-warm);
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+}
+
+.icon-btn.is-danger:hover:not(:disabled) {
+  border-color: #e7bcbc;
+  background: #fff0f0;
+  color: #b42318;
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chef-edit-dialog {
+  width: min(100%, 520px);
+}
+
+
 @media (max-width: 720px) {
   .chef-summary-bar__sep {
     display: none;

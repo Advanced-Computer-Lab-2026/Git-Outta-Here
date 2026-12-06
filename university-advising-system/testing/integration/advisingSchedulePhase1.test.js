@@ -18,7 +18,7 @@ const advisingService = require('../../server/services/advisingService');
 jest.setTimeout(30000);
 
 describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
-  let advisorToken, coordinatorToken;
+  let advisorToken;
   let preseededStudent, preseededAdvisor, activeTerm, eligibleCourse;
 
   beforeAll(async () => {
@@ -48,11 +48,6 @@ describe('Advising Schedule Phase 1 Tests (Requirements 70 & 73)', () => {
     }
 
     // Fetch or find coordinator
-    let coordUser = await User.findOne({ role: 'COORDINATOR' });
-    if (coordUser) {
-      coordinatorToken = jwt.sign({ id: coordUser._id, role: 'COORDINATOR' }, JWT_SECRET);
-    }
-
     // Sara (semester 3) is the advising student the seed gives an unfinished draft, which Req. 74 reads back.
     preseededStudent = await Student.findOne({ studentId: '67-10002' });
     // An advisor only edits the drafts of their own students (Req. 14), so the student is assigned to this advisor.
