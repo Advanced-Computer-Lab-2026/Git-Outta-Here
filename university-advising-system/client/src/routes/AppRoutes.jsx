@@ -58,6 +58,7 @@ import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
 import AdvisorExitExamRequestPage from '../pages/advisor/ExitExamRequestPage';
 import AdvisorExitExamRequestDetailsPage from '../pages/advisor/ExitExamRequestDetailsPage';
 import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
+import AdvisorFoodOrdersPage from '../pages/advisor/FoodOrdersPage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
@@ -100,6 +101,7 @@ import AdminLayout from '../components/administrator/AdminLayout';
 import ActivityLog from '../pages/administrator/activityLog';
 import AdminExtraHoursFinancial from '../pages/administrator/ExtraHoursFinancialsPage';
 import SummerVotingPage from '../pages/administrator/SummerVotingPage';
+import FoodOutletsPage from '../pages/administrator/FoodOutletsPage';
 
 
 const gate = (element, wrapperClass = 'admin-users') => (
@@ -177,6 +179,7 @@ export default function AppRoutes() {
           <Route path="/advisor/profile" element={<AdvisorLayout>{gate(<AdvisorProfilePage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
           <Route path="/advisor/mini-game" element={<AdvisorLayout><MiniGamePage /></AdvisorLayout>} />
+          <Route path="/advisor/food-orders" element={<AdvisorLayout><AdvisorFoodOrdersPage /></AdvisorLayout>} />
         </Route>
 
         {/* Coordinator Routes */}
@@ -243,6 +246,10 @@ export default function AppRoutes() {
           <Route path="/admin/extra-hours-financials" element={<AdminLayout>{gate(<AdminExtraHoursFinancial />)}</AdminLayout>} />
           <Route path="/admin/mini-game" element={<AdminLayout><MiniGamePage /></AdminLayout>} />
           <Route path="/admin/summer-voting" element={<AdminLayout>{gate(<SummerVotingPage />)}</AdminLayout>} />
+          <Route path="/admin/outlets" element={<AdminLayout>{gate(<FoodOutletsPage/>)}</AdminLayout>} />
+          <Route path="/admin/outlets/new" element={<AdminLayout>{gate(<FoodOutletsPage />)}</AdminLayout>} />
+          <Route path="/admin/outlets/:id/edit" element={<AdminLayout>{gate(<FoodOutletsPage />)}</AdminLayout>} />
+          <Route path="/admin/outlets" element={<AdminLayout>{gate(<FoodOutletsPage />)}</AdminLayout>} />
         </Route>
       </Route>
 
