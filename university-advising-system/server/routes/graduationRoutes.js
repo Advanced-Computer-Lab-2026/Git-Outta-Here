@@ -19,6 +19,8 @@ router.put('/:id/decision', auth, role(['COORDINATOR']), controller.decidePlan);
 
 // Req. 110 / 111 / 112: view, filter and search graduation plans.
 //  /submitted is declared before /:id so it is not read as a plan id.
+// Reqs. 103, 133: the offerings the plan builder may use (declared before /:id).
+router.get('/plannable-offerings', auth, role(['ADVISOR']), controller.getPlannableOfferings);
 // Req. 114: the student's own accepted plan (declared before /:id so it is not read as a plan id).
 router.get('/my-plan', auth, role(['STUDENT']), controller.getMyPlan);
 router.get('/submitted', auth, role(['ADVISOR', 'COORDINATOR']), controller.getSubmitted);

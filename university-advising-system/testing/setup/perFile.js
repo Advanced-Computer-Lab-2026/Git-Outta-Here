@@ -14,6 +14,10 @@ process.env.JWT_SECRET = 'test-secret';
 process.env.GMAIL_USER = ''; // force the console fallback: tests never send mail
 process.env.GMAIL_APP_PASSWORD = '';
 process.env.RESEND_API_KEY = '';
+// Tests never reach Google either: a test that needs the calendar sets fake keys and mocks fetch.
+process.env.GOOGLE_CLIENT_ID = '';
+process.env.GOOGLE_CLIENT_SECRET = '';
+process.env.GOOGLE_REDIRECT_URI = '';
 
 let client;
 

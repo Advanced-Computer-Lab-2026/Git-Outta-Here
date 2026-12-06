@@ -30,7 +30,7 @@ describe('Req 59: bachelor-project eligibility with reasons', () => {
       expect(res.body.data.reasons.length).toBeGreaterThan(0);
     }
     expect((await eligibility('99-99999')).status).toBe(404);
-    expect([401, 403]).toContain((await eligibility('58-10010', sara)).status);
+    expect((await eligibility('58-10010', sara)).status).toBe(403);
   });
 });
 
@@ -58,6 +58,6 @@ describe('Req 60: the bachelor decision is saved on the draft', () => {
     expect((await decide('58-10010', { term: 'Winter 2026', takeProject: true, projectTerm: 'Summer 2026' })).status).toBe(400);
     expect((await decide('58-10010', { term: 'Winter 2026' })).status).toBe(400);
     expect((await decide('58-10010', { term: 'Spring 2099', takeProject: false })).status).toBe(404);
-    expect([401, 403]).toContain((await decide('58-10010', { term: 'Winter 2026', takeProject: false }, sara)).status);
+    expect((await decide('58-10010', { term: 'Winter 2026', takeProject: false }, sara)).status).toBe(403);
   });
 });

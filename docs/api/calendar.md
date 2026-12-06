@@ -1,11 +1,11 @@
 # Calendar Synchronization API
 
-Connect a student account to a third-party calendar using OAuth 2.0 and synchronize the student's **processed** schedule as recurring events for the teaching period.
+Connect an account to a third-party calendar using OAuth 2.0 (Req. 116, 153). Students synchronize their **processed** schedule as recurring events for the teaching period; students, advisors and coordinators receive their meetings (see the [Meetings API](meetings.md)).
 
 ## General Information
 - **Base URL**: `/api/calendar`
 - **Auth Header**: `Authorization: Bearer <token>` required on every endpoint.
-- **Access Control**: `STUDENT` only (Normal and Advising students). Staff receive `403`.
+- **Access Control**: `STUDENT`, `ADVISOR` and `COORDINATOR` for `status`, `connect` and `disconnect`; `sync` and `export` are `STUDENT` only. Administrators receive `403`.
 - **Provider**: Google Calendar (OAuth 2.0 Authorization Code with `access_type=offline`).
 - **Password policy**: the platform never requests, transmits or stores a calendar password. Only Google's access/refresh tokens are stored, AES-256-GCM encrypted, and they are excluded from every query and response.
 - **Response Format**: `{ "success": boolean, "data": any, "message": string }`.
@@ -52,6 +52,7 @@ Returns the connection state, provider availability and a preview of the schedul
       "lastSyncStatus": "SUCCESS",
       "lastSyncError": null,
       "syncedEventCount": 6,
+      "meetingEventCount": 2,
       "schedulePreview": {
         "term": "6abf8000c872370a0ea11700",
         "termName": "Winter 2026",
@@ -66,7 +67,7 @@ Returns the connection state, provider availability and a preview of the schedul
     }
   }
   ```
-- **Notes**: `status` is `CONNECTED`, `NEEDS_REAUTH` or `DISCONNECTED`. `lastSyncStatus` is `NEVER`, `SUCCESS` or `FAILED`. `schedulePreview` is `null` when no schedule exists. `reason` explains why `readyToSync` is `false` (draft status, missing term, no slots).
+- **Notes**: `lastSyncedAt`, `lastSyncStatus` and `syncedEventCount` describe the class schedule synchronization only; `meetingEventCount` is the number of meetings that have an event in this account's calendar (Req. 153). `status` is `CONNECTED`, `NEEDS_REAUTH` or `DISCONNECTED`. `lastSyncStatus` is `NEVER`, `SUCCESS` or `FAILED`. `schedulePreview` is `null` when no schedule exists. `reason` explains why `readyToSync` is `false` (draft status, missing term, no slots).
 
 ### 2. `GET /connect/:provider`
 Returns the provider consent URL. The SPA redirects the browser to it; the backend never sees the user's Google credentials.
@@ -104,6 +105,7 @@ Exchanges the authorization code returned to the client callback route for encry
   - Requires a refresh token so later syncs work without the student present.
   - Resolves the linked account email through Google userinfo (falls back to the ID token payload).
   - Encrypts and stores the access/refresh tokens; resets `status` to `CONNECTED` and clears `lastSyncError`.
+  - Adds the account's upcoming meetings to the calendar (Req. 153); the returned status already counts them.
 - **Error Codes**:
   - `400 Bad Request`: missing/invalid code, invalid or expired state, or Google withheld offline access.
   - `403 Forbidden`: state belongs to another account.
@@ -153,7 +155,7 @@ Creates (or re-creates) the recurring calendar events for the processed schedule
   - `502 Bad Gateway`: Google rejected an event.
 
 ### 5. `POST /disconnect`
-Deletes the events this account created, revokes the Google token, and removes the stored integration.
+Deletes the events this account created (schedule and meetings), revokes the Google token, and removes the stored integration.
 
 - **Response**: `200 OK`
   ```json
@@ -163,7 +165,7 @@ Deletes the events this account created, revokes the Google token, and removes t
 ### 6. `GET /export`
 Downloads the same recurring events as an iCalendar file (no Google account required).
 
-- **Query Parameters**: `termId` (optional; defaults to the latest processed schedule).
+- **Query Parameters**: `termId` (optional; defaults to the latest schedule of the current term: the Summer one while a Summer term is active, otherwise Winter or Spring).
 - **Response**: `200 OK`
   - `Content-Type: text/calendar; charset=utf-8`
   - `Content-Disposition: attachment; filename="schedule-winter-2026-70-20001.ics"`

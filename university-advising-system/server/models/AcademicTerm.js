@@ -1,6 +1,23 @@
-// Requirements: 16, 17, 118 — academic terms
+// Requirements: 16, 17, 118, 129 — academic terms
 
 const mongoose = require('mongoose');
+
+// Reqs. 129–148 — the voting and registration settings of a Summer term, and a stamp for every notice that must be
+// sent only once.
+const SummerSettingsSchema = new mongoose.Schema({
+  votingStart: { type: Date, required: true },
+  votingEnd: { type: Date, required: true },
+  minVotes: { type: Number, required: true, min: 1, default: 10 },
+  registrationDeadline: { type: Date, required: true },
+  seatHoldMinutes: { type: Number, required: true, min: 1, default: 15 },
+  votingOpenNotifiedAt: { type: Date, default: null },
+  votingReminderSentAt: { type: Date, default: null },
+  votingEndNotifiedAt: { type: Date, default: null },
+  registrationOpenNotifiedAt: { type: Date, default: null },
+  registrationReminderSentAt: { type: Date, default: null },
+  registrationEndNotifiedAt: { type: Date, default: null },
+  finalizedAt: { type: Date, default: null },
+}, { _id: false });
 
 // Academic terms, semester codes, registration windows, and active state
 const AcademicTermSchema = new mongoose.Schema({
@@ -31,18 +48,11 @@ const AcademicTermSchema = new mongoose.Schema({
   termStart: { type: Date, required: true },
   termEnd: { type: Date, required: true },
 
-  // Req. 129 — Summer term support
-termType: {
-  type: String,
-  enum: ['REGULAR', 'SUMMER'],
-  default: 'REGULAR',
-  required: true,
-},
-maxSummerCreditHours: {
-  type: Number,
-  default: null,
-  // Only set when termType === 'SUMMER'. Enforced by controller.
-},
+  // Req. 129 — Summer term support. `termType` follows the name; the limit and `summer` settings are only set
+  // for Summer terms (validated by the term controller).
+  termType: { type: String, enum: ['REGULAR', 'SUMMER'], default: 'REGULAR', required: true },
+  maxSummerCreditHours: { type: Number, default: null },
+  summer: { type: SummerSettingsSchema, default: undefined },
   // Teaching Dates
   teachingStart: { type: Date, required: true },
   teachingEnd: { type: Date, required: true },
@@ -59,31 +69,16 @@ maxSummerCreditHours: {
   probationEvaluatedAt: { type: Date, default: null },
   probationEvaluatedCount: { type: Number, default: 0 },
 }, { timestamps: true });
-AcademicTermSchema.pre('validate', function (next) {
-    if (this.termType === 'SUMMER') {
-        if (
-            !Number.isInteger(this.maxSummerCreditHours) ||
-            this.maxSummerCreditHours <= 0
-        ) {
-            this.invalidate(
-                'maxSummerCreditHours',
-                'Summer maximum credit hours must be a positive whole number.'
-            );
-        }
-
-        if (
-            this.teachingStart &&
-            this.teachingEnd &&
-            this.teachingStart >= this.teachingEnd
-        ) {
-            this.invalidate(
-                'teachingEnd',
-                'Summer teaching end must be after teaching start.'
-            );
-        }
+AcademicTermSchema.pre('validate', function checkSummer(next) {
+  if (this.termType === 'SUMMER') {
+    if (!Number.isInteger(this.maxSummerCreditHours) || this.maxSummerCreditHours <= 0) {
+      this.invalidate('maxSummerCreditHours', 'Summer maximum credit hours must be a positive whole number.');
     }
-
-    next();
+    if (this.teachingStart && this.teachingEnd && this.teachingStart >= this.teachingEnd) {
+      this.invalidate('teachingEnd', 'Summer teaching end must be after teaching start.');
+    }
+  }
+  next();
 });
 
 module.exports = mongoose.model('AcademicTerm', AcademicTermSchema);

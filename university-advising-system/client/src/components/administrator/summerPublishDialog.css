@@ -1,0 +1,27 @@
+/* Req. 133: the minimum-enrolment field inside the shared confirmation dialog. */
+.summer-publish__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #7c7767;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summer-publish__field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+}
+
+.summer-publish__field input:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: -2px;
+}

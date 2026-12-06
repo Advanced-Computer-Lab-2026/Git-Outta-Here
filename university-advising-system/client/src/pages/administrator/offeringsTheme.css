@@ -71,7 +71,9 @@
   }
 
   .offering-status.is-published { color: var(--color-status-active); }
+
   .offering-status.is-draft { color: #7c7767; }
+
   .offering-status.is-conflict { color: #93000a; }
 
   /* Row actions: left-aligned in the Actions column. */
@@ -190,6 +192,7 @@
   }
 
   .offering-slots-card__note.is-done { color: var(--color-status-active); }
+
   .offering-slots-card__note.is-missing { color: #6d5e0f; }
 
   /* Conflicts: a flat list, danger text, no tinted boxes. */
@@ -326,8 +329,7 @@
   /* ── Dialogs built on the shared Modal (duplicate, slot, offering form) ── */
 
   .admin-offerings__duplicate-modal,
-  .admin-offerings__slot-modal,
-  .admin-offerings__guard-modal {
+.admin-offerings__slot-modal {
     background: rgba(30, 27, 19, 0.4) !important;
   }
 
@@ -493,30 +495,13 @@
     box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
   }
 
-  .offerings-list .offering-form-modal__span-1 {
-    color: #93000a;
-  }
+  
 
-  .offerings-list .admin-courses__section-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 12px;
-  }
+  
 
-  .offerings-list .admin-courses__section-header h3 {
-    margin: 0;
-    color: #1e1b13;
-    font-size: 14px;
-    font-weight: 650;
-  }
+  
 
-  .offerings-list .admin-courses__section-hint,
-  .offerings-list .admin-courses__prereq-counter-text {
-    color: #7c7767;
-    font-size: 13px;
-  }
+  
 
   .offerings-list .admin-courses__prerequisite-search {
     box-sizing: border-box;
@@ -621,16 +606,16 @@
   }
 
   @media (max-width: 900px) {
-    .offerings-list .admin-courses__prereq-table {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
+  .offerings-list .admin-courses__prereq-table {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+}
 
   @media (max-width: 560px) {
-    .offerings-list .admin-courses__prereq-table {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
+  .offerings-list .admin-courses__prereq-table {
+        grid-template-columns: minmax(0, 1fr);
+      }
+}
 
   /* Slot dialog: plain labels, 40px controls, white footer, Cancel outlined and Save olive. */
   .admin-offerings__slot-modal .admin-slot-modal__filter-heading {

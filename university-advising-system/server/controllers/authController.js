@@ -25,7 +25,7 @@ exports.login = async (req, res, next) => {
 exports.forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    const result = await authService.forgotPassword(email);
+    await authService.forgotPassword(email);
     return successResponse(
       res,
       {}, // deliberately empty — do not leak `sent` to real clients

@@ -1,6 +1,6 @@
 
 // Requirements: 22–27 — course offerings
-// Summer additions: Requirements 132–133
+// Summer additions: Requirements 130, 133, 135
 
 const mongoose = require('mongoose');
 
@@ -27,11 +27,6 @@ const courseOfferingSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-     votingRound: { 
-      type: mongoose.Schema.Types.ObjectId, 
-      ref: 'VotingRound', 
-      index: true 
-    },
     instructors: {
       type: [{ type: String, trim: true }],
       validate: [(v) => v.length > 0, 'At least one instructor is required.'],
@@ -48,17 +43,12 @@ const courseOfferingSchema = new mongoose.Schema(
       enum: PUBLICATION_STATUSES,
       default: 'draft',
     },
-    evaluationStatus: {
-  type: String,
-  enum: ['pending', 'completed'],
-  default: 'pending',
-},
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
 
-    // Summer requirements 132–133
+    // Req. 133 — a Summer offering is cancelled at finalization when fewer students than this paid.
     minEnrollment: {
       type: Number,
       min: 1,
@@ -66,14 +56,6 @@ const courseOfferingSchema = new mongoose.Schema(
         validator: Number.isInteger,
         message: 'Minimum enrollment must be a whole number.',
       },
-    },
-    price: {
-      type: Number,
-      min: 0,
-      default: 0,
-    },
-    registrationDeadline: {
-      type: Date,
     },
   },
   { timestamps: true }

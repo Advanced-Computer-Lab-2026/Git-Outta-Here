@@ -62,9 +62,10 @@ describe('event building and .ics generation (no server needed)', () => {
 });
 
 describe('HTTP contract', () => {
-  test('TC-203: unauthenticated requests are rejected and staff cannot use the student calendar endpoints', async () => {
+  test('TC-203: unauthenticated requests are rejected and staff cannot synchronize or export a student schedule', async () => {
     expect((await api.get('/api/calendar/status')).status).toBe(401);
-    expect((await api.get('/api/calendar/status', advisor)).status).toBe(403);
+    expect((await api.post('/api/calendar/sync', advisor, {})).status).toBe(403);
+    expect((await api.get('/api/calendar/export', advisor)).status).toBe(403);
   });
 
   test('TC-203, TC-204: status shows provider and connection state and never exposes tokens', async () => {
@@ -102,15 +103,15 @@ describe('HTTP contract', () => {
   });
 
   test('TC-327: a schedule that is not processed cannot be synchronised or exported', async () => {
-    expect([409, 404]).toContain((await api.get('/api/calendar/export', sara)).status);
+    expect((await api.get('/api/calendar/export', sara)).status).toBe(404);
     await model('CalendarIntegration').create({ user: (await model('User').findOne({ email: A.sara.email }))._id, provider: 'google', status: 'CONNECTED', accessToken: util('tokenCrypto').encrypt('access'), refreshToken: util('tokenCrypto').encrypt('refresh'), tokenExpiresAt: new Date(Date.now() + 3600000) });
     const res = await api.post('/api/calendar/sync', sara, {});
-    expect([409, 404, 400]).toContain(res.status);
+    expect(res.status).toBe(404);
   });
 
   test('syncing without a connected calendar is refused', async () => {
     const res = await api.post('/api/calendar/sync', nadia, {});
-    expect([409, 401]).toContain(res.status);
+    expect(res.status).toBe(409);
   });
 });
 
@@ -146,7 +147,7 @@ describe('connected calendar', () => {
     const res = await api.post('/api/calendar/disconnect', nadia, {});
     expect(res.status).toBe(200);
     expect(await model('CalendarIntegration').countDocuments({ user: (await model('User').findOne({ email: A.nadia.email }))._id })).toBe(0);
-    expect([409, 401]).toContain((await api.post('/api/calendar/sync', nadia, {})).status);
+    expect((await api.post('/api/calendar/sync', nadia, {})).status).toBe(409);
     expect(service('calendarService')).toBeTruthy();
   });
 });

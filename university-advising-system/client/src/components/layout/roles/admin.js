@@ -24,7 +24,6 @@ const navigationGroups = [
       { to: '/admin/terms', label: 'Academic Terms', match: ['/admin/terms', '/admin/academic-terms'] },
       { to: '/admin/courses', label: 'Course Catalog' },
       { to: '/admin/offerings', label: 'Course Offerings', match: ['/admin/offerings', '/offerings'] },
-      { to: '/admin/summer-voting', label: 'Summer Voting' },
     ],
   },
   {
@@ -84,13 +83,13 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/admin/terms/new') return 'Create Term';
   if (/^\/admin\/terms\/[^/]+\/edit$/.test(pathname)) return 'Edit Academic Term';
   if (pathname === '/admin/courses') return 'Course Catalog';
+  if (pathname === '/admin/import') return 'Bulk Course Import';
   if (pathname === '/admin/courses/new') return 'Create Course';
   if (/^\/admin\/courses\/[^/]+\/edit$/.test(pathname)) return 'Edit Course';
   if (pathname.startsWith('/admin/students/') && pathname.endsWith('/history')) return 'Scheduling History';
   if (pathname === '/admin/activity') return 'Activity History';
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname.startsWith('/admin/students/')) return 'Student Details';
-  if (pathname === '/admin/summer-voting') return 'Summer Voting';
   if (pathname === '/admin/outlets') return 'Outlets';
   if (pathname === '/admin/outlets/new') return 'Create Outlet';
   if (/^\/admin\/outlets\/[^/]+\/edit$/.test(pathname)) return 'Edit Outlet';

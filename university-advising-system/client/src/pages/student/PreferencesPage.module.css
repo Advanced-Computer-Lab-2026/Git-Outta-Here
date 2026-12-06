@@ -179,13 +179,6 @@
   font-size: 13px;
 }
 
-.checkboxInput {
-  width: 16px;
-  height: 16px;
-  accent-color: #171717;
-  cursor: pointer;
-}
-
 .priorityList {
   display: flex;
   flex-direction: column;
@@ -274,7 +267,6 @@
   line-height: 1.5;
 }
 
-
 .dayBtn:disabled,
 .textArea:disabled {
   cursor: default;
@@ -312,91 +304,91 @@
 
 @media (max-width: 900px) {
   .fitSchedule :global(.admin-schedule__table) th,
-  .fitSchedule :global(.admin-schedule__table) td {
-    padding: 6px 4px;
-    font-size: 11px;
-  }
+    .fitSchedule :global(.admin-schedule__table) td {
+      padding: 6px 4px;
+      font-size: 11px;
+    }
 
-  .fitSchedule :global(.admin-schedule__slot) strong,
-  .fitSchedule :global(.admin-schedule__slot) span {
-    font-size: 11px;
-  }
+    .fitSchedule :global(.admin-schedule__slot) strong,
+    .fitSchedule :global(.admin-schedule__slot) span {
+      font-size: 11px;
+    }
 }
 
 /* Phone: the schedule takes the whole card (arrows move under it) and each slot shows its code and type only. */
 @media (max-width: 600px) {
   .corner {
-    width: 24%;
-  }
+      width: 24%;
+    }
 
-  .corner,
-  .prefTable thead th,
-  .dayBtn {
-    padding: 6px 4px !important;
-    font-size: 10px;
-    letter-spacing: 0;
-    overflow-wrap: anywhere;
-  }
+    .corner,
+    .prefTable thead th,
+    .dayBtn {
+      padding: 6px 4px !important;
+      font-size: 10px;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
 
-  .daySub,
-  .cellBtn.cellBtnPrefer,
-  .cellBtn.cellBtnAvoid {
-    font-size: 10px;
-  }
+    .daySub,
+    .cellBtn.cellBtnPrefer,
+    .cellBtn.cellBtnAvoid {
+      font-size: 10px;
+    }
 
-  .cellBtn {
-    padding: 2px;
-  }
+    .cellBtn {
+      padding: 2px;
+    }
 
-  .fitSchedule :global(.swap-carousel__card) {
-    grid-template-columns: 1fr 1fr;
-    padding: 8px;
-  }
+    .fitSchedule :global(.swap-carousel__card) {
+      grid-template-columns: 1fr 1fr;
+      padding: 8px;
+    }
 
-  .fitSchedule :global(.swap-carousel__header),
-  .fitSchedule :global(.swap-carousel__grid) {
-    grid-column: 1 / -1;
-  }
+    .fitSchedule :global(.swap-carousel__header),
+    .fitSchedule :global(.swap-carousel__grid) {
+      grid-column: 1 / -1;
+    }
 
-  .fitSchedule :global(.swap-carousel__arrow) {
-    grid-row: 3;
-  }
+    .fitSchedule :global(.swap-carousel__arrow) {
+      grid-row: 3;
+    }
 
-  .fitSchedule :global(.swap-carousel__arrow--prev) {
-    grid-column: 1;
-    justify-self: end;
-  }
+    .fitSchedule :global(.swap-carousel__arrow--prev) {
+      grid-column: 1;
+      justify-self: end;
+    }
 
-  .fitSchedule :global(.swap-carousel__arrow--next) {
-    grid-column: 2;
-    justify-self: start;
-  }
+    .fitSchedule :global(.swap-carousel__arrow--next) {
+      grid-column: 2;
+      justify-self: start;
+    }
 
-  .fitSchedule :global(.admin-schedule__table) :global(.admin-schedule__day-heading) {
-    width: 22%;
-  }
+    .fitSchedule :global(.admin-schedule__table) :global(.admin-schedule__day-heading) {
+      width: 22%;
+    }
 
-  /* Day names in normal case, so "Wednesday" fits the narrow day column on one line. */
-  .fitSchedule :global(.admin-schedule__table) :global(.admin-schedule__day) {
-    text-transform: none;
-  }
+    /* Day names in normal case, so "Wednesday" fits the narrow day column on one line. */
+    .fitSchedule :global(.admin-schedule__table) :global(.admin-schedule__day) {
+      text-transform: none;
+    }
 
-  .fitSchedule :global(.admin-schedule__table) th,
-  .fitSchedule :global(.admin-schedule__table) td {
-    padding: 4px 2px;
-    font-size: 9px;
-    letter-spacing: 0;
-    overflow-wrap: anywhere;
-  }
+    .fitSchedule :global(.admin-schedule__table) th,
+    .fitSchedule :global(.admin-schedule__table) td {
+      padding: 4px 2px;
+      font-size: 9px;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
 
-  .fitSchedule :global(.admin-schedule__slot) strong,
-  .fitSchedule :global(.admin-schedule__slot) span {
-    font-size: 9px;
-  }
+    .fitSchedule :global(.admin-schedule__slot) strong,
+    .fitSchedule :global(.admin-schedule__slot) span {
+      font-size: 9px;
+    }
 
-  /* Order inside a slot: code, name, type, room. */
-  .fitSchedule :global(.admin-schedule__slot-name),
-  .fitSchedule :global(.admin-schedule__slot) span:last-child {
-    display: none;
-  }
+    /* Order inside a slot: code, name, type, room. */
+    .fitSchedule :global(.admin-schedule__slot-name),
+    .fitSchedule :global(.admin-schedule__slot) span:last-child {
+      display: none;
+    }
 }

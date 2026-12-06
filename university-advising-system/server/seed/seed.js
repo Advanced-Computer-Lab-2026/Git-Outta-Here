@@ -33,6 +33,8 @@ const Wallet = require('../models/Wallet');
 const Notification = require('../models/Notification');
 const WalletTransaction = require('../models/WalletTransaction');
 const GraduationPlan = require('../models/GraduationPlan');
+const OfficeHourSlot = require('../models/OfficeHourSlot');
+const Meeting = require('../models/Meeting');
 const ExitExamRequest = require('../models/ExitExamRequest');
 const FoodOutlet = require('../models/FoodOutlet');
 const FoodOrder = require('../models/FoodOrder');
@@ -62,6 +64,8 @@ const activityHistoryData = require('./data/activityHistory.json');
 const advisingSchedulesData = require('./data/advisingSchedules.json');
 const slotChangeRequestsData = require('./data/slotChangeRequests.json');
 const removalRequestsData = require('./data/removalRequests.json');
+const officeHoursData = require('./data/officeHours.json');
+const { localToUtc } = require('../services/calendarService');
 const chefsData = require('./data/chefs.json');
 const foodOutletsData = require('./data/foodOutlets.json');
 const foodOrdersData = require('./data/foodOrders.json');
@@ -172,6 +176,8 @@ async function seedAcademicTerm() {
     teachingEnd: new Date(t.teachingEnd),
     advisingDeadline: new Date(t.advisingDeadline),
     scheduleSwapDeadline: new Date(t.scheduleSwapDeadline),
+    // Req. 129 — the Summer term carries its credit-hour limit and voting / registration settings.
+    ...(t.termType && { termType: t.termType, maxSummerCreditHours: t.maxSummerCreditHours, summer: t.summer }),
     ...(t.status === 'ACTIVE' ? activeTermDates() : {}),
   }));
 
@@ -310,25 +316,15 @@ async function seedNormalStudents() {
 }
 
 /**
- * 6. Transcripts / Academic Records Seeding
+ * 6. Transcripts / Academic Records Seeding (advising students only; normal students have no transcript)
  * Deterministic, progression-correct completed history:
  * - Completed per student for semesters < currentSemester with year+season taken
  * - Winter (odd sem) / Spring (even sem); Summer reserved for retakes
  * - Current courses are derived from processed schedules at read time (grades "-")
  */
 async function seedTranscripts() {
-  const allStudents = await Student.find({}).populate({ path: 'user', select: 'email' }).lean();
+  const allStudents = await Student.find({ studentType: 'ADVISING' }).populate({ path: 'user', select: 'email' }).lean();
   const allCourses = await Course.find({}).lean();
-  const coursesById = new Map(allCourses.map((c) => [c._id.toString(), c]));
-  const processed = await ProcessedSchedule.find({}).lean();
-  const processedByStudent = new Map();
-  processed.forEach((p) => {
-    const key = p.student.toString();
-    const prev = processedByStudent.get(key);
-    if (!prev || new Date(p.updatedAt || p.createdAt || 0) >= new Date(prev.updatedAt || prev.createdAt || 0)) {
-      processedByStudent.set(key, p);
-    }
-  });
 
   const passingGrades = ['A', 'A-', 'B+', 'B', 'B-', 'C+'];
   const recordsToInsert = [];
@@ -587,8 +583,10 @@ async function seedCourseSlots(termMap, offeringMap) {
     }
   }
 
-  // Ensure every published course offering has all required component slots seeded without location or instructor overlaps
-  const publishedOfferings = await CourseOffering.find({ publicationStatus: 'published' })
+  // Ensure every published offering, and every offering on a Summer voting list (Req. 130: it must be publishable after
+  // voting), has all required component slots seeded without location or instructor overlaps
+  const summerTermIds = (await AcademicTerm.find({ termType: 'SUMMER' }).select('_id').lean()).map((t) => t._id);
+  const offeringsNeedingSlots = await CourseOffering.find({ $or: [{ publicationStatus: 'published' }, { term: { $in: summerTermIds } }] })
     .populate('course')
     .lean();
   const autoSlots = [];
@@ -645,8 +643,8 @@ async function seedCourseSlots(termMap, offeringMap) {
     return null;
   }
 
-  for (let i = 0; i < publishedOfferings.length; i++) {
-    const off = publishedOfferings[i];
+  for (let i = 0; i < offeringsNeedingSlots.length; i++) {
+    const off = offeringsNeedingSlots[i];
     const course = off.course;
     if (!course) continue;
     const existing = await CourseSlot.find({ offering: off._id }).lean();
@@ -685,7 +683,7 @@ async function seedCourseSlots(termMap, offeringMap) {
 
   if (autoSlots.length > 0) {
     await CourseSlot.insertMany(autoSlots);
-    console.log(`Auto-seeded ${autoSlots.length} missing course slots for published offerings`);
+    console.log(`Auto-seeded ${autoSlots.length} missing course slots`);
   }
 }
 
@@ -854,6 +852,80 @@ async function seedRemovalRequests() {
     await refreshWorkflowStatus(student._id);
   }
   console.log(`Inserted ${removalRequestsData.length} mandatory-course removal requests`);
+}
+
+/**
+ * Office hours and meetings (Req. 149-155), dated from the seed run so there is always something upcoming and
+ * something past. They are in person only: an online time needs a connected Google Calendar, which cannot be seeded.
+ * No office hours fall on a Friday, so such a date moves one day away from today.
+ */
+async function seedOfficeHours() {
+  const timezone = config.UNIVERSITY_TIMEZONE || 'Africa/Cairo';
+  const dayFromNow = (days) => {
+    const date = new Date(Date.now() + 86400000 * days);
+    if (date.getUTCDay() === 5) date.setUTCDate(date.getUTCDate() + (days < 0 ? -1 : 1));
+    return date;
+  };
+  const at = (date, time) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return localToUtc(timezone, date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hours, minutes);
+  };
+  const byEmail = async (email) => {
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) throw new Error(`Office hours name an unknown account: ${email}`);
+    return user;
+  };
+  let times = 0;
+  let meetings = 0;
+
+  for (const entry of officeHoursData) {
+    const host = await byEmail(entry.hostEmail);
+    const slotAt = (item, extra = {}) => {
+      const day = dayFromNow(item.daysFromNow);
+      return {
+        host: host._id,
+        hostRole: host.role,
+        startsAt: at(day, item.start),
+        endsAt: at(day, item.end),
+        modes: ['in_person'],
+        location: entry.location,
+        ...extra,
+      };
+    };
+    await OfficeHourSlot.insertMany(entry.open.map((item) => slotAt(item)));
+    times += entry.open.length;
+
+    for (const item of entry.meetings) {
+      const guest = await byEmail(item.guestEmail);
+      const student = guest.role === 'STUDENT' ? await Student.findOne({ user: guest._id }) : null;
+      const meetingId = new mongoose.Types.ObjectId();
+      const slot = await OfficeHourSlot.create(slotAt(item, { status: 'Booked', meeting: meetingId }));
+      const bookedAt = new Date(Math.min(Date.now(), slot.startsAt.getTime()) - 86400000 * 3);
+      const dueDate = (days) => new Date(Date.now() + 86400000 * days).toISOString().slice(0, 10);
+      await Meeting.create({
+        _id: meetingId,
+        slot: slot._id,
+        host: host._id,
+        hostRole: host.role,
+        guest: guest._id,
+        guestRole: guest.role,
+        student: student?._id || null,
+        startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
+        mode: 'in_person',
+        location: entry.location,
+        reason: item.reason,
+        attendance: item.attendance || null,
+        notes: item.notes || '',
+        followUps: (item.followUps || []).map((f) => ({ text: f.text, dueDate: dueDate(f.dueInDays), status: f.status })),
+        timeSetAt: bookedAt,
+        history: [{ action: 'Booked', by: guest._id, at: bookedAt, detail: 'in person' }],
+      });
+      times += 1;
+      meetings += 1;
+    }
+  }
+  console.log(`Inserted ${times} office hour times and ${meetings} meetings`);
 }
 
 /**
@@ -1194,6 +1266,7 @@ async function seed() {
     await seedAdvisingSchedules(slotIndex);
     await seedSlotChangeRequests();
     await seedRemovalRequests();
+    await seedOfficeHours();
 
     // Seed standard schedule templates for normal students (Req 28, 30, 34, 35)
     const templatesToSeed = [

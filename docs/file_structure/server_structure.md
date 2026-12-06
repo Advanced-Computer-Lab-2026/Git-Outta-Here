@@ -26,6 +26,7 @@ university-advising-system/server/
 │   ├── extraHoursController.js           # Manages requests for extra academic hours
 │   ├── graduationController.js           # Logic for graduation plans and tracking
 │   ├── mandatoryCourseController.js      # Mandatory-course removal requests list, detail and response (Req. 65-69)
+│   ├── meetingController.js              # Office hours and meetings (Req. 149-155)
 │   ├── notificationController.js         # Manages system notifications and alerts
 │   ├── offeringController.js             # Manages course offerings per term
 │   ├── paymentController.js              # Processes payments for extra hours/services
@@ -34,6 +35,7 @@ university-advising-system/server/
 │   ├── scheduleController.js             # Core logic for creating and managing student schedules
 │   ├── slotChangeController.js           # Handles requests to change time slots
 │   ├── studentController.js              # Manages student profiles and academic records
+│   ├── summerController.js               # Summer voting, registration, payment, requests, results and finalization (Req. 129-148)
 │   ├── swapController.js                 # Logic for swapping slots between students
 │   ├── templateController.js             # Manages schedule templates
 │   ├── termController.js                 # Handles academic term definitions
@@ -62,14 +64,19 @@ university-advising-system/server/
 │   ├── ExtraHoursRequest.js              # Schema for extra hours requests
 │   ├── GraduationPlan.js                 # Schema for tracking a student's path to graduation
 │   ├── MandatoryCourseRemovalRequest.js  # Schema for mandatory course waivers
+│   ├── Meeting.js                        # Schema for booked meetings, their changes and records (Req. 150-155)
 │   ├── Notification.js                   # Schema for system notifications
+│   ├── OfficeHourSlot.js                 # Schema for published office hour times (Req. 149-151)
 │   ├── Payment.js                        # Schema for completed financial transactions
 │   ├── ProcessedSchedule.js              # Schema for finalized student schedules
 │   ├── RegisteredStaff.js                # Schema for university staff registry
+│   ├── ReminderPreference.js             # Schema for meeting reminder times (Req. 152)
 │   ├── ScheduleActivity.js               # Audit entry written when an advisor is assigned to a student
 │   ├── ScheduleTemplate.js               # Schema for reusable schedule patterns
 │   ├── SchedulingPreference.js           # Schema for student/advisor time preferences
 │   ├── SlotChangeRequest.js              # Schema for requests to move a course slot
+│   ├── SummerRegistration.js             # Schema for Summer seats and waiting-list entries (Req. 135, 137-141)
+│   ├── SummerVote.js                     # Schema for a student's Summer course vote (Req. 130, 132, 136)
 │   ├── Student.js                        # Schema for student academic and personal data
 │   ├── SwapRequest.js                    # Schema for slot swap requests between users
 │   ├── User.js                           # Core user account schema (credentials, roles)
@@ -86,6 +93,7 @@ university-advising-system/server/
 │   ├── extraHoursRoutes.js               # Routes for /api/extra-hours
 │   ├── graduationRoutes.js               # Routes for /api/graduation
 │   ├── mandatoryCourseRoutes.js          # Routes for /api/mandatory-courses
+│   ├── meetingRoutes.js                  # Routes for /api/meetings (Req. 149-155)
 │   ├── notificationRoutes.js             # Routes for /api/notifications
 │   ├── offeringRoutes.js                 # Routes for /api/offerings
 │   ├── paymentRoutes.js                  # Routes for /api/payments
@@ -95,6 +103,7 @@ university-advising-system/server/
 │   ├── scheduleRoutes.js                 # Routes for /api/schedule
 │   ├── slotChangeRoutes.js               # Routes for /api/slot-change
 │   ├── studentRoutes.js                  # Routes for /api/students
+│   ├── summerRoutes.js                   # Routes for /api/summer (Req. 129-148)
 │   ├── templateRoutes.js                 # Routes for /api/templates
 │   ├── termRoutes.js                     # Routes for /api/terms
 │   ├── userRoutes.js                     # Routes for /api/users
@@ -112,20 +121,39 @@ university-advising-system/server/
 │   ├── emailService.js                   # Sends transactional emails via SMTP
 │   ├── extraHoursLimitService.js         # The extra-hours limit of a student for a term (Req. 83)
 │   ├── graduationPlanQueryService.js     # Graduation plan list, filter and search queries (Req. 110-112)
+│   ├── meetingCalendarService.js         # Meeting calendar events, Meet links and .ics files (Req. 150, 151, 153)
+│   ├── meetingNotificationService.js     # Meeting in-app and email notices
+│   ├── meetingReminderService.js         # Reminder preferences and the timed meeting jobs (every minute)
+│   ├── meetingRules.js                   # Shared rules of office hours and meetings
+│   ├── meetingService.js                 # Booking, changes, cancellation and records of meetings (Req. 150-155)
 │   ├── notificationService.js            # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
 │   ├── notificationTemplates.js          # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js                # Logic for managing course availability
+│   ├── officeHourService.js              # Publishing and listing office hour times (Req. 149, 150)
 │   ├── probationService.js               # Req. 118 term-ordinal/streak evaluation, warning email and scheduler
 │   ├── removalRequestExpiryService.js    # Expires pending mandatory-course removal requests at the advising deadline (Req. 16, 17, 64-69)
 │   ├── slotChangeService.js              # Slot-change details, alternatives and approve/reject decisions, expiration scheduler
+│   ├── summerFinalizationService.js      # Finalizes Summer offerings (cancel and refund) and Summer schedules (Req. 135, 140, 141, 148)
+│   ├── summerNotificationService.js      # Summer in-app and email notices
+│   ├── summerOfferingRules.js            # Voting-list lock and publication rules of Summer offerings (Req. 130, 133)
+│   ├── summerPaymentService.js           # Summer tuition by wallet or Stripe, and wallet refunds (Req. 135, 139)
+│   ├── summerRegistrationService.js      # Summer registration, seat holds and the waiting list (Req. 137, 138, 147)
+│   ├── summerRequestService.js           # Add summer course requests (Req. 142-144)
+│   ├── summerRules.js                    # Summer term settings, phases, eligibility and price
+│   ├── summerSchedulerService.js         # Timed Summer events: notices, seat releases, warnings (every minute)
+│   ├── summerSeating.js                  # Pure choice of a clash-free group (Req. 137)
+│   ├── summerVotingService.js            # Summer voting and vote totals (Req. 130, 132, 136)
 │   ├── swapExpiryService.js              # Expires open whole-schedule swaps after the swap deadline, expiration scheduler (Req. 6, 38)
 │   ├── templateAssignmentService.js      # Assigns students to standard schedule templates (Req. 28-30)
 │   └── userProfileService.js             # Logic for managing and updating user profiles
 ├── assets/                               # Static files used by generated documents
 │   └── guc.png                           # University logo drawn at the top right of the receipt, deferred-confirmation and transcript PDFs
-├── uploads/
+├── uploads/                              # Temporary CSV uploads; created when the server starts, not stored in the repository
 ├── utils/                                # Helper utilities
 │   ├── emailValidator.js                 # Utility to check email formats
+│   ├── advisorScope.js                   # Which students an advisor may see and act on
+│   ├── currentSchedule.js                # Which processed schedule is current when a Summer term exists (Req. 141)
+│   ├── handle.js                         # Wraps a controller action that returns data or throws a service error
 │   ├── notificationEvents.js             # Req. 117/119/120/121 notification type/event catalogue and student audience rules
 │   ├── otp.js                            # Utility for generating one-time passwords
 │   ├── password.js                       # Utility for password hashing/comparison
@@ -133,8 +161,12 @@ university-advising-system/server/
 │   ├── pdfLogo.js                        # Draws the black / red / gold top stripe and the university logo (assets/guc.png) at the top right of a PDF page; the logo is skipped if the file is missing
 │   ├── receiptPdf.js                     # Utility for creating payment receipt, deferred-payment confirmation and refund record PDFs
 │   ├── response.js                       # Utility for standardized API responses
+│   ├── serviceError.js                   # Error a service throws to answer with a given status
+│   ├── slotIdentity.js                   # Which schedule slot a slot-change request is about
+│   ├── slotRequirements.js               # Slots a course needs per component
 │   ├── scheduleVisibility.js             # A schedule not processed by its term's advising deadline is hidden from the student (Req. 16, 17)
 │   ├── slotLinking.js                    # Seed helper linking template/schedule slots to course slots
+│   ├── stripe.js                         # The Stripe client (test mode), null without a key
 │   ├── tokenCrypto.js                    # AES-256-GCM encryption for stored OAuth tokens
 │   ├── transcriptData.js                 # Utility for building transcript data
 │   ├── transcriptPdf.js                  # Utility for generating PDF transcripts

@@ -104,11 +104,6 @@ export default function ExtraHoursDecisionHistory({
       ? 'Rejected'
       : 'Pending Review'
   );
-  const coordinatorDecision = data?.coordinatorDecision || {
-    decision: request?.status || 'PENDING',
-    responseNote: request?.coordinatorResponse || 'Decision pending coordinator review.',
-    decidedAt: request?.updatedAt
-  };
   const chronologicalTimeline = data?.timeline || [];
   const timeline = newestFirst ? [...chronologicalTimeline].reverse() : chronologicalTimeline;
 

@@ -79,22 +79,6 @@ export default function InteractiveLoadingScreen({
   // Target Tap state
   const [target, setTarget] = useState({ xPct: 50, yPct: 50, keyId: 1 });
 
-  // Commented-out keyboard skip shortcut (kept in case manual skip is needed elsewhere):
-  // useEffect(() => {
-  //   if (!isReady || !onSkip) return undefined;
-  //   const handleKeyDown = (event) => {
-  //     if (event.key === 'Enter' || event.key === ' ') {
-  //       const tag = event.target?.tagName;
-  //       if (tag !== 'BUTTON' && tag !== 'INPUT') {
-  //         event.preventDefault();
-  //         onSkip();
-  //       }
-  //     }
-  //   };
-  //   window.addEventListener('keydown', handleKeyDown);
-  //   return () => window.removeEventListener('keydown', handleKeyDown);
-  // }, [isReady, onSkip]);
-
   // Bubble motion loop
   useEffect(() => {
     if (mode !== 'bubbles') return undefined;
@@ -232,21 +216,6 @@ export default function InteractiveLoadingScreen({
             </button>
           </div>
         )}
-
-        {/* Exit / Skip to Page button commented out for future reuse:
-        {onSkip && (
-          <div className="interactive-loader__controls">
-            <button
-              type="button"
-              className="interactive-loader__skip-btn"
-              disabled={!isReady}
-              onClick={onSkip}
-            >
-              {isReady ? 'Skip to Page' : 'Preparing…'}
-            </button>
-          </div>
-        )}
-        */}
       </div>
 
       <div className="interactive-loader__arena">

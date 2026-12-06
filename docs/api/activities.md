@@ -60,6 +60,8 @@ Marks every unread notification for the authenticated user as read.
 
 `type` is the coarse category; `metadata.event` is the exact lifecycle transition.
 
+Summer notices use `SUMMER_VOTING`, `SUMMER_REGISTRATION` and `SUMMER_PAYMENT`; their student audience is Advising students, and the timed ones are listed in [summer.md](summer.md#timed-events).
+
 | Type | Event(s) | Audience | Trigger |
 |---|---|---|---|
 | `SWAP_REQUEST` | `OPEN`, `COMPLETED` | Normal Student | Swap request published (owner + mutually eligible students) or completed (both participants). |
@@ -101,7 +103,7 @@ Notifications are also pushed over Socket.IO so the bell and list update without
 ## Activity & Audit Endpoints (`/api/activity`)
 
 ### 1. Routes
-- `GET /` (COORDINATOR, ADMINISTRATOR), `GET /student/:studentId` (COORDINATOR, ADMINISTRATOR), `GET /:activityId` (COORDINATOR, ADMINISTRATOR), `POST /` (COORDINATOR, ADMINISTRATOR, ADVISOR)
+- `GET /` (COORDINATOR, ADMINISTRATOR), `GET /student/:studentId` (COORDINATOR, ADMINISTRATOR), `GET /:activityId` (COORDINATOR, ADMINISTRATOR). There is no create, update or delete route: entries are written by the services that process and reopen schedules.
 - **Purpose**: Provides an audit trail of critical system changes (e.g., advisor assignments).
 - **Who can read it** (Req. 123): the schedule processing and reopening history is for the Coordinator and Administrator only. Advisors and students receive `403` on every read route (including `/api/advisors/students/:studentIdentifier/activity` and `/history`, which only the Coordinator may use). There is no student history endpoint; a student's slot change requests come from `/api/schedules`.
 

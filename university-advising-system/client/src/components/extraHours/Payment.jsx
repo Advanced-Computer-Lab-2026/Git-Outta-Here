@@ -306,7 +306,6 @@ export default function Payment({
       {askDeferral && (
         <ConfirmDialog
           idPrefix="defer-extra-hours"
-          eyebrow="Extra Credit Hours"
           title="Add this fee to your next installment?"
           description={`EGP ${totalCost.toLocaleString()} will be added to your next university installment and your extra hours activate now.`}
           confirmLabel="Confirm"

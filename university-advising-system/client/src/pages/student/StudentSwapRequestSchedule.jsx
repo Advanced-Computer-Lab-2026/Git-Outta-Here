@@ -128,7 +128,6 @@ export default function StudentSwapRequestSchedule() {
       {confirming && (
         <ConfirmDialog
           idPrefix="swap-complete"
-          eyebrow="Schedule Swap"
           title={`Move to Group ${request.requesterGroup}?`}
           description="You will switch schedules with this student."
           tone="primary"

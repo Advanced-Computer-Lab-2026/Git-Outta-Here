@@ -1,7 +1,5 @@
 // X-01 / X-02: every route is only reachable by the roles the requirements name.
 // Each row lists the roles that ARE allowed; every other role must get 401/403.
-// Rows in KNOWN_GAPS currently let a denied role through (see testing/BUG_REPORT.md) and are
-// registered as known failures so the suite stays green but fails loudly when fixed.
 const { ACCOUNTS: A, api, connect, disconnect, tokenFor } = require('../../helpers');
 
 const ID = '000000000000000000000001';
@@ -56,14 +54,17 @@ const ROUTES = [
   ['TC-463', 123, 'get', '/api/activity', ['COORDINATOR', 'ADMINISTRATOR']],
   ['X-02', 118, 'post', '/api/probation/evaluate', ['COORDINATOR', 'ADMINISTRATOR']],
   ['X-02', 121, 'post', '/api/schedules/reminders/evaluate', ['COORDINATOR', 'ADMINISTRATOR']],
-  ['X-02', 116, 'get', '/api/calendar/status', ['STUDENT']],
+  // Req. 153 opened the calendar connection to staff; synchronizing and exporting the schedule stays with students.
+  ['X-02', 153, 'get', '/api/calendar/status', ['STUDENT', 'ADVISOR', 'COORDINATOR']],
+  ['X-02', 116, 'post', '/api/calendar/sync', ['STUDENT']],
+  ['X-02', 116, 'get', '/api/calendar/export', ['STUDENT']],
+  ['X-02', 149, 'post', '/api/meetings/slots', ['ADVISOR', 'COORDINATOR']],
+  ['X-02', 150, 'post', '/api/meetings', ['STUDENT', 'ADVISOR']],
+  ['X-02', 154, 'put', `/api/meetings/${ID}/record`, ['ADVISOR', 'COORDINATOR']],
   ['X-02', 94, 'get', '/api/deferred-charges', ['COORDINATOR', 'ADMINISTRATOR']],
   ['X-02', 10, 'get', '/api/users', ['ADMINISTRATOR']],
   ['X-02', 47, 'get', '/api/slot-changes', ['COORDINATOR']],
 ];
-
-// Routes that currently let a denied role through: `${method} ${url}|${role}` is added after the first run.
-const KNOWN_GAPS = new Set(require('./knownGaps.json'));
 
 const tokens = {};
 beforeAll(async () => {
@@ -72,17 +73,13 @@ beforeAll(async () => {
 });
 afterAll(disconnect);
 
-describe('X-02: role escalation - a role that is not allowed gets 401/403', () => {
+describe('X-02: role escalation - a role that is not allowed gets 403', () => {
   for (const [tc, req, method, url, allowed] of ROUTES) {
     for (const role of ALL_ROLES.filter((r) => !allowed.includes(r))) {
-      const key = `${method} ${url}|${role}`;
-      const run = async () => {
+      test(`${tc} (Req ${req}): ${role} cannot ${method.toUpperCase()} ${url}`, async () => {
         const res = await api[method === 'delete' ? 'del' : method](url, tokens[role], {});
-        expect([401, 403]).toContain(res.status);
-      };
-      const name = `${tc} (Req ${req}): ${role} cannot ${method.toUpperCase()} ${url}`;
-      if (KNOWN_GAPS.has(key)) test.failing(`${name} [KNOWN BUG BUG-002]`, run);
-      else test(name, run);
+        expect(res.status).toBe(403);
+      });
     }
   }
 

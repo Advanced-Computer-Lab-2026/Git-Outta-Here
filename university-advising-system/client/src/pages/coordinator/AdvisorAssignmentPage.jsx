@@ -210,7 +210,6 @@ export default function AdvisorAssignmentPage() {
       {pending && (
         <ConfirmDialog
           idPrefix="assign-advisor"
-          eyebrow="Academic Advisor"
           title={current ? 'Reassign this advisor?' : 'Assign this advisor?'}
           description={current
             ? `${student.fullName} will be advised by ${pending.user?.fullName} instead of ${current.name}. The student's schedule, requests, plans and advisor history are kept.`

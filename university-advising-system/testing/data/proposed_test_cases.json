@@ -1420,5 +1420,797 @@
   "steps": "Ahmed opens his weekly schedule",
   "expected": "200 with the Processed schedule",
   "priority": "Medium"
+ },
+ {
+  "id": "TC-510",
+  "req": "129",
+  "type": "Validation",
+  "pre": "Administrator signed in",
+  "steps": "Create a Summer term without settings, with the voting deadline before voting starts, with a registration deadline before voting ends or after the term ends, then with valid settings",
+  "expected": "The invalid ones answer 400; the valid one is created with a 15-minute default seat hold",
+  "priority": "High"
+ },
+ {
+  "id": "TC-511",
+  "req": "129, 130",
+  "type": "Negative",
+  "pre": "Voting for the Summer term is open",
+  "steps": "Add an offering to the term and delete one of its offerings",
+  "expected": "Both answer 409: the voting list is locked",
+  "priority": "High"
+ },
+ {
+  "id": "TC-512",
+  "req": "136",
+  "type": "Negative",
+  "pre": "Voting has not started",
+  "steps": "An advising student casts a vote",
+  "expected": "409",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-513",
+  "req": "136",
+  "type": "Security",
+  "pre": "Voting open; a passed course and a course with an unmet prerequisite are offered",
+  "steps": "Open the ballot and vote for each of those courses",
+  "expected": "Neither is listed; voting for either answers 400",
+  "priority": "High"
+ },
+ {
+  "id": "TC-514",
+  "req": "136",
+  "type": "Positive",
+  "pre": "Voting open",
+  "steps": "Vote with a repeated course, withdraw, vote again",
+  "expected": "Each course counts once; the vote can be changed and withdrawn",
+  "priority": "High"
+ },
+ {
+  "id": "TC-515",
+  "req": "145",
+  "type": "Positive",
+  "pre": "Voting open, then less than 24 hours left",
+  "steps": "Run the timed Summer jobs twice in each state",
+  "expected": "One opening notice and one reminder per student",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-516",
+  "req": "132",
+  "type": "Security",
+  "pre": "Voting open",
+  "steps": "Coordinator opens the results",
+  "expected": "No vote totals are shown yet",
+  "priority": "High"
+ },
+ {
+  "id": "TC-517",
+  "req": "131, 132, 136",
+  "type": "Positive",
+  "pre": "Voting deadline passed",
+  "steps": "Run the jobs twice; open the results; try to vote",
+  "expected": "Administrator and coordinator told once; anonymous totals with eligibility; voting answers 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-518",
+  "req": "133",
+  "type": "Validation",
+  "pre": "Voting closed",
+  "steps": "Publish a course below the minimum votes, then without a minimum enrolment, then above capacity",
+  "expected": "409 Ineligible to Offer, 400, 400",
+  "priority": "High"
+ },
+ {
+  "id": "TC-519",
+  "req": "133, 146",
+  "type": "Positive",
+  "pre": "Voting closed; eligible offerings",
+  "steps": "Publish several offerings with a minimum enrolment",
+  "expected": "Published with the minimum; advising students told once that registration is open",
+  "priority": "High"
+ },
+ {
+  "id": "TC-520",
+  "req": "137, 139",
+  "type": "Positive",
+  "pre": "Published offerings",
+  "steps": "Register for a course twice and for a course with an unmet prerequisite",
+  "expected": "First: unpaid seat held at 800 per credit hour; the others answer 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-521",
+  "req": "137",
+  "type": "Negative",
+  "pre": "Two courses whose groups overlap",
+  "steps": "Register for a course that fits only if another moves group, then for one that fits no group",
+  "expected": "The held course is moved; the other answers 409 naming the clash",
+  "priority": "High"
+ },
+ {
+  "id": "TC-522",
+  "req": "137, 138",
+  "type": "Positive",
+  "pre": "A course with one seat",
+  "steps": "A second and third student register, then join the waiting list",
+  "expected": "409 full; waiting positions 1 and 2",
+  "priority": "High"
+ },
+ {
+  "id": "TC-523",
+  "req": "138",
+  "type": "Positive",
+  "pre": "Two students on a waiting list",
+  "steps": "The seat holder gives up the unpaid seat",
+  "expected": "The first waiting student gets the seat and is told; the second keeps waiting",
+  "priority": "High"
+ },
+ {
+  "id": "TC-524",
+  "req": "139",
+  "type": "Positive",
+  "pre": "A held seat",
+  "steps": "Pay with too little balance, as another student, then with enough balance; try to give it up",
+  "expected": "400, 404, paid and the wallet debited; giving it up answers 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-525",
+  "req": "139",
+  "type": "Negative",
+  "pre": "Stripe key not configured",
+  "steps": "Start a card payment",
+  "expected": "503; the seat stays unpaid",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-526",
+  "req": "139, 147",
+  "type": "Positive",
+  "pre": "An unpaid seat near the end of its hold",
+  "steps": "Run the jobs near the end and after it",
+  "expected": "One warning, then the seat is released, freed and the student told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-527",
+  "req": "133, 135",
+  "type": "Negative",
+  "pre": "An offering with registrations",
+  "steps": "Unpublish it and delete it",
+  "expected": "Both answer 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-528",
+  "req": "142",
+  "type": "Validation",
+  "pre": "A published course",
+  "steps": "Request it while it fits the limit; register above the limit; request it on probation",
+  "expected": "409, 409, 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-529",
+  "req": "142, 143",
+  "type": "Security",
+  "pre": "A course above the limit",
+  "steps": "Send a request, repeat it, list requests as coordinator, advisor and student; decide as an unassigned advisor",
+  "expected": "Waiting for the advisor; hidden from the coordinator and from regular extra-hours pages; other advisor 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-530",
+  "req": "143, 144",
+  "type": "Positive",
+  "pre": "A request waiting for the advisor",
+  "steps": "Advisor forwards; coordinator approves; student registers",
+  "expected": "Approved with no payment record; the student is told and registers above the limit at the normal price",
+  "priority": "High"
+ },
+ {
+  "id": "TC-531",
+  "req": "143",
+  "type": "Negative",
+  "pre": "A new request",
+  "steps": "Advisor declines; then try the regular withdraw action",
+  "expected": "Request rejected and unchanged by the regular action",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-532",
+  "req": "135",
+  "type": "Security",
+  "pre": "Registration still open",
+  "steps": "Finalize as coordinator and as administrator",
+  "expected": "409 and 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-533",
+  "req": "134, 135, 148",
+  "type": "Positive",
+  "pre": "Registration deadline passed; one published course below its minimum",
+  "steps": "Run the jobs twice and finalize twice",
+  "expected": "Coordinator told once; the course is cancelled and refunded to the wallet with notice; waiting entries closed; second finalize 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-534",
+  "req": "140",
+  "type": "Positive",
+  "pre": "A paid Summer course",
+  "steps": "List schedules and finalize as the unassigned advisor, the assigned advisor, then the coordinator",
+  "expected": "Only the assigned advisor sees and finalizes it; schedule and activity recorded with the same group; repeat 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-535",
+  "req": "31, 141",
+  "type": "Positive",
+  "pre": "A finalized Summer schedule",
+  "steps": "Open the weekly schedule before and during the Summer term",
+  "expected": "Shown only while the Summer term is running",
+  "priority": "High"
+ },
+ {
+  "id": "TC-536",
+  "req": "129-148",
+  "type": "Security",
+  "pre": "Student, advisor, coordinator and anonymous callers",
+  "steps": "Call Summer actions of other roles",
+  "expected": "403, and 401 without a token",
+  "priority": "High"
+ },
+ {
+  "id": "TC-537",
+  "req": "137",
+  "type": "Boundary",
+  "pre": "None",
+  "steps": "Compare slots that overlap, touch, or fall on other days",
+  "expected": "Only same-day overlapping times clash",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-538",
+  "req": "137, 140",
+  "type": "Positive",
+  "pre": "A held course with a second group",
+  "steps": "Plan a seat that needs it to move, with and without a finalized schedule",
+  "expected": "Moved when allowed; a clash when finalized",
+  "priority": "High"
+ },
+ {
+  "id": "TC-539",
+  "req": "137",
+  "type": "Boundary",
+  "pre": "Every group full",
+  "steps": "Plan a seat",
+  "expected": "Full; times would fit if capacity were ignored",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-540",
+  "req": "139",
+  "type": "Boundary",
+  "pre": "A new and a previously failed course",
+  "steps": "Price them",
+  "expected": "800 and 1000 per credit hour",
+  "priority": "High"
+ },
+ {
+  "id": "TC-541",
+  "req": "129",
+  "type": "Positive",
+  "pre": "A term whose notices were sent",
+  "steps": "Move the voting deadline",
+  "expected": "Voting notices become due again; others stay sent",
+  "priority": "Low"
+ },
+ {
+  "id": "TC-542",
+  "req": "137",
+  "type": "Negative",
+  "pre": "Voting open; an offering already marked published",
+  "steps": "List the Summer courses and register for the published offering",
+  "expected": "No course is listed and registration answers 409",
+  "priority": "High"
+ },
+ {
+  "id": "TC-543",
+  "req": "123",
+  "type": "Negative",
+  "pre": "A coordinator, administrator or advisor is signed in",
+  "steps": "Post an activity history entry by hand",
+  "expected": "404 and no entry is written",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-544",
+  "req": "129, 130",
+  "type": "Positive",
+  "pre": "Freshly seeded database",
+  "steps": "Inspect the Summer 2027 offerings and move the voting dates",
+  "expected": "All offerings are unpublished with slots and the new dates are saved",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-545",
+  "req": "103, 133",
+  "type": "Positive",
+  "pre": "A draft plan with Summer courses that are only on the voting list",
+  "steps": "Save the plan, then save it with one course's offering cancelled",
+  "expected": "The first save succeeds; the second is refused",
+  "priority": "High"
+ },
+ {
+  "id": "TC-546",
+  "req": "103",
+  "type": "Negative",
+  "pre": "A draft plan with a Spring course",
+  "steps": "Read the plannable offerings and save with that Spring offering as draft",
+  "expected": "The draft Spring offering is not listed and the save is refused; only advisors read the list",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-547",
+  "req": "30",
+  "type": "Positive",
+  "pre": "Freshly seeded database",
+  "steps": "Count the academic records of normal and of advising students",
+  "expected": "Normal students have none; advising students keep theirs",
+  "priority": "Low"
+ },
+ {
+  "id": "TC-548",
+  "req": "149",
+  "type": "Positive",
+  "pre": "Advisor mina signed in",
+  "steps": "Publish an in-person time with an office location",
+  "expected": "The time is saved as open with the location",
+  "priority": "High"
+ },
+ {
+  "id": "TC-549",
+  "req": "149",
+  "type": "Negative",
+  "pre": "Advisor mina signed in",
+  "steps": "Publish an in-person or both time with no location",
+  "expected": "Refused; nothing is saved",
+  "priority": "High"
+ },
+ {
+  "id": "TC-550",
+  "req": "149",
+  "type": "Edge",
+  "pre": "Advisor mina signed in",
+  "steps": "Publish times up to 1 hour, longer than 1 hour, ending before they start, in the past and on a Friday",
+  "expected": "Only the valid times of up to 1 hour are accepted",
+  "priority": "High"
+ },
+ {
+  "id": "TC-551",
+  "req": "149",
+  "type": "Negative",
+  "pre": "Advisor has no connected calendar",
+  "steps": "Publish an online time, connect Google Calendar, publish again",
+  "expected": "Refused until connected",
+  "priority": "High"
+ },
+ {
+  "id": "TC-552",
+  "req": "149",
+  "type": "Edge",
+  "pre": "Advisor mina signed in",
+  "steps": "Publish with a weekly repeat, then publish an overlapping time",
+  "expected": "One time per week is created; the overlap is refused",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-553",
+  "req": "149",
+  "type": "Positive",
+  "pre": "One open and one booked time",
+  "steps": "Edit and withdraw each",
+  "expected": "The open time changes; the booked one is refused",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-554",
+  "req": "149",
+  "type": "Security",
+  "pre": "Student and administrator signed in",
+  "steps": "Try to publish a time",
+  "expected": "Refused with 403",
+  "priority": "High"
+ },
+ {
+  "id": "TC-555",
+  "req": "150",
+  "type": "Security",
+  "pre": "Two advisors have open times",
+  "steps": "Ahmed lists open times and books each",
+  "expected": "Only the assigned advisor is offered and bookable",
+  "priority": "High"
+ },
+ {
+  "id": "TC-556",
+  "req": "150",
+  "type": "Security",
+  "pre": "Coordinator has an open time",
+  "steps": "Advisor, normal student, advising student and coordinator list and book",
+  "expected": "Only the advisor can book it",
+  "priority": "High"
+ },
+ {
+  "id": "TC-557",
+  "req": "150",
+  "type": "Positive",
+  "pre": "An advisor has an open in-person time",
+  "steps": "Book it in person with and without a reason",
+  "expected": "A reason is required; the meeting carries the office location and no link; the time is taken",
+  "priority": "High"
+ },
+ {
+  "id": "TC-558",
+  "req": "150",
+  "type": "Positive",
+  "pre": "Advisor has connected Google Calendar (Google mocked)",
+  "steps": "Book an online time",
+  "expected": "A calendar event is created with a Google Meet link",
+  "priority": "High"
+ },
+ {
+  "id": "TC-559",
+  "req": "150",
+  "type": "Positive",
+  "pre": "Advisor and student have connected calendars (mocked)",
+  "steps": "Book online",
+  "expected": "Each side has an event with the same link",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-560",
+  "req": "150",
+  "type": "Positive",
+  "pre": "Advisor has connected Google Calendar (Google mocked)",
+  "steps": "Book in person",
+  "expected": "An event with the office location and no link is created",
+  "priority": "High"
+ },
+ {
+  "id": "TC-561",
+  "req": "150",
+  "type": "Negative",
+  "pre": "An online time was published, then the advisor disconnected",
+  "steps": "Book it online",
+  "expected": "Refused",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-562",
+  "req": "150",
+  "type": "Edge",
+  "pre": "Advisor has connected Google Calendar (Google mocked)",
+  "steps": "Google fails while booking online, then the job runs again",
+  "expected": "The booking stays with the link pending; the job adds the link",
+  "priority": "High"
+ },
+ {
+  "id": "TC-563",
+  "req": "150",
+  "type": "Negative",
+  "pre": "Open times that overlap",
+  "steps": "Two students book the same time; one student books overlapping times",
+  "expected": "Only one booking succeeds in each case",
+  "priority": "High"
+ },
+ {
+  "id": "TC-564",
+  "req": "150",
+  "type": "Security",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Book a past time; open the meeting as unrelated users",
+  "expected": "Past booking refused; unrelated users get 404",
+  "priority": "High"
+ },
+ {
+  "id": "TC-565",
+  "req": "151",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "The student cancels",
+  "expected": "The time reopens and the advisor is told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-566",
+  "req": "151",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "The advisor cancels without and with a reason",
+  "expected": "A reason is required; the time is withdrawn and the student told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-567",
+  "req": "151",
+  "type": "Security",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Others try to change it; the people try after it started",
+  "expected": "All refused",
+  "priority": "High"
+ },
+ {
+  "id": "TC-568",
+  "req": "151",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina and another open time",
+  "steps": "Ask to reschedule",
+  "expected": "The new time is held; the meeting is unchanged; the other side is told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-569",
+  "req": "151",
+  "type": "Positive",
+  "pre": "A reschedule request from the student",
+  "steps": "The advisor accepts",
+  "expected": "The meeting moves, the old time reopens, the student is told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-570",
+  "req": "151",
+  "type": "Positive",
+  "pre": "A reschedule request from the advisor",
+  "steps": "The student accepts",
+  "expected": "The meeting moves and the old time is withdrawn",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-571",
+  "req": "151",
+  "type": "Positive",
+  "pre": "A pending reschedule request",
+  "steps": "Decline it; ask again and withdraw it",
+  "expected": "The held time is freed and the meeting kept",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-572",
+  "req": "151",
+  "type": "Negative",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Reschedule to a taken time or another host's time",
+  "expected": "Refused",
+  "priority": "High"
+ },
+ {
+  "id": "TC-573",
+  "req": "151",
+  "type": "Positive",
+  "pre": "Advisor has connected Google Calendar (Google mocked); an in-person meeting",
+  "steps": "Ask to switch to online and accept",
+  "expected": "The meeting is online with a Meet link",
+  "priority": "High"
+ },
+ {
+  "id": "TC-574",
+  "req": "151",
+  "type": "Positive",
+  "pre": "An online meeting",
+  "steps": "Switch to in person without and with a location from the host",
+  "expected": "The host must give an office location",
+  "priority": "High"
+ },
+ {
+  "id": "TC-575",
+  "req": "151",
+  "type": "Edge",
+  "pre": "A pending change request",
+  "steps": "The meeting starts and the job runs",
+  "expected": "The request expires and the held time is freed",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-576",
+  "req": "151",
+  "type": "Edge",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Reassign the student to another advisor and run the job",
+  "expected": "The meeting is cancelled and both are told",
+  "priority": "High"
+ },
+ {
+  "id": "TC-577",
+  "req": "151",
+  "type": "Edge",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Deactivate the advisor and run the job",
+  "expected": "The meeting is cancelled and the time withdrawn",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-578",
+  "req": "152",
+  "type": "Positive",
+  "pre": "A student and an advisor",
+  "steps": "Read the reminder times, then save others",
+  "expected": "24 hours and 1 hour by default; the new times are saved",
+  "priority": "High"
+ },
+ {
+  "id": "TC-579",
+  "req": "152",
+  "type": "Negative",
+  "pre": "Signed-in student",
+  "steps": "Save times under 5 minutes, over 7 days, six times, text",
+  "expected": "All refused",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-580",
+  "req": "152",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina, more than 24 hours ahead",
+  "steps": "Run the job at 24 hours and 1 hour before, twice each",
+  "expected": "Each side gets each reminder once",
+  "priority": "High"
+ },
+ {
+  "id": "TC-581",
+  "req": "152",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Set a custom time; later save an empty list",
+  "expected": "The custom time is used; an empty list sends nothing",
+  "priority": "High"
+ },
+ {
+  "id": "TC-582",
+  "req": "152",
+  "type": "Edge",
+  "pre": "A meeting booked close to its start",
+  "steps": "Run the job late",
+  "expected": "Reminders already past at booking are skipped; several due ones arrive as one",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-583",
+  "req": "152",
+  "type": "Edge",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Cancel one meeting and reschedule another, then run the job",
+  "expected": "No reminder for the cancelled one; the moved one is reminded for its new time",
+  "priority": "High"
+ },
+ {
+  "id": "TC-584",
+  "req": "152",
+  "type": "Positive",
+  "pre": "A meeting notice",
+  "steps": "Inspect the email",
+  "expected": "It carries the title and text of the notice",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-585",
+  "req": "153",
+  "type": "Security",
+  "pre": "Advisor and coordinator signed in",
+  "steps": "Read status and connect; try the schedule sync and export",
+  "expected": "Connection is allowed; the schedule sync stays with students",
+  "priority": "High"
+ },
+ {
+  "id": "TC-586",
+  "req": "153",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina, nobody connected",
+  "steps": "Both download the calendar file",
+  "expected": "Each file has the meeting and that person's reminders",
+  "priority": "High"
+ },
+ {
+  "id": "TC-587",
+  "req": "153",
+  "type": "Positive",
+  "pre": "A cancelled meeting",
+  "steps": "Download its calendar file",
+  "expected": "The file cancels the earlier entry",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-588",
+  "req": "153",
+  "type": "Positive",
+  "pre": "Advisor has connected Google Calendar (Google mocked)",
+  "steps": "Book, reschedule and cancel",
+  "expected": "The calendar event has the chosen reminders and follows every change",
+  "priority": "High"
+ },
+ {
+  "id": "TC-589",
+  "req": "153",
+  "type": "Positive",
+  "pre": "Ahmed has a scheduled meeting with advisor mina",
+  "steps": "Connect a calendar, then disconnect",
+  "expected": "Upcoming meetings are added, then removed",
+  "priority": "High"
+ },
+ {
+  "id": "TC-590",
+  "req": "154",
+  "type": "Positive",
+  "pre": "A meeting that has started",
+  "steps": "The host saves attendance, notes and follow-ups",
+  "expected": "They are saved and the student is told in the app",
+  "priority": "High"
+ },
+ {
+  "id": "TC-591",
+  "req": "154",
+  "type": "Positive",
+  "pre": "A meeting that has started",
+  "steps": "Record a no-show; later mark a follow-up done",
+  "expected": "Both are saved",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-592",
+  "req": "154",
+  "type": "Negative",
+  "pre": "Meetings: upcoming, cancelled, started",
+  "steps": "Non-hosts record; the host records invalid values or too early",
+  "expected": "All refused",
+  "priority": "High"
+ },
+ {
+  "id": "TC-593",
+  "req": "154",
+  "type": "Security",
+  "pre": "A recorded student meeting",
+  "steps": "Read it as coordinator, assigned advisor, previous advisor and student",
+  "expected": "Only the coordinator and assigned advisor see notes",
+  "priority": "High"
+ },
+ {
+  "id": "TC-594",
+  "req": "154",
+  "type": "Positive",
+  "pre": "An advisor meeting with a coordinator that has started",
+  "steps": "The coordinator records it",
+  "expected": "Saved",
+  "priority": "Medium"
+ },
+ {
+  "id": "TC-595",
+  "req": "155",
+  "type": "Positive",
+  "pre": "A student with past, upcoming and cancelled meetings",
+  "steps": "List meetings",
+  "expected": "All of their own are shown with their status; no notes",
+  "priority": "High"
+ },
+ {
+  "id": "TC-596",
+  "req": "155",
+  "type": "Security",
+  "pre": "Two students with follow-ups",
+  "steps": "One lists follow-up actions",
+  "expected": "Only their own are returned",
+  "priority": "High"
+ },
+ {
+  "id": "TC-597",
+  "req": "153",
+  "type": "Positive",
+  "pre": "A student with a scheduled meeting (Google mocked)",
+  "steps": "Connect Google Calendar, read the status, then disconnect",
+  "expected": "The status counts the meeting events apart from the class events, already in the answer to connecting",
+  "priority": "Medium"
  }
 ]

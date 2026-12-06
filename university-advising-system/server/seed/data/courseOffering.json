@@ -1047,7 +1047,7 @@
         "semester": 1
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1068,7 +1068,7 @@
         "semester": 2
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1089,7 +1089,7 @@
         "semester": 3
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1110,7 +1110,7 @@
         "semester": 4
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1131,7 +1131,7 @@
         "semester": 5
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1152,7 +1152,7 @@
         "semester": 1
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1173,7 +1173,7 @@
         "semester": 2
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1194,7 +1194,7 @@
         "semester": 3
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1215,7 +1215,7 @@
         "semester": 1
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1236,7 +1236,7 @@
         "semester": 2
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1253,7 +1253,7 @@
         "semester": 9
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1282,7 +1282,7 @@
         "semester": 10
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1303,7 +1303,7 @@
         "semester": 10
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -1348,7 +1348,7 @@
         "semester": 4
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -2046,7 +2046,7 @@
         "semester": 10
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   },
   {
@@ -2075,7 +2075,7 @@
         "semester": 10
       }
     ],
-    "publicationStatus": "published",
+    "publicationStatus": "draft",
     "createdBy": "6abf8001c872370a0ea11701"
   }
 ]

@@ -4,6 +4,9 @@ import { termService } from '../../services/termService';
 import Table from '../../components/common/Table/Table';
 import { isTermActive } from '../../components/administrator/termUtils';
 import TermForm, { suggestTermDates } from '../../components/administrator/TermForm';
+import {
+  emptySummerSettings, suggestSummerSettings, summerSettingsErrors, summerSettingsFromTerm, summerSettingsPayload,
+} from '../../components/administrator/summerSettings';
 import { AuthContext } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import MessageSlot from '../../components/common/Toast/MessageSlot';
@@ -29,6 +32,7 @@ const emptyForm = {
   advisingDeadline: '',
   scheduleSwapDeadline: '',
   maxSummerCreditHours: '',
+  summer: emptySummerSettings,
 };
 
 const dateFields = [
@@ -66,15 +70,10 @@ function validateTerm(form) {
   return 'Enter a term name as Winter, Spring, or Summer followed by a valid year (for example, Winter 2026).';
 }
 
-if (normalizeTermName(form.name).startsWith('Summer ')) {
-  if (
-    form.maxSummerCreditHours === '' ||
-    !Number.isInteger(Number(form.maxSummerCreditHours)) ||
-    Number(form.maxSummerCreditHours) <= 0
-  ) {
-    return 'Enter a positive whole number for the maximum Summer credit hours.';
+  if (normalizeTermName(form.name).startsWith('Summer ')) {
+    const [summerError] = summerSettingsErrors(form);
+    if (summerError) return summerError;
   }
-}
   const missingField = dateFields.find(([field]) => !form[field]);
   if (missingField) return `Enter a value for ${missingField[1].toLowerCase()}.`;
 
@@ -119,6 +118,8 @@ function formFromTerm(term) {
     advisingDeadline: toInputDate(term.advisingDeadline),
     scheduleSwapDeadline: toInputDate(term.scheduleSwapDeadline),
     maxSummerCreditHours: term.maxSummerCreditHours ?? '',
+    summer: summerSettingsFromTerm(term),
+    summerFinalizedAt: term.summer?.finalizedAt || null,
   };
 }
 
@@ -175,7 +176,8 @@ export default function TermsPage() {
     setFormError('');
     if (isCreatePage) {
       const name = nextAvailableTermName(terms);
-      setFormData({ ...emptyForm, name, ...suggestTermDates(name) });
+      const dates = suggestTermDates(name);
+      setFormData({ ...emptyForm, name, ...dates, summer: suggestSummerSettings(dates.termStart) });
     } else {
       setFormData(formFromTerm(editedTerm));
     }
@@ -206,15 +208,17 @@ export default function TermsPage() {
 
     setSaving(true);
     setFormError('');
-const submittedForm = {
-  ...formData,
-  name: normalizedName,
-  termType: normalizedName.startsWith('Summer ') ? 'SUMMER' : 'REGULAR',
-  maxSummerCreditHours: normalizedName.startsWith('Summer ')
-    ? Number(formData.maxSummerCreditHours)
-    : null,
-  status: isTermActive({ ...formData, name: normalizedName }) ? 'ACTIVE' : 'INACTIVE',
-};
+    const isSummer = normalizedName.startsWith('Summer ');
+    const { summer, summerFinalizedAt, ...fields } = formData;
+    const submittedForm = {
+      ...fields,
+      name: normalizedName,
+      termType: isSummer ? 'SUMMER' : 'REGULAR',
+      maxSummerCreditHours: isSummer ? Number(formData.maxSummerCreditHours) : null,
+      // A finalized Summer term's settings are fixed, so they are not sent again.
+      ...(isSummer && !summerFinalizedAt && { summer: summerSettingsPayload(summer) }),
+      status: isTermActive({ ...formData, name: normalizedName }) ? 'ACTIVE' : 'INACTIVE',
+    };
     try {
       if (isCreatePage) {
         await termService.createTerm(submittedForm);
@@ -344,7 +348,7 @@ const submittedForm = {
     return (
       <div className="admin-terms">
         <section
-          className="admin-terms__form-card"
+          className="admin-terms__form"
           aria-label={isCreatePage ? 'Create term' : `Edit ${editedTerm?.name || 'term'}`}
         >
           {body}

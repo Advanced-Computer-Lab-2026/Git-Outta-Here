@@ -223,11 +223,6 @@
   font-size: 18px;
 }
 
-.acct-schedule .admin-schedule__subtitle {
-  color: var(--acct-muted);
-  font-size: 14px;
-}
-
 .acct-schedule .admin-schedule__table-scroll {
   border-color: var(--acct-border);
   border-radius: 8px;
@@ -277,28 +272,28 @@
 
 @media (max-width: 900px) {
   .acct-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 @media (max-width: 600px) {
   .acct-panel {
-    padding: 16px;
-  }
+      padding: 16px;
+    }
 
-  .acct-identity--in-card {
-    padding: 16px 16px 8px;
-  }
+    .acct-identity--in-card {
+      padding: 16px 16px 8px;
+    }
 
-  .acct-tabs {
-    padding: 0 16px;
-    gap: 8px 16px;
-  }
+    .acct-tabs {
+      padding: 0 16px;
+      gap: 8px 16px;
+    }
 
-  .acct-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
+    .acct-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
 }
 
 /* Profile avatar gets the same outline as the tables and filter bar. */

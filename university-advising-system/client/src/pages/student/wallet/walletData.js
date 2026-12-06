@@ -14,13 +14,6 @@ export function needsSettlement(request) {
   return request?.status === 'APPROVED' && ![PAID, DEFERRED, REFUNDED, 'Cancelled'].includes(request.settlementStatus);
 }
 
-// The gateway's reason for the latest failed payment, from the request's decision history.
-export function failureReason(request) {
-  if (request?.settlementStatus !== 'Failed') return null;
-  const entry = [...(request.decisionHistory || [])].reverse().find((item) => item.action === 'PAYMENT_FAILED');
-  return entry?.note || 'The last card payment did not go through.';
-}
-
 // Wallet refunds store the request id; wallet payments store "Extra Hours Payment: Request #<id>".
 export function relatedRequestId(transaction) {
   const match = String(transaction?.relatedRequest || '').match(/[0-9a-f]{24}/i);
@@ -42,14 +35,6 @@ export function courseCodes(request) {
 export function hoursLabel(hours) {
   const value = Number(hours) || 0;
   return `${value} ${value === 1 ? 'hour' : 'hours'}`;
-}
-
-/** Which document a settled record has (Req 94). A deferral is never called a receipt. */
-export function documentLabel(status) {
-  if (status === PAID) return 'Payment receipt';
-  if (status === DEFERRED) return 'Deferred-payment confirmation';
-  if (status === REFUNDED) return 'Refund record';
-  return null;
 }
 
 export function canDownload(status) {
@@ -87,10 +72,6 @@ export function documentFromSettlement(record) {
     method: type === 'REFUNDED' ? 'Wallet' : methodLabel(record),
     date: type === 'REFUNDED' ? refund?.refundedAt || record.settledAt : record.settledAt,
   };
-}
-
-export function isDocumentRecord(record) {
-  return Boolean(documentLabel(record?.settlementStatus));
 }
 
 /** Paid by card (Req 93). A card payment never touches the wallet, so it has no wallet transaction. */
@@ -134,15 +115,6 @@ export function receiptFromSettlement(record) {
     date: record.settledAt,
     downloadKind: record.settlementStatus === REFUNDED ? 'receipt' : undefined,
   };
-}
-
-/** One-line description of a wallet transaction: the request reference, its courses and term. */
-export function transactionDescription(transaction, request) {
-  if (!request) {
-    const id = relatedRequestId(transaction);
-    return id ? requestRef(id) : String(transaction?.relatedRequest || 'Wallet transaction');
-  }
-  return [requestRef(request._id), courseCodes(request), request.term?.name].filter(Boolean).join(' · ');
 }
 
 export { formatDate, requestRef };

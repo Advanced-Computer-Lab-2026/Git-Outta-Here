@@ -64,13 +64,6 @@
   gap: 8px 12px;
 }
 
-.grad-plan__note {
-  margin: 0;
-  padding: 0 24px 16px;
-  color: #7c7767;
-  font-size: 13px;
-}
-
 /* A term of the plan, drawn like a filter bubble: white with a border, an x to remove it; the selected term is dark. */
 .grad-plan__term-chip {
   display: inline-flex;
@@ -149,4 +142,3 @@
 .grad-plan__rule + .grad-plan__section {
   margin-top: 24px;
 }
-

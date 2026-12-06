@@ -1,0 +1,269 @@
+/* Reqs. 149–155: the Office Hours pages, the meeting details page and the reminder settings. */
+
+.meetings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* The tabs of the Office Hours page sit on the page, not in a card, so they start at the page edge. */
+.meetings > .acct-tabs {
+  padding: 0;
+}
+
+.meetings__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meetings__note {
+  margin: 0;
+  color: #7c7767;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.meetings__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6d5e0f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.meetings__link:hover {
+  text-decoration: underline;
+}
+
+.meetings__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  color: #4b4739;
+  font-size: 14px;
+}
+
+.meetings__empty p {
+  margin: 0;
+}
+
+.meetings__actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meetings__sub {
+  display: block;
+  color: #7c7767;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* ---------- Cards of the details page and the reminder settings ---------- */
+
+.meetings__card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.meetings__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meetings__title {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.meetings__card .acct-value a {
+  color: #6d5e0f;
+}
+
+.meetings__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.meetings__buttons .icon-btn {
+  width: 40px;
+  height: 40px;
+  margin-right: auto;
+}
+
+.meetings__buttons .btn.meetings__danger {
+  border-color: #ba1a1a;
+  background: #ffffff;
+  color: #93000a;
+}
+
+.meetings__buttons .btn.meetings__danger:hover:not(:disabled) {
+  border-color: #93000a;
+  background: #ffdad6;
+  color: #410002;
+}
+
+.meetings__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meetings__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #1e1b13;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.meetings__text {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Forms (cards and dialogs) ---------- */
+
+.meetings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.meetings__card .meetings-form {
+  margin-bottom: 0;
+}
+
+.meetings-form__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.meetings-form__row > * {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.meetings-form__row > button {
+  flex: 0 0 auto;
+}
+
+.meetings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.meetings-field input,
+.meetings-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.meetings-field textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.meetings-field input:focus-visible,
+.meetings-field textarea:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: -2px;
+}
+
+.meetings-form .confirm-dialog__group {
+  margin: 0;
+}
+
+.meetings-form__options {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.meetings-form__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1e1b13;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.meetings-form__check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #6d5e0f;
+}
+
+.meetings-followup {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr) minmax(110px, auto) 32px;
+  align-items: end;
+  gap: 8px;
+}
+
+/* The date picker of a dialog opens past its edge, so the dialog must not clip it where it fits the screen. */
+@media (min-height: 700px) {
+  .confirm-dialog:has(.meetings-form--dates) {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  .meetings__card {
+    padding: 16px;
+  }
+
+  .meetings-followup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .meetings__card .acct-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

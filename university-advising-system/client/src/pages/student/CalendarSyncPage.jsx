@@ -11,6 +11,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { formatRoom } from '../../utils/formatUtils';
 import { useAuth } from '../../hooks/useAuth';
 import { scheduleService } from '../../services/scheduleService';
+import ReminderPreferencesCard from '../../components/meetings/ReminderPreferencesCard';
 import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
 
 import '../../components/common/ProfileView/AccountProfileView.css';
@@ -56,6 +57,11 @@ export default function CalendarSyncPage() {
   const { showSuccess, showError } = useToast();
   const { user } = useAuth() || {};
   const studentId = user?.studentId;
+  const role = String(user?.role || 'student').toLowerCase();
+  const isStudent = role === 'student';
+  // Reqs. 152, 153 — people who can have meetings connect here even without a schedule, and set their reminders.
+  const hasMeetings = !isStudent || user?.studentType === 'ADVISING';
+  const pagePath = `/${role}/calendar`;
   const [schedule, setSchedule] = useState(null);
   const [loadError, setLoadError] = useState('');
 
@@ -80,7 +86,12 @@ export default function CalendarSyncPage() {
           state: searchParams.get('state'),
         });
         setStatus(response.data);
-        showSuccess('Your calendar is linked. Choose Synchronize schedule to copy your classes into it.', 'Google Calendar connected');
+        showSuccess(
+          isStudent
+            ? 'Your calendar is linked. Choose Synchronize schedule to copy your classes into it.'
+            : 'Your calendar is linked. Your upcoming meetings are added to it.',
+          'Google Calendar connected'
+        );
       } catch (err) {
         showError(err.response?.data?.message || 'Google did not complete the connection. Choose Connect Google Calendar to try again.', 'Could not connect');
       } finally {
@@ -88,7 +99,7 @@ export default function CalendarSyncPage() {
         setLoading(false);
       }
     },
-    [searchParams, showError, showSuccess]
+    [isStudent, searchParams, showError, showSuccess]
   );
 
   useEffect(() => {
@@ -107,19 +118,19 @@ export default function CalendarSyncPage() {
           : `Google returned this error: ${oauthError}. Nothing was connected.`,
         oauthError === 'access_denied' ? 'Calendar access declined' : 'Could not connect'
       );
-      navigate('/student/calendar', { replace: true });
+      navigate(pagePath, { replace: true });
       loadStatus();
       return;
     }
 
     if (code) {
-      navigate('/student/calendar', { replace: true });
+      navigate(pagePath, { replace: true });
       exchangeCode(code);
       return;
     }
 
     loadStatus();
-  }, [exchangeCode, loadStatus, navigate, searchParams, showError]);
+  }, [exchangeCode, loadStatus, navigate, pagePath, searchParams, showError]);
 
   // The schedule that is going to be added, shown below the options so the student sees what lands in the calendar.
   const hasPreview = Boolean(status?.schedulePreview);
@@ -168,10 +179,13 @@ export default function CalendarSyncPage() {
     setConfirmingDisconnect(false);
     setBusy('disconnect');
     try {
+      const meetingEvents = status?.meetingEventCount || 0;
       const response = await calendarService.disconnect();
       setLastSync(null);
+      // The response counts the class events; the meeting events leave the calendar with them.
+      const removed = response.data.removedEvents + meetingEvents;
       showSuccess(
-        `${response.data.removedEvents} synchronized event${response.data.removedEvents === 1 ? ' was' : 's were'} removed from your calendar. Connect again to synchronize later.`,
+        `${removed} event${removed === 1 ? ' was' : 's were'} removed from your calendar. Connect again to add them later.`,
         'Google Calendar disconnected'
       );
       await loadStatus({ silent: true });
@@ -218,6 +232,8 @@ export default function CalendarSyncPage() {
   const needsReauth = status?.status === 'NEEDS_REAUTH';
   const lastSyncedAt = formatDateTime(status?.lastSyncedAt);
   const syncDisabled = busy !== null || !preview?.readyToSync;
+  // Class events are a student's own synchronization; meetings are added on their own.
+  const showClassFacts = isStudent && (!hasMeetings || Boolean(preview) || status?.syncedEventCount > 0);
   const timezone = status?.timezone || provider.timezone || 'Africa/Cairo';
 
   const connectionTone = connected ? 'active' : needsReauth ? 'danger' : 'muted';
@@ -258,7 +274,7 @@ export default function CalendarSyncPage() {
     <div className="calendar-sync acct-page">
       {loadError && <Message variant="error" title="The calendar status could not be loaded">{loadError}</Message>}
 
-      {!preview ? (
+      {!preview && !hasMeetings ? (
         <section className="acct-card calendar-sync__empty" aria-label="No schedule yet">
           <h3 className="calendar-sync__title">No schedule to add yet</h3>
           <p className="calendar-sync__intro">
@@ -279,7 +295,9 @@ export default function CalendarSyncPage() {
               <StatusText tone={connectionTone}>{connectionLabel}</StatusText>
             </div>
             <p className="calendar-sync__intro">
-              Sync with Google Calendar or download your classes as a calendar file and import it into any calendar app.
+              {!hasMeetings && 'Sync with Google Calendar or download your classes as a calendar file and import it into any calendar app.'}
+              {hasMeetings && 'A connected calendar receives your meetings with their reminders. Without it, download the calendar file from each meeting.'}
+              {hasMeetings && isStudent && preview && ' Your class schedule can also be synchronized or downloaded here.'}
             </p>
 
             {connected && (
@@ -288,14 +306,24 @@ export default function CalendarSyncPage() {
                   <dt>Account</dt>
                   <dd>{status?.providerAccountEmail || '—'}</dd>
                 </div>
-                <div>
-                  <dt>Last synchronized</dt>
-                  <dd>{lastSyncedAt || 'Not yet'}</dd>
-                </div>
-                <div>
-                  <dt>Events in calendar</dt>
-                  <dd>{status?.syncedEventCount || 0}</dd>
-                </div>
+                {hasMeetings && (
+                  <div>
+                    <dt>Meetings in calendar</dt>
+                    <dd>{status?.meetingEventCount || 0}</dd>
+                  </div>
+                )}
+                {showClassFacts && (
+                  <>
+                    <div>
+                      <dt>Class events in calendar</dt>
+                      <dd>{status?.syncedEventCount || 0}</dd>
+                    </div>
+                    <div>
+                      <dt>Schedule last synchronized</dt>
+                      <dd>{lastSyncedAt || 'Not yet'}</dd>
+                    </div>
+                  </>
+                )}
               </dl>
             )}
 
@@ -316,15 +344,17 @@ export default function CalendarSyncPage() {
                   >
                     {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
                   </button>
-                  <button
-                    type="button"
-                    className="btn calendar-sync__primary"
-                    onClick={handleSync}
-                    disabled={syncDisabled}
-                    title={preview?.readyToSync ? undefined : preview?.reason || undefined}
-                  >
-                    {busy === 'sync' ? 'Synchronizing…' : 'Synchronize schedule'}
-                  </button>
+                  {preview && (
+                    <button
+                      type="button"
+                      className="btn calendar-sync__primary"
+                      onClick={handleSync}
+                      disabled={syncDisabled}
+                      title={preview.readyToSync ? undefined : preview.reason || undefined}
+                    >
+                      {busy === 'sync' ? 'Synchronizing…' : 'Synchronize schedule'}
+                    </button>
+                  )}
                 </>
               ) : (
                 <button
@@ -337,38 +367,44 @@ export default function CalendarSyncPage() {
                 </button>
               )}
               {/* The calendar file (.ics) needs no account, so it is always next to the main button. */}
-              <DownloadIconButton
-                onClick={handleExport}
-                disabled={busy !== null || !preview?.readyToSync}
-                title="Download calendar file (.ics)"
-                label="Download your schedule as a calendar file"
-                className="icon-btn--outlined calendar-sync__download"
-              />
+              {preview && (
+                <DownloadIconButton
+                  onClick={handleExport}
+                  disabled={busy !== null || !preview.readyToSync}
+                  title="Download calendar file (.ics)"
+                  label="Download your schedule as a calendar file"
+                  className="icon-btn--outlined calendar-sync__download"
+                />
+              )}
             </div>
           </section>
 
-          <div className="admin-schedule acct-schedule calendar-sync__schedule">
-            <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Schedule to add">
-              <div className="calendar-sync__head">
-                <h3 className="admin-schedule__calendar-title">
-                  {scheduleCardTitle({
-                    status: String(scheduleStatus || '').toUpperCase() === 'PROCESSED' ? 'Processed' : scheduleStatus,
-                    term: preview.termName || preview.term,
-                    studyGroup: preview.studyGroup,
-                  })}
-                </h3>
-                <StatusText tone={scheduleTone}>{scheduleStatus}</StatusText>
-              </div>
-              <p className="calendar-sync__meta">
-                {preview.slotCount} weekly slot{preview.slotCount === 1 ? '' : 's'} added as events
-                {teachingPeriod ? ` every week from ${teachingPeriod}` : ''} · Timezone {timezone}
-              </p>
-              {preview.reason && <p className="calendar-sync__meta">{preview.reason}</p>}
-              {schedule?.slots?.length > 0 && <ScheduleGrid slots={schedule.slots} />}
-            </section>
-          </div>
+          {preview && (
+            <div className="admin-schedule acct-schedule calendar-sync__schedule">
+              <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Schedule to add">
+                <div className="calendar-sync__head">
+                  <h3 className="admin-schedule__calendar-title">
+                    {scheduleCardTitle({
+                      status: String(scheduleStatus || '').toUpperCase() === 'PROCESSED' ? 'Processed' : scheduleStatus,
+                      term: preview.termName || preview.term,
+                      studyGroup: preview.studyGroup,
+                    })}
+                  </h3>
+                  <StatusText tone={scheduleTone}>{scheduleStatus}</StatusText>
+                </div>
+                <p className="calendar-sync__meta">
+                  {preview.slotCount} weekly slot{preview.slotCount === 1 ? '' : 's'} added as events
+                  {teachingPeriod ? ` every week from ${teachingPeriod}` : ''} · Timezone {timezone}
+                </p>
+                {preview.reason && <p className="calendar-sync__meta">{preview.reason}</p>}
+                {schedule?.slots?.length > 0 && <ScheduleGrid slots={schedule.slots} />}
+              </section>
+            </div>
+          )}
         </>
       )}
+
+      {hasMeetings && <ReminderPreferencesCard />}
 
       {lastSync && (
         <section className="calendar-sync__results" aria-label="Last synchronization">
@@ -388,9 +424,8 @@ export default function CalendarSyncPage() {
       {confirmingDisconnect && (
         <ConfirmDialog
           idPrefix="calendar-disconnect"
-          eyebrow="Google Calendar"
           title="Disconnect Google Calendar?"
-          description="The events synchronized from this site are removed from your calendar. Your schedule here is not affected."
+          description="The events this site added are removed from your calendar. Your schedule and meetings here are not affected."
           tone="danger"
           confirmLabel="Disconnect"
           onCancel={() => setConfirmingDisconnect(false)}

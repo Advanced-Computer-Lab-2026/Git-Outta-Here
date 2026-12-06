@@ -232,7 +232,6 @@ export default function UsersPage() {
       {userToDeactivate && (
         <ConfirmDialog
           idPrefix="deactivate-user"
-          eyebrow="Account Access"
           title="Deactivate this account?"
           description={`${userToDeactivate.fullName || userToDeactivate.email} will no longer be able to access the scheduling system. You can reactivate the account later.`}
           tone="danger"

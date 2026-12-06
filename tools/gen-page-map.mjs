@@ -36,6 +36,12 @@ const roleList = (el) => {
   const a = attr(el, 'allowedRoles');
   return a ? a.value.expression.elements.map((x) => x.value) : null;
 };
+// The page inside the loading wrapper: {gate(<Page />, 'acct-page')} is the <Page /> element.
+const unwrapGate = (node) => {
+  const inner = node.type === 'JSXExpressionContainer' ? node.expression : node;
+  if (inner.type === 'CallExpression' && inner.callee.name === 'gate') return inner.arguments[0];
+  return inner;
+};
 function pageOf(expr) {
   // expr is a JSXElement: <Layout><Page/></Layout> | <Page/> | <Navigate/>
   const name = nameOf(expr);
@@ -43,7 +49,7 @@ function pageOf(expr) {
     const to = attr(expr, 'to')?.value?.value;
     return { redirect: to };
   }
-  const kids = expr.children.filter((c) => c.type === 'JSXElement');
+  const kids = expr.children.map(unwrapGate).filter((c) => c.type === 'JSXElement');
   if (/Layout$/.test(name) && kids.length) return { layout: name, ...pageOf(kids[0]) };
   const props = expr.openingElement.attributes.filter((a) => a.type === 'JSXAttribute').map((a) => `${a.name.name}${a.value ? '=' + (a.value.type === 'StringLiteral' ? `"${a.value.value}"` : '{…}') : ''}`);
   return { component: name, props };
@@ -70,7 +76,7 @@ function walkRoutes(el, access) {
     if (nameOf(c) !== 'Route') continue;
     const p = attr(c, 'path')?.value?.value;
     const elementAttr = attr(c, 'element');
-    const exprEl = elementAttr?.value?.expression;
+    const exprEl = elementAttr ? unwrapGate(elementAttr.value.expression) : undefined;
     let childAccess = access;
     if (exprEl && nameOf(exprEl) === 'ProtectedRoute') childAccess = 'Any signed-in user';
     if (exprEl && nameOf(exprEl) === 'RoleRoute') {
@@ -172,7 +178,8 @@ for (const group of ['Authentication', 'Student', 'Advisor', 'Coordinator', 'Adm
 md.push('## Shared layout (all portals)', '',
   'Every portal page is wrapped by one layout, `components/layout/AppShell.jsx`. `AdminLayout`, `AdvisorLayout`, `CoordinatorLayout` and `StudentLayout` only pass the role configuration from `components/layout/roles/<role>.js`.', '',
   '- **Sidebar** (`AppSidebar`): brand link to the dashboard, collapsible navigation groups, and an identity link to the profile page. The groups, the active-link rule and the exact-match links come from the role config.',
-  '- **Top bar**: back button (behaviour per role), page title, the notification bell and the account menu. The back button is hidden on the dashboard.',
+  '- **Top bar**: back button (behaviour per role), page title, the mini-game button (opens `/<role>/mini-game`; pressed again it goes back), the notification bell and the account menu. The back button is hidden on the dashboard.',
+  '- **Loading screen**: pages wrapped in `gate(...)` in `AppRoutes.jsx` (`RouteLoadingGate`) show the interactive loading screen while their first requests are running. The shared components and services listed for a route are those of the page itself, not of this wrapper.',
   '- **Account menu** (`AccountMenu`): avatar button; Account Details goes to the profile page, Log out opens `LogoutDialog` (closes on Escape, backdrop click or Cancel).',
   '- **Role differences kept on purpose**: the administrator sidebar re-opens the group of the current page on every navigation; the advisor shell hides its top bar on `/advisor/requests/slot-changes/:requestId` (that page draws its own); the student sidebar offers more groups to students whose `studentType` is `ADVISING`, and the account menu names the student type.', '');
 {
@@ -181,7 +188,7 @@ md.push('## Shared layout (all portals)', '',
     'List pages share one implementation, so search, filters and tables read the same everywhere.', '',
     '- **Filter bar**: a `section` or `div` with class `filter-bar` containing `filter-bar__field` children (`--grow` takes the free width, `--fixed` is a 130px dropdown, `--wide` a 200px dropdown) and a `filter-bar__actions` group. Labels sit above the controls. Styles: `styles/components/filter-bar.css`.',
     '- **Filter drawer**: `FilterTrigger` (the Filters button, with the count of applied filters) opens `FilterDrawer`, a right-side panel that receives `groups` as `[{ key, label, options: [{ label, value }] }]`. Changes are drafts until **Apply Filters** is pressed; closing discards them. Styles: `styles/components/filter-drawer.css`.',
-    '- **Active filters**: an `active-filters` row renders one `active-filters__chip` per applied filter with a remove button, followed by `active-filters__clear` ("Clear all"), which resets the search and every filter.',
+    '- **Active filters**: an `active-filters` row renders one `active-filters__chip` per applied filter with a remove button, followed by `active-filters__clear` ("Clear All"), which resets the search and every filter.',
     '- **Table**: `components/common/Table/Table.jsx` renders `styles/components/table.css`. Columns are `{ key, title, render?, nowrap?, minWidth? }`; every cell is left-aligned. Add `data-table--card` to a table that must keep the roomier card look (used only on the student Weekly Schedule).',
     '- **Search input**: `SearchBar` (class `search-field`); labelled dropdowns: `Filter` (class `select-filter`).', '',
     'Routes whose pages (or the components they render) use the filter bar:', '',

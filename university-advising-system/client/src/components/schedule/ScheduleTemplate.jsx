@@ -662,7 +662,6 @@ export default function ScheduleTemplate() {
       {leaveBack && (
         <ConfirmDialog
           idPrefix="template-save-reminder"
-          eyebrow="Group schedule"
           title="Save the template before leaving?"
           description="You changed the template since the last save."
           tone="primary"
@@ -677,7 +676,6 @@ export default function ScheduleTemplate() {
       {slotIssues.length > 0 && (
         <ConfirmDialog
           idPrefix="template-slot-issues"
-          eyebrow="Group schedule"
           title="Fix before saving"
           tone="dark"
           cancelLabel={null}
@@ -693,7 +691,6 @@ export default function ScheduleTemplate() {
       {clearing && (
         <ConfirmDialog
           idPrefix="clear-template"
-          eyebrow="Group schedule"
           title="Clear all slots?"
           description="Every slot is removed from this template. It is only saved when you press Save."
           tone="danger"

@@ -13,10 +13,10 @@ Handles the delivery and management of system notifications.
 
 #### `activityRoutes.js`
 Handles the auditing of system activities (e.g., advisor assignments).
-- `GET /`, `GET /student/:studentId`, `GET /:activityId`, `POST /` → `activityController` (audit-log list, per-student history, one entry, manual entry).
+- `GET /`, `GET /student/:studentId`, `GET /:activityId` → `activityController` (audit-log list, per-student history, one entry). Entries cannot be created through the API.
 
-#### `calendarRoutes.js` (Req. 116)
-Handles third-party calendar connection and schedule synchronization. All routes are `STUDENT`-only and authenticated.
+#### `calendarRoutes.js` (Req. 116, 153)
+Handles third-party calendar connection and schedule synchronization. All routes are authenticated; `status`, `connect` and `disconnect` are for students, advisors and coordinators, `sync` and `export` for students. Meeting events are described in [office_hours.md](office_hours.md).
 - `GET /status` $\rightarrow$ `calendarController.getStatus` (connection state + schedule preview)
 - `GET /connect/:provider` $\rightarrow$ `calendarController.getConnectUrl` (returns the Google consent URL)
 - `POST /connect` $\rightarrow$ `calendarController.connect` (exchanges the authorization code for tokens)
@@ -90,8 +90,8 @@ Socket.IO wiring on the existing HTTP server.
 | `services/probationService.js` | `evaluateStudent` | `PROBATION_WARNING / WARNING` (Req. 118, once per probation streak) |
 | `services/advisingReminderService.js` | `runDueReminders` | `ADVISOR_DEADLINE_REMINDER / REMINDER` (Req. 121, assigned schedule open before the advising deadline) |
 
-#### `calendarService.js` (Req. 116)
-Google Calendar OAuth 2.0 integration and recurring-event generation.
+#### `calendarService.js` (Req. 116, 150, 153)
+Google Calendar OAuth 2.0 integration, recurring-event generation, and the event helpers meetings use (`isConnected`, `openCalendar`, `saveEvent`, `removeEvent`, `buildIcsCalendar`).
 - `getAuthorizationUrl(userId, provider)`
   - **Input**: authenticated user id, provider id (`google`).
   - **Logic**: Rejects unsupported providers and unconfigured servers (`503`). Signs a 10-minute JWT state (`purpose: calendar_oauth`, `sub`, one-time nonce) and builds the consent URL with `access_type=offline`, `prompt=consent` and the `calendar.events` scope.
@@ -101,6 +101,7 @@ Google Calendar OAuth 2.0 integration and recurring-event generation.
   - **Returns**: the same payload as `getStatus`.
 - `getStatus(userId)`
   - **Logic**: Reads the `CalendarIntegration` (never selects tokens), plus the latest `ProcessedSchedule` to build `schedulePreview` (`readyToSync`, `reason`, `slotCount`, teaching dates).
+  - `meetingEventCount` counts the meetings with an event in this account's calendar; the other sync fields are about the class schedule.
 - `syncSchedule({ userId, termId, calendarId })`
   - **Logic**:
     1. Requires a `CONNECTED` integration and a schedule whose `scheduleStatus` is `Processed`.
@@ -119,6 +120,7 @@ Google Calendar OAuth 2.0 integration and recurring-event generation.
 #### `utils/tokenCrypto.js`
 AES-256-GCM envelope (`encrypt` / `decrypt`) for OAuth tokens. The key is `sha256(CALENDAR_TOKEN_SECRET || JWT_SECRET)`, so tokens are never stored in plaintext and the platform never handles a calendar password.
 #### `emailService.js`
+Summer notices use the `SUMMER_NOTICE` template: the subject and text of the matching in-app notification ([summer_term.md](summer_term.md)).
 The central utility for sending transactional emails (Invitations, OTPs, etc.) via SMTP. `render(params)` produces `{ subject, body }` without IO (unit-testable); `execute(params)` renders then sends, or prints the email when Gmail credentials are absent. The optional `extra` object carries template-specific data — Req. 118's `PROBATION_WARNING` uses `{ term, nextTerm, gpa, advisorName }`, and Req. 121's `ADVISOR_DEADLINE_REMINDER` uses `{ term, studentId, advisorName, daysBefore, advisingDeadline }`.
 
 ### 4. Models
@@ -126,7 +128,7 @@ The central utility for sending transactional emails (Invitations, OTPs, etc.) v
   - **Fields**: `userId` (ref), `type`, `title`, `message`, `isRead` (boolean), `readAt` (Date).
 - **`ScheduleActivity.js`**: Audit log for schedule-related changes.
   - **Fields**: `name` (e.g., `ADVISOR_ASSIGNMENT`), `status`, `metadata` (Mixed object containing old/new values).
-- **`CalendarIntegration.js`**: The OAuth link between a student and a third-party calendar (Req. 116).
+- **`CalendarIntegration.js`**: The OAuth link between an account and a third-party calendar (Req. 116, 153).
   - **Fields**: `user` (ref, unique per provider), `provider` (`google`), `providerAccountEmail`, `accessToken`/`refreshToken` (encrypted, `select: false`), `tokenExpiresAt`, `scopes`, `status` (`CONNECTED` | `NEEDS_REAUTH` | `DISCONNECTED`), `calendarId`, `timezone`, `lastSyncedAt`, `lastSyncStatus` (`NEVER` | `SUCCESS` | `FAILED`), `lastSyncError`, `lastSyncEventCount`, `syncedEvents[]` (`eventId`, `courseCode`, `componentType`, `day`, `startTime`, `endTime`).
 - **`Advisor.js`**: The advisor profile linked to a `User`.
   - **Fields**: `user` (ref), `status` (`ACTIVE` | `REMOVED`).

@@ -274,7 +274,6 @@ export default function AdvisorGraduationPlansPage() {
       {toDelete && (
         <ConfirmDialog
           idPrefix="plan-delete"
-          eyebrow="Graduation Plan"
           title="Delete this draft plan?"
           description={`The draft graduation plan of ${studentName(toDelete)} will be permanently removed. This cannot be undone.`}
           tone="danger"
