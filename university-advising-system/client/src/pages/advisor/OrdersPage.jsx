@@ -27,8 +27,8 @@ const STATUS_OPTIONS = [
 
 const PAYMENT_OPTIONS = [
   { label: 'All', value: '' },
-  { label: 'Card (Stripe)', value: 'STRIPE' },
-  { label: 'Card (sandbox)', value: 'GATEWAY' },
+  { label: 'Card ', value: 'STRIPE' },
+  // { label: 'Card (sandbox)', value: 'GATEWAY' },
   { label: 'Cash', value: 'CASH' },
 ];
 

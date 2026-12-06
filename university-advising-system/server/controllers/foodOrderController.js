@@ -11,7 +11,7 @@ const VALID_CATEGORIES = ['MEALS', 'SANDWICHES', 'SNACKS', 'DRINKS', 'DESSERTS']
 
 // Matches extraHoursController.js getStripe()
 const getStripe = () => {
-  const key = process.env.PAYMENT_SECRET_KEY;
+  const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
   // eslint-disable-next-line global-require
   return require('stripe')(key);
@@ -275,8 +275,8 @@ async function buildStripeCheckoutForOrder(stripe, order, outletName, clientOrig
       }
     })),
     metadata: { foodOrderId: String(order._id), orderNumber: order.orderNumber },
-    success_url: `${clientOrigin}/advisor/dashboard?food_stripe_session={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${clientOrigin}/advisor/dashboard?food_order_id=${order._id}&food_stripe_cancelled=1`
+    success_url: `${clientOrigin}/advisor/food-orders?food_stripe_session={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${clientOrigin}/advisor/food-orders?food_order_id=${order._id}&food_stripe_cancelled=1`
   });
 
   order.stripeSessionId = session.id;
