@@ -6,7 +6,7 @@ const PAGE_SIZE = 50;
 
 const FILTERS = [
   { key: 'ALL', label: 'All' },
-  { key: 'PLACED', label: 'New' },
+  { key: 'PLACED', label: 'Placed' },
   { key: 'RECEIVED', label: 'Received' },
   { key: 'PREPARING', label: 'Preparing' },
   { key: 'READY_FOR_PICKUP', label: 'Ready for pickup' },
