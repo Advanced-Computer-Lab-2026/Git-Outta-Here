@@ -82,6 +82,7 @@ async function castVote(userId, courseIds, now = new Date()) {
  */
 async function results(termId, now = new Date()) {
   const term = await rules.requireSummerTerm(termId);
+   await autoPublishIfVotingEnded(term._id, now);
   const offerings = await CourseOffering.find({ term: term._id }).populate('course', 'courseCode courseName creditHours').lean();
   const ids = offerings.map((o) => o._id);
   const closed = rules.votingState(term, now) === 'CLOSED';
@@ -139,7 +140,7 @@ async function publishQualifiedOfferings(termId) {
     // Count how many students voted for this specific course
     const voteCount = await SummerVote.countDocuments({ 
       term: term._id, 
-      courses: offering.course 
+      courses: offering.course._id || offering.course
     });
 
     // Check against the term's minimum votes
