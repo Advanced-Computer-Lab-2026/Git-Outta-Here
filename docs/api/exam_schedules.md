@@ -1,0 +1,73 @@
+# Exam Schedules API
+
+The midterm and final exam schedules: built by the Coordinator, published as a draft and a final version, voted on by students, read by the Administrator and Advisor. Requirements 156-177 (see `docs/extra features/exam_schedules.md`).
+
+## General Information
+- **Base URL**: `/api/exam-schedules`
+- **Auth Header**: Required (JWT). `401` without a valid token.
+- **Controller**: `examScheduleController.js`; **Routes**: `examScheduleRoutes.js`; **Rules (pure, tested without a database)**: `services/examScheduleRules.js`; **Slots**: `constants/examSlots.js`.
+- **Models**: `ExamSchedule` (the schedule, its working copy, published versions, voting and decisions), `ExamVote` (one vote per student per schedule), `ExamScheduleLog` (the history).
+- **Dates** are plain `YYYY-MM-DD` texts (no time zone). Slot keys: `M1`-`M4` for a Midterms schedule, `F1`-`F4` for a Finals schedule.
+
+## Roles
+| Role | May |
+| :--- | :--- |
+| COORDINATOR | everything: create, place, move, swap, clear, publish, voting, decisions, results, history |
+| ADMINISTRATOR | read the same as the Coordinator (working copy, checks, results, history); no write |
+| ADVISOR | list and read the **published** version only (all courses, or one own advisee with `?studentId=`) |
+| STUDENT | list and read the **published** version of their own registered courses; vote |
+
+## Endpoints
+
+### `GET /slots` (any of the four roles)
+`{ midterm: [{ key, start, end, kind, hours }], final: [...] }`.
+
+### `GET /` (any of the four roles) - Reqs. 156, 162, 163, 164
+Staff get every schedule, students and advisors only those with a published version. Each item: `_id`, `termName`, `type` (`MIDTERM` | `FINAL`), `startDate`, `endDate`, `state` (`WORKING` | `DRAFT_PUBLISHED` | `FINAL_PUBLISHED`), `voting` (`NOT_STARTED` | `OPEN` | `CLOSED`), `placedCourses`, `versions[]`, `deadlines { draft, final }`.
+
+### `POST /` (COORDINATOR) - Req. 156
+Body `{ type, startDate, endDate }` for the active term. `201` with the schedule. `400` unknown type, dates not Saturday-Thursday, backwards, or outside the term; `404` no active term; `409` the term already has that schedule.
+
+### `GET /:id` (any of the four roles) - Reqs. 162, 163, 164
+- Staff: the working copy: everything in the list item plus `locked`, `placements[]`, `courses[]` (the term's published offerings with `placed` and `registered`), `checks`, `draftPlacements[]`, `decisions[]`.
+- Advisor: `{ ...summary, version, placements, decisions, student }` of the latest published version; `?studentId=<student id>` narrows it to one of their own advisees (`403` for any other student).
+- Student: the same limited to their own registered courses, plus `votableCourses[]` and `myVote[]`.
+- `404` when it is not published yet (students and advisors).
+
+A placement: `{ courseCode, courseName, kind: 'MIDTERM' | 'FINAL' | 'MAKEUP', date, slot }`. `checks`: `{ ok, missing[], unknown[], clashes[{ date, slot, courses[2], students }] }`.
+
+### `PUT /:id/placements` (COORDINATOR) - Reqs. 157, 158, 159
+Body `{ courseCode, date, slot }`: places or moves the exam. A final goes in `F2` or `F3` and takes its second-chance midterm (`F1` / `F4`) along. `400` course not offered, date outside the period or a Friday, wrong slot (a second-chance slot cannot be chosen directly); `409` the final version is published. Returns the working copy.
+
+### `POST /:id/swap` (COORDINATOR) - Req. 159
+Body `{ courseA, courseB }`: the two courses exchange dates and slots. `400` either is not placed, or the same course twice.
+
+### `DELETE /:id/placements/:courseCode` (COORDINATOR) - Req. 159
+Clears the course's exam. `404` when it has none.
+
+### `POST /:id/publish-draft` (COORDINATOR) - Req. 161
+Needs passing checks and, when the term sets one, a date not past the draft submission date. Once only. `409` otherwise (`errors` carries the checks).
+
+### `POST /:id/voting/open` (COORDINATOR) - Reqs. 167, 171
+Only on a published draft version, once. Notifies every active student, advisor, coordinator and administrator (`EXAM_SCHEDULE`, event `OPEN`).
+
+### `POST /:id/voting/close` (COORDINATOR) - Reqs. 170, 172
+`409` unless voting is on. Closes it for good; notifies everyone (event `CLOSED`).
+
+### `PUT /:id/vote` and `DELETE /:id/vote` (STUDENT) - Req. 168
+Body `{ courses: [courseCode] }`: the courses whose exam the student wants moved (an empty list withdraws the vote). Only own registered courses of the published draft version; `409` unless voting is on.
+
+### `GET /:id/results` (COORDINATOR, ADMINISTRATOR) - Req. 173
+`{ voting, registeredStudents, voters, rows: [{ courseCode, courseName, date, slot, registered, requests, percent, decision, note, moved }] }`. Counts only.
+
+### `PUT /:id/decisions/:courseCode` (COORDINATOR) - Req. 174
+Body `{ decision: 'KEPT' | 'CHANGED', note? }`. Only after voting is off and for a course with move requests. `CHANGED` needs the exam to have been moved since the draft version; `KEPT` needs it not to have been.
+
+### `POST /:id/publish-final` (COORDINATOR) - Reqs. 175, 176
+Needs a published draft version, voting not on, passing checks and (when set) a date not past the final submission date. Records a decision for voted courses without one, then publishes version 2 and notifies everyone (event `PUBLISHED`). The schedule is locked afterwards (`409` on any change).
+
+### `GET /history` (COORDINATOR, ADMINISTRATOR) - Reqs. 165, 166
+Query: `schedule`, `action` (`CREATED`, `PLACED`, `MOVED`, `SWAPPED`, `CLEARED`, `DRAFT_PUBLISHED`, `FINAL_PUBLISHED`, `VOTING_OPENED`, `VOTING_CLOSED`, `DECISION`), `from`, `to`, `q` (course code, staff name or email). Newest first, at most 500.
+
+## Exam dates of a term - Req. 177
+`PUT/POST /api/terms` accept an optional `examDates: { midtermDraft, midtermFinal, finalsDraft, finalsFinal }` (dates or `null`). They must fall inside the term and be in that order (a date sent alone is compared with the ones already saved). See `docs/api/terms.md`.

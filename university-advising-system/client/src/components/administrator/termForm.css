@@ -336,3 +336,36 @@
     padding: 16px;
   }
 }
+
+/* Req. 177 — the optional exam schedule dates, under the term dates. */
+.term-form__groups--exams {
+  padding-top: 24px;
+  border-top: 1px solid var(--tf-divider);
+}
+
+.term-form__hint--exams {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.term-form__label--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.term-form__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tf-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.term-form__clear:hover {
+  text-decoration: underline;
+}

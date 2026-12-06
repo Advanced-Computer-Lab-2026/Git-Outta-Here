@@ -97,3 +97,13 @@ export const PendingIcon = ({ size = 16 }) => (
     <circle cx="16" cy="12" r="1" fill="currentColor" />
   </svg>
 );
+
+// Two opposite arrows: swap one item with another.
+export const SwapIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M20 8H4" />
+    <path d="M8 4L4 8l4 4" />
+    <path d="M4 16h16" />
+    <path d="M16 12l4 4-4 4" />
+  </svg>
+);

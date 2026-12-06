@@ -21,6 +21,11 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/advisor/exams', label: 'Exam Schedule' }],
+  },
+  {
     key: 'requests',
     label: 'Manage Requests',
     items: [

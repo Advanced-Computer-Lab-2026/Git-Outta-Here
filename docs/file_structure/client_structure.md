@@ -175,6 +175,12 @@ university-advising-system/client/
 │   │   │   ├── layoutUtils.js                      # Helper that builds the initials shown in avatars
 │   │   │   ├── LogoutDialog.jsx                    # Logout confirmation dialog
 │   │   │   └── PageTitleContext.js                 # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it; useBackGuard holds Back
+│   │   ├── exams/                                  # Exam schedules (Req. 156-177)
+│   │   │   ├── ExamScheduleDetails.jsx             # One schedule: Courses, Timetable, Voting and History tabs, publish, voting switch, dialogs (Coordinator; read only for the Administrator)
+│   │   │   ├── ExamSchedulesList.jsx               # The schedules of the term and the create dialog
+│   │   │   ├── ExamTimetable.jsx                   # Dates by slots, the look of the weekly schedule
+│   │   │   ├── PublishedExams.jsx                  # The published exams for a student (with the vote) and an advisor (with the advisee filter)
+│   │   │   └── exams.css                           # Styles: exams
 │   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
 │   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator
 │   │   │   ├── BookingTab.jsx                      # Open times and the booking dialog
@@ -360,6 +366,7 @@ university-advising-system/client/
 │   │   ├── extraHoursService.js                    # API calls for extra hours
 │   │   ├── graduationService.js                    # API calls for graduation tracking
 │   │   ├── mandatoryCourseService.js               # API calls for mandatory course removals
+│   │   ├── examScheduleService.js                  # Exam schedule API calls (Req. 156-177)
 │   │   ├── meetingService.js                       # API calls for office hours and meetings
 │   │   ├── notificationService.js                  # API calls for notifications
 │   │   ├── offeringService.js                      # API calls for term offerings

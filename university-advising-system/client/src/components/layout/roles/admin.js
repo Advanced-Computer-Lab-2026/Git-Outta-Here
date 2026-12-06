@@ -25,6 +25,11 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'Exams',
+    label: 'Exams',
+    items: [{ to: '/admin/exam-schedules', label: 'Exam Schedules', match: ['/admin/exam-schedules'] }],
+  },
+  {
     key: 'Financials & Fees',
     label: 'Financials & Fees',
     items: [
@@ -38,6 +43,7 @@ const parentRoutes = [
   ['/admin/courses/', '/admin/courses'],
   ['/admin/offerings/new', '/admin/offerings'],
   ['/admin/terms/', '/admin/terms'],
+  ['/admin/exam-schedules/', '/admin/exam-schedules'],
   ['/admin/students/', '/admin/students'],
   ['/admin/offerings/', '/admin/offerings'],
   ['/offerings/', '/admin/offerings'],
@@ -67,6 +73,8 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=history')) return 'Extra Hours Financial History';
     return search.includes('record=') ? 'Extra Hours Financial Details' : 'Extra Hours Financials';
   }
+  if (pathname === '/admin/exam-schedules') return 'Exam Schedules';
+  if (pathname.startsWith('/admin/exam-schedules/')) return 'Exam Schedule Details';
   if (pathname === '/admin/offerings') return 'Course Offerings';
   if (pathname === '/admin/offerings/new') return 'Create Course Offering';
   if (/^\/admin\/offerings\/[^/]+\/edit$/.test(pathname)) return 'Edit Course Offering';
