@@ -4,7 +4,7 @@ export const chefNavigationGroups = [
     label: 'Operations',
     items: [
       { to: '/menu', label: 'Menu Management', match: ['/menu'] },
-      { to: '/orders', label: 'Live Orders', match: ['/orders'] },
+      { to: '/orders', label: 'Live Orders', match: ['/orders'], exact: true },
       { to: '/orders/history', label: 'Order History', match: ['/orders/history'] },
     ],
   },
@@ -26,6 +26,8 @@ export function getChefPageTitle(pathname) {
 }
 
 export function isChefItemActive(pathname, item) {
+  // An item marked `exact` only lights up on its own path, not on child routes.
+  if (item.exact) return pathname === item.to;
   return (item.match || [item.to]).some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
