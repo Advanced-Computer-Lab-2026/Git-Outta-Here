@@ -33,6 +33,7 @@ async function ballot(userId, now = new Date()) {
   const student = await rules.requireAdvisingStudent(userId);
   const term = await rules.getCurrentSummerTerm(now);
   if (!term) return { term: null, courses: [], selected: [] };
+   await autoPublishIfVotingEnded(term._id, now);
   const [courses, vote] = await Promise.all([
     allowedCourses(student, term),
     SummerVote.findOne({ term: term._id, student: student._id }).lean(),
@@ -150,4 +151,32 @@ async function publishQualifiedOfferings(termId) {
     await offering.save();
   }
 }
-module.exports = { ballot, castVote, results, publishQualifiedOfferings};
+/**
+ * Automatically checks if voting has ended and publishes the courses.
+ * Runs silently every time the ballot or results page is loaded.
+ */
+async function autoPublishIfVotingEnded(termId, now = new Date()) {
+  const term = await rules.requireSummerTerm(termId);
+  
+  // If voting hasn't closed yet, do nothing.
+  if (rules.votingState(term, now) !== 'CLOSED') return;
+
+  // Find all draft offerings for this term
+  const drafts = await CourseOffering.find({ term: term._id, publicationStatus: 'draft' });
+  if (drafts.length === 0) return; // Already published/cancelled
+
+  for (const offering of drafts) {
+    const voteCount = await SummerVote.countDocuments({ 
+      term: term._id, 
+      courses: offering.course 
+    });
+
+    if (voteCount >= term.summer.minVotes) {
+      offering.publicationStatus = 'published';
+    } else {
+      offering.publicationStatus = 'cancelled';
+    }
+    await offering.save();
+  }
+}
+module.exports = { ballot, castVote, results, publishQualifiedOfferings, autoPublishIfVotingEnded };
