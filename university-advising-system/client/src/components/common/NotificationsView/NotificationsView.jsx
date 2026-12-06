@@ -54,6 +54,7 @@ export const ADVISOR_ROUTES = {
   EXTRA_HOURS: '/advisor/requests/extra-hours',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/advisor/office-hours?tab=meetings',
+  FOOD_ORDER: '/advisor/orders', 
 };
 
 // Req. 120 — coordinator notifications open the exact review queue.
@@ -103,6 +104,7 @@ export const TYPE_LABELS = {
   SUMMER_REGISTRATION: 'Summer registration',
   SUMMER_PAYMENT: 'Summer payment',
   MEETING: 'Meeting',
+  FOOD_ORDER: 'Food order',
 };
 
 const humanizeType = (type) =>

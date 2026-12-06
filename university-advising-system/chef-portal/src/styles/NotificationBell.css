@@ -1,0 +1,206 @@
+/* ── NotificationBell: styles moved out of inline style props ── */
+
+.notification-bell__div-1 {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notification-bell__button-1 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+.notification-bell__img-1 {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.notification-bell__span-1 {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: #ba1a1a;
+  color: #fff;
+  border-radius: 50%;
+  font-size: 11px;
+  padding: 2px 5px;
+  font-weight: 650;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.notification-bell__div-2 {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: transparent;
+}
+
+.notification-bell__overlay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.2;
+}
+
+.notification-bell__overlay-title {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.notification-bell__overlay-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--color-body-warm);
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.notification-bell__overlay-close:hover {
+  background: var(--color-hover-warm);
+  color: var(--color-ink-warm);
+}
+
+.notification-bell__overlay-close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.notification-bell__overlay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-bell__overlay-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-bell__span-2 {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  margin-top: 5px;
+  border: 1px solid #cdc6b4;
+  border-radius: 50%;
+  background: var(--background);
+}
+
+.notification-bell__span-3 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notification-bell__span-4 {
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: var(--font-weight);
+  line-height: 1.35;
+}
+
+.notification-bell__span-5 {
+  color: #7c7767;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.notification-bell__overlay-time {
+  color: #7c7767;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.notification-bell__p-1 {
+  margin: 0;
+  color: #7c7767;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.notification-bell__overlay-footer {
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.notification-bell__overlay-footer:hover {
+  background: #faf3e5;
+}
+
+.notification-bell__span-6 {
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.notification-bell__overlay {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  background: #ffffff;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 20px;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

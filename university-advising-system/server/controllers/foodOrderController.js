@@ -2,6 +2,8 @@ const FoodOutlet = require('../models/FoodOutlet');
 const FoodOrder = require('../models/FoodOrder');
 const User = require('../models/User');
 const FoodOrderService = require('../services/foodOrderService');
+const notificationService = require('../services/notificationService');
+const notificationTemplates = require('../services/notificationTemplates');
 const { successResponse, errorResponse } = require('../utils/response');
 const { emitToUser } = require('../socket');
 
@@ -444,6 +446,29 @@ exports.createOrder = async (req, res, next) => {
         fulfillmentType: order.fulfillmentType
       });
 
+      try {
+        const customerUser = await User.findById(req.user.id).select('fullName').lean();
+        const itemCount = itemSnapshots.reduce((sum, i) => sum + i.quantity, 0);
+        const template = notificationTemplates.chefNewFoodOrder({
+          orderNumber: order.orderNumber,
+          customerName: customerUser?.fullName || null,
+          itemCount,
+          totalAmount: order.totalAmount,
+          fulfillmentType: order.fulfillmentType,
+          deliveryLocation: order.deliveryLocation,
+        });
+        await notificationService.notify({
+          userId: outlet.chefUser,
+          type: template.type,
+          title: template.title,
+          message: template.message,
+          relatedEntity: { kind: 'FoodOrder', id: order._id },
+          metadata: template.metadata,
+        });
+      } catch (notifyErr) {
+        console.error('[foodOrderController] Chef GATEWAY notification failed:', notifyErr.message);
+      }
+
       return successResponse(res, { order }, 'Food order paid via card sandbox and sent to kitchen.', 201);
     }
 
@@ -470,6 +495,29 @@ exports.createOrder = async (req, res, next) => {
       totalAmount: order.totalAmount,
       fulfillmentType: order.fulfillmentType
     });
+
+    try {
+      const customerUser = await User.findById(req.user.id).select("fullName").lean();
+      const itemCount = itemSnapshots.reduce((sum, i) => sum + i.quantity, 0);
+      const template = notificationTemplates.chefNewFoodOrder({
+        orderNumber: order.orderNumber,
+        customerName: customerUser?.fullName || null,
+        itemCount,
+        totalAmount: order.totalAmount,
+        fulfillmentType: order.fulfillmentType,
+        deliveryLocation: order.deliveryLocation,
+      });
+      await notificationService.notify({
+        userId: outlet.chefUser,
+        type: template.type,
+        title: template.title,
+        message: template.message,
+        relatedEntity: { kind: "FoodOrder", id: order._id },
+        metadata: template.metadata,
+      });
+    } catch (notifyErr) {
+      console.error( "[foodOrderController] Chef CASH notification failed:", notifyErr.message, );
+    }
 
     return successResponse(res, { order }, 'Food order placed successfully', 201);
   } catch (err) {
@@ -550,6 +598,28 @@ exports.confirmOrderCheckoutSession = async (req, res, next) => {
         totalAmount: order.totalAmount,
         fulfillmentType: order.fulfillmentType
       });
+      try {
+        const customerUser = await User.findById(req.user.id).select('fullName').lean();
+        const itemCount = (order.items || []).reduce((sum, i) => sum + i.quantity, 0);
+        const template = notificationTemplates.chefNewFoodOrder({
+          orderNumber: order.orderNumber,
+          customerName: customerUser?.fullName || null,
+          itemCount,
+          totalAmount: order.totalAmount,
+          fulfillmentType: order.fulfillmentType,
+          deliveryLocation: order.deliveryLocation,
+        });
+        await notificationService.notify({
+          userId: order.outlet.chefUser._id || order.outlet.chefUser,
+          type: template.type,
+          title: template.title,
+          message: template.message,
+          relatedEntity: { kind: 'FoodOrder', id: order._id },
+          metadata: template.metadata,
+        });
+      } catch (notifyErr) {
+        console.error('[foodOrderController] Chef STRIPE notification failed:', notifyErr.message);
+      }
     }
 
     return successResponse(res, { order }, 'Payment received through Stripe. Order sent to kitchen.');
