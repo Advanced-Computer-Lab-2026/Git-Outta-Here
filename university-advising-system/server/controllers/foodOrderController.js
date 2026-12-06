@@ -1,6 +1,7 @@
 const FoodOutlet = require('../models/FoodOutlet');
 const FoodOrder = require('../models/FoodOrder');
 const User = require('../models/User');
+const FoodOrderService = require('../services/foodOrderService');
 const { successResponse, errorResponse } = require('../utils/response');
 const { emitToUser } = require('../socket');
 
@@ -552,6 +553,99 @@ exports.confirmOrderCheckoutSession = async (req, res, next) => {
     }
 
     return successResponse(res, { order }, 'Payment received through Stripe. Order sent to kitchen.');
+  } catch (err) {
+    next(err);
+  }
+};
+
+// F-5: Advisor / Staff — Cancel a PLACED order before the Chef accepts it
+exports.cancelOrder = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+      return errorResponse(res, 'Invalid order id', 400);
+    }
+    const order = await FoodOrderService.cancelOrder(id, req);
+    return successResponse(res, order, 'Food order cancelled successfully');
+  } catch (err) {
+    if (err.statusCode) return errorResponse(res, err.message, err.statusCode);
+    next(err);
+  }
+};
+
+// F-6: Chef / Cafe — incoming orders + status transitions
+exports.getIncomingOrders = async (req, res, next) => {
+  try {
+    let statuses = req.query.status;
+    if (typeof statuses === 'string') {
+      statuses = statuses.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    if (!Array.isArray(statuses)) statuses = [];
+
+    const result = await FoodOrderService.getIncomingOrders(req.user.id, {
+      statuses,
+      history: req.query.history === 'true' || req.query.history === '1',
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+    return successResponse(res, result, 'Incoming orders fetched successfully');
+  } catch (err) {
+    if (err.statusCode) return errorResponse(res, err.message, err.statusCode);
+    next(err);
+  }
+};
+
+exports.updateOrderStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!id.match(/^[0-9a-fA-F]{24}$/)) {
+      return errorResponse(res, 'Invalid order id', 400);
+    }
+
+    const { status, estimatedMinutes, reason } = req.body || {};
+    const result = await FoodOrderService.updateOrderStatus(req.user.id, id, {
+      nextStatus: status,
+      estimatedMinutes,
+      reason,
+    });
+    return successResponse(res, result, `Order moved to ${result.order.status}`);
+  } catch (err) {
+    if (err.statusCode) return errorResponse(res, err.message, err.statusCode);
+    next(err);
+  }
+};
+
+// F-7: Advisor / Staff — Track active order
+// exports.getActiveOrder = async (req, res, next) => {
+//   try {
+//     const order = await FoodOrderService.getActiveOrder(req);
+//     return successResponse(res, { activeOrder: order }, order ? 'Active order fetched' : 'No active order');
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+
+// F-7: Advisor / Staff — Past order history (paginated)
+exports.getOrderHistory = async (req, res, next) => {
+  try {
+    const result = await FoodOrderService.getOrderHistory(req);
+    return successResponse(res, result, 'Order history fetched');
+  } catch (err) {
+    next(err);
+  }
+};
+
+exports.getOrderById = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!id.match(/^[0-9a-fA-F]{24}$/)) return errorResponse(res, 'Invalid order id', 400);
+
+    const order = await FoodOrder.findById(id).populate('outlet', 'name location');
+    if (!order) return errorResponse(res, 'Food order not found.', 404);
+    if (String(order.customer) !== String(req.user.id)) {
+      return errorResponse(res, 'Forbidden: You can only view your own orders', 403);
+    }
+    return successResponse(res, order, 'Order fetched');
   } catch (err) {
     next(err);
   }

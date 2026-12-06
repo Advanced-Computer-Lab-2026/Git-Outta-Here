@@ -6,6 +6,7 @@ export default function ConfirmDialog({
   eyebrow,
   title,
   description,
+  children,
   cancelLabel = 'Cancel',
   confirmLabel = 'Confirm',
   tone = 'dark',
@@ -53,6 +54,8 @@ export default function ConfirmDialog({
         <p id={`${idPrefix}-desc`} className="confirm-dialog__description">
           {description}
         </p>
+
+        {children && <div style={{ marginBottom: 16 }}>{children}</div>}
 
         <div className="confirm-dialog__actions">
           <button

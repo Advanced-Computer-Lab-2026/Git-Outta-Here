@@ -1,63 +1,172 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { chefOrderService } from '../services/chefApi';
 
-export default function ChefOrdersPage({ outlet, liveOrders, socketStatus }) {
+const PAGE_SIZE = 50;
+
+const STATUS_LABELS = {
+  PLACED: 'Placed',
+  RECEIVED: 'Received',
+  PREPARING: 'Preparing',
+  READY_FOR_PICKUP: 'Ready for pickup',
+  OUT_FOR_DELIVERY: 'Out for delivery',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+  REJECTED: 'Rejected',
+};
+
+const statusLabel = (s) => STATUS_LABELS[String(s || '').toUpperCase()] || String(s || '');
+
+const statusTone = (s) => {
+  const u = String(s || '').toUpperCase();
+  if (u === 'COMPLETED') return 'is-active';
+  if (u === 'REJECTED' || u === 'CANCELLED') return 'is-danger';
+  if (u === 'READY_FOR_PICKUP' || u === 'OUT_FOR_DELIVERY') return 'is-active';
+  return 'is-pending';
+};
+
+const formatDate = (iso) => {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const formatTime = (iso) => {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+};
+
+const FILTERS = [
+  { key: 'ALL', label: 'All' },
+  { key: 'COMPLETED', label: 'Completed' },
+  { key: 'CANCELLED', label: 'Cancelled' },
+  { key: 'REJECTED', label: 'Rejected' },
+];
+
+export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState('ALL');
+  const [search, setSearch] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await chefOrderService.getIncomingOrders({
+        history: true,
+        limit: PAGE_SIZE,
+      });
+      const body = res?.data?.data ?? res?.data ?? {};
+      setOrders(Array.isArray(body.items) ? body.items : []);
+    } catch (err) {
+      setError(err?.response?.data?.message || 'Could not load your order history.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const visible = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (filter !== 'ALL' && String(o.status || '').toUpperCase() !== filter) return false;
+      if (!needle) return true;
+      return [
+        o.orderNumber,
+        o.customer?.fullName,
+        Array.isArray(o.items) ? o.items.map((i) => i.name).join(' ') : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [orders, filter, search]);
+
   return (
     <div className="chef-page">
+      {error && (
+        <div className="app-message app-message--error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="app-message__close" aria-label="Dismiss" onClick={() => setError('')}>×</button>
+        </div>
+      )}
+
       <section className="chef-card">
         <div className="chef-card__head">
           <div>
-            <h2 className="chef-card__title">Incoming Kitchen Orders ({liveOrders.length})</h2>
+            <h2 className="chef-card__title">Order History ({visible.length})</h2>
             <p className="chef-card__sub">
-              Real-time orders placed for {outlet?.name || 'your outlet'} from the Advising Portal.
+              Every order for {outlet?.name || 'your outlet'} — completed, cancelled, rejected, and in-flight.
             </p>
           </div>
-          <span className={`chef-status ${socketStatus === 'connected' ? 'is-active' : 'is-danger'}`}>
-            <span className="chef-status__dot" aria-hidden="true" />
-            {socketStatus === 'connected' ? 'Connected to Socket.IO' : 'Reconnecting…'}
-          </span>
+          <div className="chef-card__head-actions">
+            <button type="button" className="btn btn--secondary" onClick={load} disabled={loading}>
+              {loading ? 'Loading…' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
-        <div className="chef-table-wrap">
-          <table className="chef-table">
-            <thead>
-              <tr>
-                <th>Order #</th>
-                <th>Fulfillment</th>
-                <th>Total</th>
-                <th>Received</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {liveOrders.map((order) => (
-                <tr key={order.orderId}>
-                  <td>
-                    <strong>{order.orderNumber}</strong>
-                  </td>
-                  <td>
-                    <span className="chef-cat-pill">{order.fulfillmentType}</span>
-                  </td>
-                  <td className="chef-money">
-                    <strong>EGP {Number(order.totalAmount || 0).toFixed(2)}</strong>
-                  </td>
-                  <td>{order.receivedAt}</td>
-                  <td>
-                    <span className="chef-status is-pending">
-                      <span className="chef-status__dot" aria-hidden="true" />
-                      PLACED
-                    </span>
-                  </td>
-                </tr>
-              ))}
-              {liveOrders.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="chef-table__empty">
-                    No new orders received in this session yet. Keep this tab open to receive orders live.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="chef-chips chef-order-filters">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={`chip${filter === f.key ? ' is-active' : ''}`}
+              onClick={() => setFilter(f.key)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="chef-field" style={{ marginBottom: 12 }}>
+          <label htmlFor="chef-history-search">Search</label>
+          <input
+            id="chef-history-search"
+            type="search"
+            className="chef-search-input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Order number, customer, or item"
+            autoComplete="off"
+          />
+        </div>
+
+        {visible.length === 0 && !loading && (
+          <p className="chef-order-empty">No orders match the current filter.</p>
+        )}
+
+        <div className="chef-history-list">
+          {visible.map((order) => (
+            <button
+              key={order._id}
+              type="button"
+              className="chef-history-row"
+              onClick={() => onOpenOrder && onOpenOrder(order._id)}
+            >
+              <div className="chef-history-row__main">
+                <strong>{order.orderNumber || order._id}</strong>
+                <span className={`chef-status ${statusTone(order.status)}`}>
+                  <span className="chef-status__dot" aria-hidden="true" />
+                  {statusLabel(order.status)}
+                </span>
+              </div>
+              <div className="chef-history-row__meta">
+                <span>{order.customer?.fullName || '—'}</span>
+                <span>
+                  {formatDate(order.createdAt)} {formatTime(order.createdAt)}
+                </span>
+                <span className="chef-cat-pill">
+                  {order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}
+                </span>
+                <span>EGP {Number(order.totalAmount || 0).toFixed(2)}</span>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
     </div>

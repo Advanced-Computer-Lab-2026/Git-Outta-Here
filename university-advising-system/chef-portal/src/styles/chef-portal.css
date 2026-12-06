@@ -1516,4 +1516,384 @@ button.account-menu__trigger:hover {
 }
 
 
+/* ==================== Order cards (kitchen queue) ==================== */
 
+.chef-order-filters {
+  padding-bottom: 16px;
+}
+
+.chef-order-empty {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--color-muted-warm);
+  font-size: 14px;
+}
+
+/* Equal-height cards per row. */
+.chef-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+}
+
+.chef-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  min-height: 0;
+}
+
+.chef-order-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-divider-warm);
+}
+
+.chef-order-card__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chef-order-card__title strong {
+  color: var(--color-ink-warm);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.chef-order-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-muted-warm);
+  font-size: 12.5px;
+}
+
+.chef-order-card__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--color-body-warm);
+  flex: 1 1 auto;
+}
+
+.chef-order-card__item {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.chef-order-card__item--empty {
+  color: var(--color-muted-warm);
+  font-style: italic;
+}
+
+.chef-order-card__qty {
+  color: var(--color-muted-warm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.chef-order-card__name {
+  min-width: 0;
+  color: var(--color-ink-warm);
+}
+
+.chef-order-card__price {
+  color: var(--color-body-warm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Footer: Total row, a divider, then the actions row. */
+.chef-order-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.chef-order-card__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider-warm);   /* divider ABOVE total (between items and total) */
+  color: var(--color-muted-warm);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.chef-order-card__total strong {
+  color: var(--color-ink-warm);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Divider BETWEEN total and buttons; Reject left, forward button right. */
+.chef-order-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider-warm);
+}
+
+.chef-order-card__actions-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chef-order-card__actions-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Icon-only action button: square, keeps the .btn surface but removes text padding. */
+.chef-icon-btn {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+  height: 40px;
+}
+
+/* Cards are hoverable: subtle lift + border tint. */
+.chef-order-card {
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.chef-order-card:hover {
+  border-color: var(--color-primary);
+  background: var(--color-hover-warm);
+  box-shadow: 0 6px 18px rgba(30, 27, 19, 0.06);
+}
+
+/* Item list — prices removed, so the grid is two columns instead of three. */
+.chef-order-card__item {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+/* ==================== Order-card icon buttons (status-coloured) ==================== */
+
+.chef-icon-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-on-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.chef-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==================== Order-card icon buttons (pastel, status-coloured) ==================== */
+
+.chef-icon-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.chef-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chef-icon-btn svg {
+  color: inherit;
+  display: block;
+}
+
+/* RECEIVED — pastel olive */
+.chef-icon-btn--received {
+  background: #f4eddf;                 /* --color-primary-container */
+  border-color: #e6dfcc;               /* --color-divider-warm */
+  color: var(--color-primary);         /* #6d5e0f dark olive glyph */
+}
+.chef-icon-btn--received:hover:not(:disabled) {
+  background: #ece3cc;                 /* slightly darker pastel */
+  border-color: var(--color-primary);  /* olive ring on hover */
+}
+
+/* PREPARING — pastel amber */
+.chef-icon-btn--preparing {
+  background: #fef3c7;                 /* --color-warning-bg */
+  border-color: #f1d895;               /* --color-warning-border */
+  color: #7a360c;                      /* dark amber glyph */
+}
+.chef-icon-btn--preparing:hover:not(:disabled) {
+  background: #fbe6a8;                 /* slightly darker pastel */
+  border-color: var(--color-warning);  /* amber ring on hover */
+}
+
+/* READY_FOR_PICKUP — pastel green */
+.chef-icon-btn--ready {
+  background: #f4fbf5;                 /* --color-success-bg */
+  border-color: #cce3d2;               /* --color-success-border */
+  color: var(--color-status-active);   /* #3a8456 dark green glyph */
+}
+.chef-icon-btn--ready:hover:not(:disabled) {
+  background: #e3f4e7;                 /* slightly darker pastel */
+  border-color: var(--color-status-active);
+}
+
+/* OUT_FOR_DELIVERY — pastel blue (distinct from the ready-green so delivery reads differently) */
+.chef-icon-btn--delivery {
+  background: #eaf2fb;                 /* pastel sky */
+  border-color: #c8dcf0;               /* pastel sky border */
+  color: #2a5d8a;                      /* dark sky glyph */
+}
+.chef-icon-btn--delivery:hover:not(:disabled) {
+  background: #d7e6f6;
+  border-color: #2a5d8a;
+}
+
+/* COMPLETED — pastel success green */
+.chef-icon-btn--completed {
+  background: var(--color-success-bg); /* #f4fbf5 */
+  border-color: var(--color-success-border); /* #cce3d2 */
+  color: var(--color-success);         /* #326343 dark green glyph */
+}
+.chef-icon-btn--completed:hover:not(:disabled) {
+  background: #dcefe1;
+  border-color: var(--color-success);
+}
+
+/* REJECTED — pastel red */
+.chef-icon-btn--rejected {
+  background: var(--color-danger-container); /* #ffdad6 pastel red */
+  border-color: var(--color-danger-border);  /* #f1caca */
+  color: var(--color-danger-strong);         /* #93000a dark red glyph */
+}
+.chef-icon-btn--rejected:hover:not(:disabled) {
+  background: #ffc7c2;
+  border-color: var(--color-danger-strong);
+}
+
+/* ==================== Chef order history list ==================== */
+
+.chef-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chef-history-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+
+.chef-history-row:hover {
+  border-color: var(--color-primary);
+  background: var(--color-hover-warm);
+  box-shadow: 0 4px 12px rgba(30, 27, 19, 0.05);
+}
+
+.chef-history-row__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chef-history-row__main strong {
+  color: var(--color-ink-warm);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.chef-history-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+  color: var(--color-muted-warm);
+}
+
+/* Timeline in the detail page's Status history tab */
+.chef-history-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chef-history-timeline li {
+  display: grid;
+  grid-template-columns: 160px 1fr auto;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-divider-warm);
+  font-size: 13.5px;
+  color: var(--color-body-warm);
+}
+
+.chef-history-timeline li:last-child {
+  border-bottom: none;
+}
+
+.chef-history-timeline__status {
+  color: var(--color-ink-warm);
+  font-weight: 600;
+}
+
+.chef-history-timeline__date {
+  color: var(--color-muted-warm);
+  white-space: nowrap;
+}

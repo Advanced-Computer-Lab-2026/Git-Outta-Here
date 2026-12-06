@@ -6,6 +6,7 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/advisor/dashboard', label: 'Dashboard' },
+      { to: '/advisor/orders', label: 'Food Orders' },
       { to: '/advisor/food-orders', label: 'Order Food' },
     ],
   },
@@ -88,6 +89,11 @@ function handleBack({ navigate, pathname, search, locationState }) {
     navigate('/advisor/students');
     return;
   }
+  if (pathname.startsWith('/advisor/orders/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/orders');
+    return;
+  }
   navigate('/advisor/dashboard');
 }
 
@@ -115,6 +121,8 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=create')) return 'Request Extra Hours';
     return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
   }
+  if (pathname === '/advisor/orders') return 'Food Orders';
+  if (pathname.startsWith('/advisor/orders/')) return 'Order Details';
   return 'Advisor Portal';
 }
 
