@@ -225,7 +225,7 @@ async function closeRegistration(registrationId, { from, status, reason, now = n
     if (registration.slots && registration.slots.length > 0) {
       await freeSeats(registration.slots, session);
     }
-    
+
     Object.assign(registration, { status, closeReason: reason, closedAt: now, slots: [], groupNumber: null, paymentDeadline: null });
     await registration.save({ session });
     return registration;
@@ -277,10 +277,7 @@ async function releaseExpiredSeats(now = new Date()) {
   
   for (const registration of due) {
     // 2. Manually free the seats BEFORE closing the registration
-    if (registration.slots && registration.slots.length > 0) {
-      // eslint-disable-next-line no-await-in-loop
-      await freeSeats(registration.slots);
-    }
+   
 
     // eslint-disable-next-line no-await-in-loop
     const closed = await closeRegistration(registration._id, {
@@ -321,9 +318,6 @@ async function withdraw(userId, registrationId) {
   if (!registration) throw new ServiceError(404, 'Summer registration not found.');
   if (registration.status === 'Paid') {
     throw new ServiceError(409, 'A paid course cannot be given up. It is refunded only if the course is cancelled.');
-  }
-   if (registration.slots && registration.slots.length > 0) {
-    await freeSeats(registration.slots);
   }
   const closed = await closeRegistration(registration._id, {
     from: ['Pending_Payment', 'Waitlisted'], status: 'Cancelled', reason: 'Given up by the student.',
@@ -377,6 +371,7 @@ async function overview(userId, now = new Date()) {
   const term = await rules.getCurrentSummerTerm(now);
   if (!term) return { term: null, offerings: [], registrations: [], requests: [] };
 
+       await releaseExpiredSeats(now);
       const [offerings, transcript, registrations, exempt, requests] = await Promise.all([
         CourseOffering.find({ 
       term: term._id, 
