@@ -113,7 +113,7 @@ async function results(termId, now = new Date()) {
           id: o._id,
           course: courseView(o.course),
           publicationStatus: o.publicationStatus,
-          minEnrollment: o.minEnrollment || null,
+          minEnrollment: o.minEnrollment || term.summer.minVotes || 1,
           capacity: capacityOf(slots.filter((s) => String(s.offering) === String(o._id))),
           votes: total,
           eligibleToOffer: closed ? total >= term.summer.minVotes : null,
