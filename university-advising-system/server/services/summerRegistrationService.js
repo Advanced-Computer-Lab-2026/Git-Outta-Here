@@ -97,7 +97,8 @@ async function loadOpenOffering(offeringId, session, now) {
   const offering = await CourseOffering.findById(offeringId).session(session);
   if (!offering) throw new ServiceError(404, 'Course offering not found.');
   const term = await rules.requireSummerTerm(offering.term, session);
-  if (offering.publicationStatus !== 'published' || rules.votingState(term, now) !== 'CLOSED') {
+   // Accept both published and draft courses (if voting is closed)
+  if (!['published', 'draft'].includes(offering.publicationStatus) || rules.votingState(term, now) !== 'CLOSED') {
     throw new ServiceError(409, 'This course is not open for registration.');
   }
   if (rules.registrationDeadlinePassed(term, now) || term.summer.finalizedAt) {
@@ -219,7 +220,12 @@ async function closeRegistration(registrationId, { from, status, reason, now = n
   return inTransaction(async (session) => {
     const registration = await SummerRegistration.findOne({ _id: registrationId, status: { $in: from } }).session(session);
     if (!registration) return null;
-    if (SUMMER_SEAT_STATUSES.includes(registration.status)) await freeSeats(registration.slots, session);
+    
+    // FIX: Free seats if any exist, regardless of status constant
+    if (registration.slots && registration.slots.length > 0) {
+      await freeSeats(registration.slots, session);
+    }
+    
     Object.assign(registration, { status, closeReason: reason, closedAt: now, slots: [], groupNumber: null, paymentDeadline: null });
     await registration.save({ session });
     return registration;
@@ -261,24 +267,38 @@ const courseCodeOf = async (courseId) => (await Course.findById(courseId).select
 
 /** Req. 147 — releases every unpaid seat whose hold ran out, then offers the seats to the waiting lists. */
 async function releaseExpiredSeats(now = new Date()) {
-  const due = await SummerRegistration.find({ status: 'Pending_Payment', paymentDeadline: { $lte: now } }).select('_id').lean();
+  // 1. We MUST select 'slots' so we have the IDs to free them
+  const due = await SummerRegistration.find({ status: 'Pending_Payment', paymentDeadline: { $lte: now } })
+    .select('_id slots') 
+    .lean();
+    
   const offerings = new Set();
   let released = 0;
-  for (const { _id } of due) {
+  
+  for (const registration of due) {
+    // 2. Manually free the seats BEFORE closing the registration
+    if (registration.slots && registration.slots.length > 0) {
+      // eslint-disable-next-line no-await-in-loop
+      await freeSeats(registration.slots);
+    }
+
     // eslint-disable-next-line no-await-in-loop
-    const registration = await closeRegistration(_id, {
+    const closed = await closeRegistration(registration._id, {
       from: ['Pending_Payment'], status: 'Expired', reason: 'The seat was not paid in time.', now,
     });
-    if (!registration) continue;
+    
+    if (!closed) continue;
     released += 1;
-    offerings.add(String(registration.courseOffering));
+    offerings.add(String(closed.courseOffering));
+    
     // eslint-disable-next-line no-await-in-loop
     await notices.toStudent(
-      registration.student,
-      templates.summerSeatReleased({ courseCode: await courseCodeOf(registration.course) }),
+      closed.student,
+      templates.summerSeatReleased({ courseCode: await courseCodeOf(closed.course) }),
       { email: true }
     );
   }
+  
   for (const offeringId of offerings) {
     // eslint-disable-next-line no-await-in-loop
     await promoteWaitlist(offeringId, now);
@@ -301,6 +321,9 @@ async function withdraw(userId, registrationId) {
   if (!registration) throw new ServiceError(404, 'Summer registration not found.');
   if (registration.status === 'Paid') {
     throw new ServiceError(409, 'A paid course cannot be given up. It is refunded only if the course is cancelled.');
+  }
+   if (registration.slots && registration.slots.length > 0) {
+    await freeSeats(registration.slots);
   }
   const closed = await closeRegistration(registration._id, {
     from: ['Pending_Payment', 'Waitlisted'], status: 'Cancelled', reason: 'Given up by the student.',
@@ -354,14 +377,17 @@ async function overview(userId, now = new Date()) {
   const term = await rules.getCurrentSummerTerm(now);
   if (!term) return { term: null, offerings: [], registrations: [], requests: [] };
 
-  const [offerings, transcript, registrations, exempt, requests] = await Promise.all([
-    CourseOffering.find({ term: term._id, publicationStatus: 'published' }).populate('course').lean(),
+      const [offerings, transcript, registrations, exempt, requests] = await Promise.all([
+    CourseOffering.find({ 
+      term: term._id, 
+      // Just look for any course that hasn't been cancelled
+      publicationStatus: { $in: ['published', 'draft'] } 
+    }).populate('course').lean(),
     rules.transcriptOf(student._id),
     registrationViews(student._id, term._id),
     approvedAboveLimit(student._id, term._id),
     ExtraHoursRequest.find({ student: student._id, term: term._id, isSummer: true }).sort({ createdAt: -1 }).lean(),
   ]);
-
   const seats = await SummerRegistration.find({ student: student._id, term: term._id, status: { $in: SUMMER_SEAT_STATUSES } }).lean();
   const slotMap = await slotsByOffering([...offerings.map((o) => o._id), ...seats.map((r) => r.courseOffering)]);
   const seatCourses = await Course.find({ _id: { $in: seats.map((r) => r.course) } }).select('courseCode').lean();

@@ -25,7 +25,7 @@ const templates = require('./notificationTemplates');
 async function cancelOffering(offeringId, term, now) {
   return registrationService.inTransaction(async (session) => {
     const offering = await CourseOffering.findById(offeringId).populate('course', 'courseCode').session(session);
-    if (!offering || offering.publicationStatus !== 'published') return null;
+    if (!offering || offering.publicationStatus === 'cancelled') return null; 
     const { courseCode } = offering.course;
     const registrations = await registrationService.activeRegistrationsOf(offering._id, session);
     const affected = [];
@@ -84,7 +84,11 @@ async function finalizeOfferings(termId, now = new Date()) {
   }
   if (term.summer.finalizedAt) throw new ServiceError(409, `${term.name} offerings are already finalized.`);
 
-  const offerings = await CourseOffering.find({ term: term._id, publicationStatus: 'published' })
+// AFTER
+const offerings = await CourseOffering.find({ 
+  term: term._id, 
+  publicationStatus: { $in: ['published', 'draft'] } 
+})
     .populate('course', 'courseCode')
     .lean();
   // Nothing can be paid after the deadline: close unpaid seats, waiting lists and undecided requests.
@@ -99,10 +103,11 @@ async function finalizeOfferings(termId, now = new Date()) {
 
   const confirmed = [];
   const cancelled = [];
-  for (const offering of offerings) {
-    // eslint-disable-next-line no-await-in-loop
+   for (const offering of offerings) {
     const paid = await SummerRegistration.countDocuments({ courseOffering: offering._id, status: 'Paid' });
-    const minimum = offering.minEnrollment || 1;
+    // FIX: Fall back to the term's minVotes if minEnrollment is not set
+    const minimum = offering.minEnrollment || term.summer.minVotes || 1; 
+    
     if (paid >= minimum) {
       confirmed.push({ courseCode: offering.course.courseCode, paid, minEnrollment: minimum });
       continue;

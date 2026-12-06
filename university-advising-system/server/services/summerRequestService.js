@@ -44,7 +44,9 @@ async function create(userId, { offeringId, reason } = {}, now = new Date()) {
   if (student.academicStanding === 'PROBATION') throw new ServiceError(403, PROBATION_MESSAGE);
 
   const offering = await CourseOffering.findById(offeringId);
-  if (!offering || offering.publicationStatus !== 'published') throw new ServiceError(404, 'This course is not open for registration.');
+if (!offering || !['published', 'draft'].includes(offering.publicationStatus)) {
+  throw new ServiceError(404, 'This course is not open for registration.');
+}
   const term = await rules.requireSummerTerm(offering.term);
   if (rules.votingState(term, now) !== 'CLOSED') throw new ServiceError(409, 'This course is not open for registration.');
   if (rules.registrationDeadlinePassed(term, now) || term.summer.finalizedAt) {
