@@ -61,6 +61,8 @@ import AdvisorExitExamRequestsPage from '../pages/advisor/ExitExamRequestsPage';
 import AdvisorExitExamRequestPage from '../pages/advisor/ExitExamRequestPage';
 import AdvisorExitExamRequestDetailsPage from '../pages/advisor/ExitExamRequestDetailsPage';
 import AdvisorExtraHoursRequestsPage from '../pages/advisor/ExtraHoursRequestsPage';
+import AdvisorSummerSchedulesPage from '../pages/advisor/AdvisorSummerSchedulesPage';
+
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
@@ -186,6 +188,7 @@ export default function AppRoutes() {
           <Route path="/advisor/profile" element={<AdvisorLayout>{gate(<AdvisorProfilePage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
           <Route path="/advisor/mini-game" element={<AdvisorLayout><MiniGamePage /></AdvisorLayout>} />
+          <Route path="/advisor/summer-schedules" element={<AdvisorLayout>{gate(<AdvisorSummerSchedulesPage />)}</AdvisorLayout>} />
         </Route>
 
         {/* Coordinator Routes */}
