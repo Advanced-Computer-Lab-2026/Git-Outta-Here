@@ -1465,4 +1465,159 @@ button.account-menu__trigger:hover {
 }
 
 
+/* ==================== Order cards (kitchen queue) ==================== */
 
+.chef-order-filters {
+  padding-bottom: 16px;
+}
+
+.chef-order-empty {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--color-muted-warm);
+  font-size: 14px;
+}
+
+/* Equal-height cards per row. */
+.chef-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 16px;
+}
+
+.chef-order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  min-height: 0;
+}
+
+.chef-order-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-divider-warm);
+}
+
+.chef-order-card__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chef-order-card__title strong {
+  color: var(--color-ink-warm);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.chef-order-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-muted-warm);
+  font-size: 12.5px;
+}
+
+.chef-order-card__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--color-body-warm);
+  flex: 1 1 auto;
+}
+
+.chef-order-card__item {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.chef-order-card__item--empty {
+  color: var(--color-muted-warm);
+  font-style: italic;
+}
+
+.chef-order-card__qty {
+  color: var(--color-muted-warm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.chef-order-card__name {
+  min-width: 0;
+  color: var(--color-ink-warm);
+}
+
+.chef-order-card__price {
+  color: var(--color-body-warm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Footer: Total row, a divider, then the actions row. */
+.chef-order-card__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.chef-order-card__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider-warm);   /* divider ABOVE total (between items and total) */
+  color: var(--color-muted-warm);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.chef-order-card__total strong {
+  color: var(--color-ink-warm);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Divider BETWEEN total and buttons; Reject left, forward button right. */
+.chef-order-card__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider-warm);
+}
+
+.chef-order-card__actions-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chef-order-card__actions-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
