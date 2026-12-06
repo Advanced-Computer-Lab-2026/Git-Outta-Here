@@ -4,7 +4,10 @@ const navigationGroups = [
   {
     key: 'overview',
     label: 'Overview',
-    items: [{ to: '/advisor/dashboard', label: 'Dashboard' }],
+    items: [
+      { to: '/advisor/dashboard', label: 'Dashboard' },
+      { to: '/advisor/food-orders', label: 'Order Food' },
+    ],
   },
   {
     key: 'people',
