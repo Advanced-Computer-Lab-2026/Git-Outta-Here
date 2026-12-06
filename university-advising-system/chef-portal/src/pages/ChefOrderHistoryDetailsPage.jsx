@@ -62,9 +62,8 @@ export default function ChefOrderHistoryDetailsPage({ orderId, onBack }) {
     setLoading(true);
     setError('');
     try {
-      // The chef-facing endpoint returns only the chef's own outlet's orders,
-      // so this doubles as the ownership guard. Any orderId outside that range
-      // comes back as "not found".
+      // The chef endpoint only returns the chef's own outlet's orders, so this
+      // doubles as the ownership guard: any id outside that range is "not found".
       const res = await chefOrderService.getIncomingOrders({ history: true, limit: 100 });
       const body = res?.data?.data ?? res?.data ?? {};
       const items = Array.isArray(body.items) ? body.items : [];
@@ -99,18 +98,12 @@ export default function ChefOrderHistoryDetailsPage({ orderId, onBack }) {
         <div className="app-message app-message--error" role="alert">
           <span>{error || 'Order not found.'}</span>
         </div>
-        <button type="button" className="btn btn--secondary" onClick={onBack}>
-          Back to Order History
-        </button>
       </div>
     );
   }
 
   return (
     <div className="chef-page">
-      <button type="button" className="btn btn--secondary" onClick={onBack}>
-        ← Back to Order History
-      </button>
 
       <section className="chef-card">
         <div className="chef-card__head">
@@ -230,8 +223,12 @@ export default function ChefOrderHistoryDetailsPage({ orderId, onBack }) {
               <ul className="chef-history-timeline" style={{ marginTop: 16 }}>
                 {order.statusHistory.map((entry, i) => (
                   <li key={i}>
-                    <span className="chef-history-timeline__status">{statusLabel(entry.status)}</span>
-                    <span className="chef-history-timeline__note">{entry.note || '—'}</span>
+                    <span className="chef-history-timeline__status">
+                      {statusLabel(entry.status)}
+                    </span>
+                    <span className="chef-history-timeline__note">
+                      {entry.note || '—'}
+                    </span>
                     <span className="chef-history-timeline__date">
                       {formatDateTime(entry.timestamp)}
                     </span>
