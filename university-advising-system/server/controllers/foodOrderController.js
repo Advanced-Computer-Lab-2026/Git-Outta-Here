@@ -533,7 +533,6 @@ exports.cancelOrder = async (req, res, next) => {
 // F-6: Chef / Cafe — incoming orders + status transitions
 exports.getIncomingOrders = async (req, res, next) => {
   try {
-    // Accepts ?status=PLACED&status=RECEIVED (array) or ?status=PLACED,RECEIVED (csv)
     let statuses = req.query.status;
     if (typeof statuses === 'string') {
       statuses = statuses.split(',').map((s) => s.trim()).filter(Boolean);
@@ -542,6 +541,7 @@ exports.getIncomingOrders = async (req, res, next) => {
 
     const result = await FoodOrderService.getIncomingOrders(req.user.id, {
       statuses,
+      history: req.query.history === 'true' || req.query.history === '1',
       page: req.query.page,
       limit: req.query.limit,
     });

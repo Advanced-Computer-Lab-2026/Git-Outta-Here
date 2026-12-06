@@ -6,6 +6,8 @@ import ChefLoginPage from './pages/ChefLoginPage';
 import ChefMenuPage from './pages/ChefMenuPage';
 import ChefOrdersPage from './pages/ChefOrdersPage';
 import ChefOutletProfilePage from './pages/ChefOutletProfilePage';
+import ChefOrderHistoryPage from './pages/ChefOrdersPage';
+import ChefOrderHistoryDetailsPage from './pages/ChefOrderHistoryDetailsPage';
 import './styles/chef-portal.css';
 
 export default function App() {
@@ -138,7 +140,17 @@ export default function App() {
         </div>
       ) : pathname === '/orders' ? (
         <ChefOrdersPage outlet={outlet} liveOrders={liveOrders} socketStatus={socketStatus} />
-      ) : pathname === '/profile' ? (
+      ) : pathname === '/orders/history' ? (
+        <ChefOrderHistoryPage
+          outlet={outlet}
+          onOpenOrder={(id) => navigate(`/orders/history/${id}`)}
+        /> 
+      ) : pathname.startsWith('/orders/history/') ? (
+        <ChefOrderHistoryDetailsPage
+          orderId={pathname.replace('/orders/history/', '')}
+          onBack={() => navigate('/orders/history')}
+        />
+      )  : pathname === '/profile' ? (
         <ChefOutletProfilePage outlet={outlet} />
       ) : (
         <ChefMenuPage outlet={outlet} onOutletChange={setOutlet} notify={notify} />

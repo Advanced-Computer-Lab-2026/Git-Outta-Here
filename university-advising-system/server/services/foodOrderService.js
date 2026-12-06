@@ -218,15 +218,19 @@ const getChefOutlet = async (chefUserId) => {
 };
 
 // List incoming orders for the chef's outlet.
-// ?status=PLACED&status=RECEIVED lets the UI filter to "new orders only".
-const getIncomingOrders = async (chefUserId, { statuses, page = 1, limit = 20 } = {}) => {
+const getIncomingOrders = async (chefUserId, { statuses, history, page = 1, limit = 20 } = {}) => {
   const outlet = await getChefOutlet(chefUserId);
 
   const filter = { outlet: outlet._id };
+
   if (Array.isArray(statuses) && statuses.length) {
+    // Explicit status filter always wins.
     filter.status = { $in: statuses };
+  } else if (history) {
+    // History view: every status, including terminal ones.
+    filter.status = { $in: ALL_STATUSES };
   } else {
-    // Default: everything that isn't finished. The chef UI shows these in the active queue.
+    // Kitchen queue (default): only in-flight orders.
     filter.status = { $in: ['PLACED', 'RECEIVED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'] };
   }
 
@@ -235,7 +239,7 @@ const getIncomingOrders = async (chefUserId, { statuses, page = 1, limit = 20 } 
 
   const [items, total] = await Promise.all([
     FoodOrder.find(filter)
-      .sort({ createdAt: 1 })   
+      .sort({ createdAt: history ? -1 : 1 })   // newest first in history, oldest first in the kitchen queue
       .skip((safePage - 1) * safeLimit)
       .limit(safeLimit)
       .populate('customer', 'fullName email')

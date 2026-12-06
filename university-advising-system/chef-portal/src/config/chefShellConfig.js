@@ -5,6 +5,7 @@ export const chefNavigationGroups = [
     items: [
       { to: '/menu', label: 'Menu Management', match: ['/menu'] },
       { to: '/orders', label: 'Live Orders', match: ['/orders'] },
+      { to: '/orders/history', label: 'Order History', match: ['/orders/history'] },
     ],
   },
   {
@@ -18,6 +19,8 @@ export const chefNavigationGroups = [
 
 export function getChefPageTitle(pathname) {
   if (pathname === '/orders') return 'Live Orders';
+  if (pathname === '/orders/history') return 'Order History';
+  if (pathname.startsWith('/orders/history/')) return 'Order Details';
   if (pathname === '/profile') return 'Outlet Details';
   return 'Menu Management';
 }
