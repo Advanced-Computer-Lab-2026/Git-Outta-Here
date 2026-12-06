@@ -56,6 +56,23 @@ export default function StudentSummerRegistration() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!overview?.registrations) return;
+    
+    const pending = overview.registrations.find((r) => r.status === 'Pending_Payment');
+    if (!pending || !pending.paymentDeadline) return;
+
+    const deadline = new Date(pending.paymentDeadline).getTime();
+
+    const interval = setInterval(() => {
+      if (new Date().getTime() >= deadline) {
+        clearInterval(interval);
+        load(); // Automatically reloads the page data from the server
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [overview?.registrations, load]);
 
   if (loadError) {
     return (
