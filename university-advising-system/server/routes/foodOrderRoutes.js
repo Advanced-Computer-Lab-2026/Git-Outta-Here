@@ -10,11 +10,14 @@ router.use(authMiddleware);
 router.post('/outlets', roleMiddleware(['ADMINISTRATOR']), foodOrderController.createOutlet);
 router.get('/outlets/all', roleMiddleware(['ADMINISTRATOR']), foodOrderController.getAllOutletsAdmin);
 router.patch('/outlets/:id', roleMiddleware(['ADMINISTRATOR']), foodOrderController.updateOutlet);
+router.delete('/outlets/:id', roleMiddleware(['ADMINISTRATOR']), foodOrderController.deleteOutlet);
+
 
 // F-2 & F-3: Chef / Cafe portal outlet session & menu management
 router.get('/chef/outlet', roleMiddleware(['CHEF']), foodOrderController.getMyChefOutlet);
 router.post('/chef/menu', roleMiddleware(['CHEF']), foodOrderController.addMenuItem);
 router.patch('/chef/menu/:itemId', roleMiddleware(['CHEF']), foodOrderController.updateMenuItem);
+router.delete('/chef/menu/:itemId', roleMiddleware(['CHEF']), foodOrderController.deleteMenuItem);
 
 // F-4 & F-5: Advisor / Staff browse active outlets, place orders & confirm Stripe Checkout
 router.get('/outlets', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.getActiveOutletsAndMenus);
