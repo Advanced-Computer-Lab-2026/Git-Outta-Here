@@ -97,3 +97,28 @@ export const PendingIcon = ({ size = 16 }) => (
     <circle cx="16" cy="12" r="1" fill="currentColor" />
   </svg>
 );
+
+// A light bulb: fill in a suggestion (the same drawing as Suggest Dates in the term form).
+export const LightbulbIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M9 18h6" />
+    <path d="M10 21.5h4" />
+    <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6v-.5c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z" />
+  </svg>
+);
+
+// Two arrows passing each other: ask for an exam to be swapped to another slot.
+export const SwapIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M7 4 3 8l4 4" />
+    <path d="M3 8h14" />
+    <path d="m17 12 4 4-4 4" />
+    <path d="M21 16H7" />
+  </svg>
+);
+
+export const CheckIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);

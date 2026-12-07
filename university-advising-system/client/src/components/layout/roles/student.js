@@ -19,6 +19,11 @@ const normalNavigationGroups = [
     ],
   },
   {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/student/exams', label: 'Exam Schedule' }],
+  },
+  {
     key: 'requests',
     label: 'Manage Requests',
     items: [{ to: '/student/swaps', label: 'Schedule Swap' }],
@@ -43,6 +48,11 @@ const advisingNavigationGroups = [
     ],
   },
   {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/student/exams', label: 'Exam Schedule' }],
+  },
+  {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
@@ -60,6 +70,7 @@ function getPageTitle(pathname) {
   if (pathname === '/student/academic-records') return 'Academic Records';
   if (pathname === '/student/preferences') return 'Scheduling Preferences';
   if (pathname === '/student/graduation') return 'Graduation Plan';
+  if (pathname === '/student/exams') return 'Exam Schedule';
   if (pathname === '/student/extra-hours') return 'Extra Hours Financials';
   if (pathname === '/student/schedule-history') return 'Slot Change Requests';
   if (/^\/student\/slot-changes\/[^/]+$/.test(pathname)) return 'Slot Change Request Details';

@@ -495,7 +495,29 @@ const meetingFollowUps = ({ name, when, count }) =>
   build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
     `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
 
+// ── Exam schedules (Reqs. 171, 172, 176) ──────────────────────────────────────
+
+const examTypeName = (examType) => (examType === 'FINAL' ? 'Finals' : 'Midterms');
+
+const examVotingOpened = ({ examType, term }) =>
+  build(TYPE.EXAM_SCHEDULE, EVENT.OPEN, `${examTypeName(examType)} exam voting has started`,
+    `Voting on the ${examTypeName(examType)} exam schedule of ${term} is open. Students can open Exams to choose the exams they want moved.`,
+    { examType, term });
+
+const examVotingClosed = ({ examType, term }) =>
+  build(TYPE.EXAM_SCHEDULE, EVENT.CLOSED, `${examTypeName(examType)} exam voting has ended`,
+    `Voting on the ${examTypeName(examType)} exam schedule of ${term} is closed. The Coordinator now decides which exams to move.`,
+    { examType, term });
+
+const examFinalPublished = ({ examType, term }) =>
+  build(TYPE.EXAM_SCHEDULE, EVENT.PUBLISHED, `The final ${examTypeName(examType)} exam schedule is published`,
+    `The final ${examTypeName(examType)} exam schedule of ${term} is published. Open Exams to see your exams.`,
+    { examType, term });
+
 module.exports = {
+  examVotingOpened,
+  examVotingClosed,
+  examFinalPublished,
   meetingBooked,
   meetingBookingConfirmed,
   meetingCancelled,
