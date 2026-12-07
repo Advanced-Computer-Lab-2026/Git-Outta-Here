@@ -10,7 +10,7 @@ import { examScheduleService } from '../../services/examScheduleService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
-  TYPE_LABELS, STATE_LABELS, STATE_TONES, KIND_LABELS,
+  TYPE_LABELS, STATE_LABELS, STATE_TONES, 
   formatExamDate, formatPeriod, slotsOf, slotTime, examDays,
 } from '../../utils/examFormat';
 import '../common/ProfileView/AccountProfileView.css';
@@ -151,9 +151,11 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   };
 
   // Hovering a slot offers the chosen course, until it is in the schedule (remove it first to add it somewhere else).
+  // A second-chance slot offers it too: it places the paired final, which brings the second-chance midterm with it.
   const renderAdd = (date, slot) => {
-    if (locked || !chosen || slot.kind !== mainKind || mainOf(chosen.courseCode)) return null;
-    const clash = clashIn(date, slot.key);
+    if (locked || !chosen || mainOf(chosen.courseCode)) return null;
+    const target = slot.kind === mainKind ? slot.key : slot.pairedWith;
+    const clash = clashIn(date, target);
     return (
       <button
         type="button"
@@ -161,7 +163,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
         disabled={busy || Boolean(clash)}
         title={clash ? `${clash.students} student${clash.students === 1 ? ' takes' : 's take'} both courses` : undefined}
         aria-label={`Add ${chosen.courseCode}, ${formatExamDate(date)}, ${slotTime(type, slot.key)}`}
-        onClick={() => place(date, slot.key)}
+        onClick={() => place(date, target)}
       >
         {clash ? `Clashes with ${clash.code}` : `+ Add ${chosen.courseCode}`}
       </button>
@@ -177,7 +179,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
       >
         <div className="admin-slot-schedule__card-header">
           <strong className="admin-slot-schedule__card-title">{item.courseCode}</strong>
-          {!locked && item.kind === mainKind && (
+          {!locked && (
             <button
               type="button"
               className="admin-slot-schedule__card-delete"
@@ -192,7 +194,6 @@ export default function ExamScheduleDetails({ canEdit = false }) {
         </div>
         <span className="admin-slot-schedule__meta schedule-slots__slot-name">{item.courseName}</span>
         {semesterText(item.courseCode) && <span className="admin-slot-schedule__meta">{semesterText(item.courseCode)}</span>}
-        {item.kind === 'MAKEUP' && <span className="admin-slot-schedule__meta">{KIND_LABELS.MAKEUP}</span>}
         {clash && <span className="admin-slot-schedule__meta exams__clash-note">Clash</span>}
       </div>
     );

@@ -6,7 +6,7 @@ import { examScheduleService } from '../../services/examScheduleService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
-  TYPE_LABELS, STATE_LABELS, STATE_TONES, KIND_LABELS, formatPeriod, slotsOf, examDays,
+  TYPE_LABELS, STATE_LABELS, STATE_TONES, formatPeriod, slotsOf, examDays,
 } from '../../utils/examFormat';
 import '../common/ProfileView/AccountProfileView.css';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
@@ -129,7 +129,6 @@ export default function PublishedExams() {
         </div>
         <span className="admin-slot-schedule__meta schedule-slots__slot-name">{item.courseName}</span>
         {of.length > 0 && <span className="admin-slot-schedule__meta">Semester {of.join(', ')}</span>}
-        {item.kind === 'MAKEUP' && <span className="admin-slot-schedule__meta">{KIND_LABELS.MAKEUP}</span>}
         {changed.has(item.courseCode) && <span className="admin-slot-schedule__meta">Changed</span>}
       </div>
     );

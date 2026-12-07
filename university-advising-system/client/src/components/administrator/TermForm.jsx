@@ -439,9 +439,6 @@ export default function TermForm({
         <section className="term-form__groups term-form__groups--exams" aria-label="Finals schedule dates">
           <h4 className="term-form__group-title">Finals Schedule</h4>
           {EXAM_FIELDS.slice(2).map(examStepper)}
-          <p className="term-form__hint term-form__hint--exams">
-            Optional. The Coordinator publishes the draft and the final version of each exam schedule by these dates; without a date there is no deadline.
-          </p>
         </section>
 
         <p className="term-form__hint">

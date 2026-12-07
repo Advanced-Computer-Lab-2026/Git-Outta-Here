@@ -198,11 +198,11 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
           <div className="exams__dates">
             <div className="confirm-dialog__group">
               <span className="confirm-dialog__label">First exam date</span>
-              <DatePicker ariaLabel="First exam date" value={form.startDate} min={minDate} max={maxDate} clearable={false} onChange={(startDate) => setForm((prev) => ({ ...prev, startDate }))} />
+              <DatePicker closeOnClick ariaLabel="First exam date" value={form.startDate} min={minDate} max={maxDate} clearable={false} onChange={(startDate) => setForm((prev) => ({ ...prev, startDate }))} />
             </div>
             <div className="confirm-dialog__group">
               <span className="confirm-dialog__label">Last exam date</span>
-              <DatePicker ariaLabel="Last exam date" value={form.endDate} min={form.startDate || minDate} max={maxDate} clearable={false} onChange={(endDate) => setForm((prev) => ({ ...prev, endDate }))} />
+              <DatePicker closeOnClick ariaLabel="Last exam date" value={form.endDate} min={form.startDate || minDate} max={maxDate} clearable={false} onChange={(endDate) => setForm((prev) => ({ ...prev, endDate }))} />
             </div>
           </div>
         </ConfirmDialog>

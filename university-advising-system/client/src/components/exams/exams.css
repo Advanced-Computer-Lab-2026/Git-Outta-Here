@@ -311,42 +311,50 @@
   }
 }
 
-/* The create dialog never scrolls: the dates share a row, the lists and calendars float outside the dialog instead of
-   making it taller inside, and the calendars open upwards so they stay on the screen. */
+/* The create dialog never scrolls: a calendar opens under its date field, inside the dialog, which grows to hold it.
+   It stays centred; less padding around it leaves room for the grown dialog on short screens. */
+.confirm-dialog__backdrop:has(#create-exam-schedule-title) {
+  padding-block: 8px;
+}
+
 .confirm-dialog:has(#create-exam-schedule-title) {
+  max-height: none;
   overflow: visible;
 }
 
 .exams__dates {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 12px;
 }
 
 .exams__dates .date-picker__popup {
-  top: auto;
-  bottom: calc(100% + 4px);
+  position: static;
+  margin-top: 4px;
+  padding: 8px 12px;
+  box-shadow: none;
 }
 
-.exams__dates > :first-child .date-picker__popup {
-  right: auto;
-  left: 0;
+.exams__dates .date-picker__day {
+  height: 28px;
 }
 
+/* The calendar of the last date ends at its field's right edge, so it stays inside the dialog. */
 .exams__dates > :last-child .date-picker__popup {
-  right: 0;
-  left: auto;
+  margin-left: calc(100% - 288px);
 }
 
-/* Short screens: a tighter calendar that ends over the buttons, so its month row is not cut off at the top. */
-@media (max-height: 640px) {
-  .exams__dates .date-picker__popup {
-    bottom: -72px;
-    padding: 8px 12px;
+/* Short screens: a tighter calendar, so the grown dialog still fits. */
+@media (max-height: 700px) {
+  .exams__dates .date-picker__day {
+    height: 24px;
   }
 
-  .exams__dates .date-picker__day {
-    height: 28px;
+  .exams__dates .date-picker__head,
+  .exams__dates .date-picker__foot {
+    margin-block: 0;
+    padding-top: 0;
   }
 }
 

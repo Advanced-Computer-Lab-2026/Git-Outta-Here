@@ -10,10 +10,10 @@ export const MIDTERM_SLOTS = [
   { key: 'M4', start: '16:00', end: '18:00', kind: 'MIDTERM' },
 ];
 export const FINAL_SLOTS = [
-  { key: 'F1', start: '08:30', end: '10:30', kind: 'MAKEUP' },
+  { key: 'F1', start: '08:30', end: '10:30', kind: 'MAKEUP', pairedWith: 'F2' },
   { key: 'F2', start: '11:00', end: '14:00', kind: 'FINAL' },
   { key: 'F3', start: '14:30', end: '17:30', kind: 'FINAL' },
-  { key: 'F4', start: '18:00', end: '20:00', kind: 'MAKEUP' },
+  { key: 'F4', start: '18:00', end: '20:00', kind: 'MAKEUP', pairedWith: 'F3' },
 ];
 
 export const slotsOf = (type) => (type === 'FINAL' ? FINAL_SLOTS : MIDTERM_SLOTS);
