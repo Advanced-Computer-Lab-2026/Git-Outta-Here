@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 export default function ChefAccountMenu({
   displayName,
   initials,
+  outletLogo,
+  outletName,
   roleLabel,
   onNavigate,
   onLogoutClick,
@@ -35,7 +37,11 @@ export default function ChefAccountMenu({
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
       >
-        {initials}
+        {outletLogo ? (
+          <img src={outletLogo} alt={`${outletName || 'Outlet'} logo`} />
+        ) : (
+          initials
+        )}
       </button>
       {isOpen && (
         <div className="account-menu__card">

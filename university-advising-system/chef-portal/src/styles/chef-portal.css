@@ -1183,32 +1183,6 @@ button.account-menu__trigger:hover {
   }
 }
 
-/* .search-field {
-  position: relative;
-  width: 100%;
-  max-width: 360px;
-}
-
-.search-field__input {
-  width: 100%;
-  padding: 0.55rem 1rem;
-  border: 1px solid #cbd5e1;
-  border-radius: var(--radius-xs);
-  outline: none;
-  font-size: 0.9rem;
-}
-
-.select-filter {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.select-filter__label {
-  color: #64748b;
-  font-size: 0.85rem;
-} */
-
 .chef-menu-toolbar {
   display: flex;
   align-items: center;
@@ -1862,6 +1836,7 @@ button.account-menu__trigger:hover {
   place-items: center;
   font-size: 17px;
   font-weight: 700;
+  overflow: hidden;
 }
 
 .acct-identity__name-row {
@@ -2434,4 +2409,22 @@ button.account-menu__trigger:hover {
 .chef-history-timeline__date {
   color: var(--color-muted-warm);
   white-space: nowrap;
+}
+
+/* ==================== Outlet Logo Avatars ==================== */
+
+.acct-identity__avatar,
+.account-menu__trigger,
+.app-sidebar__avatar {
+  overflow: hidden;
+  padding: 0;
+}
+
+.acct-identity__avatar img,
+.account-menu__trigger img,
+.app-sidebar__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }

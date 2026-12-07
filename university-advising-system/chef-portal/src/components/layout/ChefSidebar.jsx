@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { chefNavigationGroups, isChefItemActive } from '../../config/chefShellConfig';
-import gucLogo from '../../assets/guc.png'
+import gucLogo from '../../assets/guc.png';
 
 export default function ChefSidebar({
   pathname,
   onNavigate,
   displayName,
   outletName,
+  outletLogo,
   initials,
   liveOrderCount,
 }) {
@@ -27,10 +28,10 @@ export default function ChefSidebar({
         className="app-sidebar__brand"
         onClick={() => onNavigate('/menu')}
         aria-label="Mini Talabat Chef Portal"
-        style={{border:0}}
+        style={{ border: 0 }}
       >
-        <div className="app-sidebar__logo-badge" aria-hidden="true" style={{border:0}}>
-            <img src={gucLogo} alt="GUC"/>
+        <div className="app-sidebar__logo-badge" aria-hidden="true" style={{ border: 0 }}>
+          <img src={gucLogo} alt="GUC" />
         </div>
         <div className="app-sidebar__brand-copy">
           <strong>Mini Talabat</strong>
@@ -86,8 +87,12 @@ export default function ChefSidebar({
         onClick={() => onNavigate('/profile')}
         aria-label={`Outlet details for ${displayName}`}
       >
-        <div className="app-sidebar__avatar" aria-hidden="true">
-          {initials}
+        <div className="app-sidebar__avatar" aria-hidden={!outletLogo}>
+          {outletLogo ? (
+            <img src={outletLogo} alt={`${outletName || 'Outlet'} logo`} />
+          ) : (
+            initials
+          )}
         </div>
         <div className="app-sidebar__identity-copy">
           <strong title={displayName}>{displayName}</strong>

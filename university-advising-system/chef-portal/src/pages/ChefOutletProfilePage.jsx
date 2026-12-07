@@ -1,9 +1,11 @@
 import React from 'react';
 import { getInitials } from '../config/chefShellConfig';
+import { getOutletLogo } from '../config/chefOutletLogo';
 
 export default function ChefOutletProfilePage({ outlet }) {
   const chef = outlet?.chefUser || {};
   const displayName = chef.fullName || chef.email || 'Chef / Cafe Account';
+  const outletLogo = getOutletLogo(outlet);
   const items = outlet?.menuItems || [];
   const availableCount = items.filter((item) => item.isAvailable).length;
   const unavailableCount = items.length - availableCount;
@@ -12,8 +14,12 @@ export default function ChefOutletProfilePage({ outlet }) {
     <div className="chef-page">
       <article className="chef-card">
         <div className="acct-identity">
-          <div className="acct-identity__avatar" aria-hidden="true">
-            {getInitials(displayName)}
+          <div className="acct-identity__avatar" aria-hidden={!outletLogo}>
+            {outletLogo ? (
+              <img src={outletLogo} alt={`${outlet?.name || 'Outlet'} logo`} />
+            ) : (
+              getInitials(displayName)
+            )}
           </div>
           <div>
             <div className="acct-identity__name-row">

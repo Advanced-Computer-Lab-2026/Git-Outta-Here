@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getChefPageTitle, getInitials } from '../../config/chefShellConfig';
+import { getOutletLogo } from '../../config/chefOutletLogo';
 import ChefSidebar from './ChefSidebar';
 import ChefAccountMenu from './ChefAccountMenu';
 import ChefNotificationBell from '../common/ChefNotificationBell';
@@ -19,6 +20,7 @@ export default function ChefAppShell({
   const chefUser = outlet?.chefUser || {};
   const displayName = chefUser.fullName || chefUser.email || 'Chef Account';
   const initials = getInitials(displayName);
+  const outletLogo = getOutletLogo(outlet);
   const isHome = pathname === '/menu';
 
   return (
@@ -28,6 +30,7 @@ export default function ChefAppShell({
         onNavigate={onNavigate}
         displayName={displayName}
         outletName={outlet?.name}
+        outletLogo={outletLogo}
         initials={initials}
         liveOrderCount={liveOrderCount}
       />
@@ -64,6 +67,8 @@ export default function ChefAppShell({
             <ChefAccountMenu
               displayName={displayName}
               initials={initials}
+              outletLogo={outletLogo}
+              outletName={outlet?.name}
               roleLabel={outlet?.name ? `Chef · ${outlet.name}` : 'Chef / Cafe'}
               onNavigate={onNavigate}
               onLogoutClick={() => setShowLogoutConfirmation(true)}
