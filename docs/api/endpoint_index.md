@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 218 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 234 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -406,6 +406,29 @@ Details: [-](#)
 | POST | `/api/meetings/:meetingId/change-requests/decision` | any logged-in user | `decideChange` |
 | DELETE | `/api/meetings/:meetingId/change-requests` | any logged-in user | `withdrawChange` |
 | PUT | `/api/meetings/:meetingId/record` | ADVISOR, COORDINATOR | `record` |
+
+## `/api/advisor-feedback` (advisorFeedbackRoutes.js)
+
+Details: [-](#)
+
+| Method | Path | Roles | Handler |
+| :--- | :--- | :--- | :--- |
+| GET | `/api/advisor-feedback/mine` | STUDENT | `getMine` |
+| POST | `/api/advisor-feedback/ratings` | STUDENT | `submitRating` |
+| POST | `/api/advisor-feedback/feedback` | STUDENT | `submitFeedback` |
+| GET | `/api/advisor-feedback/dashboard` | COORDINATOR | `getDashboard` |
+| GET | `/api/advisor-feedback/feedback` | COORDINATOR | `listFeedback` |
+| PATCH | `/api/advisor-feedback/feedback/:id/reviewed` | COORDINATOR | `setReviewed` |
+| PATCH | `/api/advisor-feedback/feedback/:id/flagged` | COORDINATOR | `setFlagged` |
+| GET | `/api/advisor-feedback/advisors/:advisorId/history` | COORDINATOR | `getAdvisorHistory` |
+| GET | `/api/advisor-feedback/meetings` | COORDINATOR | `listMeetings` |
+| POST | `/api/advisor-feedback/meetings` | COORDINATOR | `scheduleMeeting` |
+| PATCH | `/api/advisor-feedback/meetings/:id/confirm-proposal` | COORDINATOR | `confirmProposal` |
+| PATCH | `/api/advisor-feedback/meetings/:id/reject-proposal` | COORDINATOR | `rejectProposal` |
+| PATCH | `/api/advisor-feedback/meetings/:id/outcome` | COORDINATOR | `recordOutcome` |
+| GET | `/api/advisor-feedback/meetings/mine` | ADVISOR, STUDENT | `myMeetings` |
+| PATCH | `/api/advisor-feedback/meetings/:id/accept` | ADVISOR, STUDENT | `acceptMeeting` |
+| PATCH | `/api/advisor-feedback/meetings/:id/propose` | ADVISOR, STUDENT | `proposeTime` |
 
 ## `/api/templates` (templateRoutes.js)
 

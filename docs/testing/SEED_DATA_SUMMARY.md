@@ -27,6 +27,7 @@ server/seed/
 │   ├── notifications.json
 │   ├── registeredStaff.json
 │   ├── removalRequests.json
+│   ├── advisorFeedback.json
 │   ├── schedulingPreferences.json
 │   ├── slotChangeRequests.json
 │   ├── studentSchedules.json
@@ -59,6 +60,7 @@ server/seed/
 | `advisingSchedules.json` | `DraftSchedule` (+ `ProcessedSchedule`, `ActivityLog`) | 11 | Advising schedules: 6 `Draft`, 3 `Ready for Student Review`, 2 `Processed` (section 6.4) |
 | `slotChangeRequests.json` | `SlotChangeRequest` | 6 | 3 `Pending`, 1 `Approved`, 1 `Rejected`, 1 `Withdrawn` (section 6.7) |
 | `removalRequests.json` | `MandatoryCourseRemovalRequest` | 6 | 2 `PENDING`, 3 `APPROVED`, 1 `REJECTED` (section 6.7) |
+| `advisorFeedback.json` | `AdvisorRating`, `AdvisorFeedback`, `CoordinatorMeeting` | 18 / 4 / 4 | Ratings for Spring and Winter 2026, feedback and meetings (section 6.8) |
 | `swapRequests.json` | `SwapRequest` | 5 | 3 `Open`, 1 `Completed`, 1 `Withdrawn` (section 6.7) |
 | `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
 | `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active wallets for all 16 advising students with 4 transactions in total. Sara Hassan holds `3,000 EGP` and Dina Hatem `3,200 EGP`; the others are at `0 EGP` |
@@ -248,6 +250,16 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 | **Slot changes (Reqs 40–48)** | Pending: Omar Samy (`MATH 301` and `CSEN 301` tutorials), Nadine (`DE 101`). Seif: `CSEN 703` approved, `CSEN 701` rejected, `DE 101` withdrawn |
 | **Mandatory-course removals (Reqs 64–69)** | Pending: Hazem (`CPS 402`), Fares (`MNGT 601`). Approved: Fares (`CSEN 501`, `502`, `903`). Rejected: Layla (`DE 101`) |
 | **Schedule history (Reqs 122–126)** | 12 entries: 11 `PROCESSED` and 1 `REOPENED`. 8 by the coordinator on 1 Sep 2026; 2 on Ahmed Ali by Mina (20 and 22 Sep 2026); Marwan (by Mina) and Hesham (by Youssef El-Sherbiny) two days before the seed run |
+
+### 6.8 Advisor Feedback, Meetings and Ratings (`advisorFeedback.json` — Reqs 153–160)
+
+| Feature | Seeded records |
+| :--- | :--- |
+| **Ratings (Req 153)** | 18 ratings. Spring 2026: Mina (4), Nourhan (3), Hadwa (2). Winter 2026: Mina (4), Nourhan (3), Mariam Fahmy (1), Kirollos (1). Ahmed Ali and Fares Medhat have not rated Mina for Winter 2026, so they can submit one |
+| **Dashboard (Reqs 157–159)** | Winter 2026: Nourhan is Needs attention (overall 2.8, responsiveness 2.3); Mina is OK (4.5); the others show "Not enough ratings". The trend chart has Spring 2026 and Winter 2026 |
+| **Feedback (Req 154–155)** | Problem reports on Nourhan from Hazem (Unresponsive, reviewed) and Dina (Incorrect advice, not reviewed); positive feedback on Mina from Salma; a flagged, reviewed report on Kirollos from Layla. So the Advisor History list has few zeros: positive, reviewed feedback on Nourhan (Nadine), Mariam (Sara), Kirollos (Nour), Hadwa (Adham), Youssef El-Sherbiny (Hesham) and Mina (Marwan); reviewed problem reports on Mariam (Mariam Alaa) and Hadwa (Omar). All reviewed, so no new Needs attention flag |
+| **Meetings (Reqs 155–156)** | Nourhan: pending online meeting on 9 Dec 2026 (log in as Nourhan to accept or propose). Hazem: new time proposed (confirm or reject as the Coordinator). Kirollos: confirmed meeting on 1 Dec 2026 waiting for its outcome. Completed online meetings with Mariam (30 Nov 2026) and Hadwa (2 Dec 2026), with no flags at the time |
+| **Improvement (Req 160)** | Nourhan had a completed Spring 2026 meeting with overall 2.3 and responsiveness 1.7; her history shows both Improved (to 2.8 and 2.3) |
 
 ---
 

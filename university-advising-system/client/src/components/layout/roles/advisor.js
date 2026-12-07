@@ -11,7 +11,10 @@ const navigationGroups = [
   {
     key: 'people',
     label: 'Students',
-    items: [{ to: '/advisor/students', label: 'Advisees' }],
+    items: [
+      { to: '/advisor/students', label: 'Advisees' },
+      { to: '/advisor/meetings', label: 'Coordinator Meetings' },
+    ],
   },
   {
     key: 'academic',
@@ -120,6 +123,7 @@ function getPageTitle(pathname, search = '') {
   if (/^\/advisor\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';
   if (/^\/advisor\/students\/[^/]+$/.test(pathname)) return 'Student Details';
   if (pathname === '/advisor/notifications') return 'Notifications';
+  if (pathname === '/advisor/meetings') return 'Coordinator Meetings';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
   if (pathname === '/advisor/graduation-plans') return 'Graduation Plans';
   if (pathname === '/advisor/graduation-plans/new') return 'New Graduation Plan';
