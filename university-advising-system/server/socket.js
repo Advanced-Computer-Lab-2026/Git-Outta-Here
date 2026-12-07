@@ -22,12 +22,25 @@ let io = null;
 
 const roomFor = (userId) => `user:${userId}`;
 
+function getAllowedSocketOrigins() {
+  return Array.from(
+    new Set([
+      config.CLIENT_URL,
+      config.CHEF_URL,
+    ].filter(Boolean))
+  );
+}
+
 function initRealtime(httpServer) {
   const { Server } = require('socket.io');
 
   io = new Server(httpServer, {
     cors: {
-      origin: config.CLIENT_URL,
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (getAllowedSocketOrigins().includes(origin)) return callback(null, true);
+        return callback(new Error(`Socket origin ${origin} not allowed by CORS`));
+      },
       credentials: true,
     },
   });
