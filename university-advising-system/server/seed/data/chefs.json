@@ -14,7 +14,7 @@
     "status": "ACTIVE"
   },
   {
-    "fullName": "Chef Tariq Mansour",
+    "fullName": "Chef Tarek Mansour",
     "email": "chef.aroma@guc.edu.eg",
     "password": "Password123!",
     "role": "CHEF",
@@ -22,7 +22,7 @@
   },
   {
     "fullName": "Chef Nada Ibrahim",
-    "email": "chef.unassigned@guc.edu.eg",
+    "email": "chef.tbs@guc.edu.eg",
     "password": "Password123!",
     "role": "CHEF",
     "status": "ACTIVE"
