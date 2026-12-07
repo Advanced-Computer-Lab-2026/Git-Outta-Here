@@ -153,7 +153,9 @@ university-advising-system/client/
 │   │   │   └── TransferIcons/                      # The download, upload, export and import glyphs
 │   │   │       └── TransferIcons.jsx               # The download, upload, export and import glyphs
 │   │   ├── coordinator/                            # Coordinator-specific UI
-│   │   │   └── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
+│   │   │   ├── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
+│   │   │   ├── ScheduleMeetingDialog.jsx           # Coordinator schedules a meeting with the advisor or the student (Reqs 155, 160)
+│   │   │   └── goColumn.jsx                    # Arrow column (dashboard GoArrow) for table rows that open a page
 │   │   ├── extraHours/                             # Extra hours, payment and wallet UI
 │   │   │   ├── ExtraHoursDecisionHistory.css       # Styles for ExtraHoursDecisionHistory.jsx
 │   │   │   ├── ExtraHoursDecisionHistory.jsx       # Status and decision history of an extra hours request (Req 95)
@@ -276,9 +278,15 @@ university-advising-system/client/
 │   │   │   ├── ActivityHistoryPage.jsx             # Global system activity logs
 │   │   │   ├── AdvisorAssignmentPage.jsx           # Assign or reassign a student's advisor and see the advisor history
 │   │   │   ├── AdvisorDetailsPage.jsx              # One advisor: account card and the advisor's students
+│   │   │   ├── AdvisorFeedbackHistoryPage.jsx      # One advisor: flags, feedback, meetings and improvement results, newest first (Req 160)
+│   │   │   ├── AdvisorMeetingDetailsPage.jsx     # One meeting from an advisor history (Req 160)
+│   │   │   ├── AdvisorFeedbackListPage.jsx         # Advisor feedback list: mark reviewed, flag, schedule a meeting (Req 155)
+│   │   │   ├── AdvisorFeedbackDetailsPage.jsx         # One feedback entry: message, flag, mark reviewed, schedule a meeting (Req 155)
+│   │   │   ├── AdvisorRatingsDashboardPage.jsx     # Ratings page: ratings, workload, comments and trend views, Needs attention (Reqs 157-159)
 │   │   │   ├── AdvisorsPage.jsx                    # Advisors directory (same design as the administrator Users page; add or remove an advisor)
 │   │   │   ├── CoordinatorDashboard.jsx            # Coordinator main overview
 │   │   │   ├── CoordinatorExtraHoursPage.jsx       # Coordinator view of extra hours requests (Reqs 84-87)
+│   │   │   ├── CoordinatorMeetingsPage.jsx         # Coordinator meetings: confirm or reject a proposed time, record the outcome (Reqs 155-156, 160)
 │   │   │   ├── coordinatorPages.css                # Styles: coordinatorPages
 │   │   │   ├── coordinatorStudentDetails.css       # Styles: coordinatorStudentDetails
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One exit exam request with the coordinator's decision (Req 109)
@@ -299,6 +307,7 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests across all advisors
 │   │   │   ├── StudentDetailsPage.jsx              # Detailed student view for coordinators
+│   │   │   └── MyCoordinatorMeetingsPage.jsx       # Coordinator meetings: confirm or reject a proposed time, record the outcome (Reqs 155-156, 160)
 │   │   │   ├── StudentsPage.jsx                    # Global student record management
 │   │   │   ├── summerFinalize.css                  # Styles: summerFinalize
 │   │   │   └── SummerFinalizePage.jsx              # Summer votes, enrolment and finalization of the offerings (Req. 132, 135)
@@ -312,6 +321,7 @@ university-advising-system/client/
 │   │       │   ├── TransactionsPage.jsx            # Payments: Awaiting payment, Transactions and Deferred tabs
 │   │       │   ├── wallet.css                      # Styles for these pages and scoped theme overrides of Payment / PaymentReceipt
 │   │       │   └── walletData.js                   # useWalletData hook and wallet / receipt helpers
+│   │       ├── AdvisorFeedbackPage.jsx             # Advising student rates the advisor and sends feedback or a problem report (Reqs 153-154)
 │   │       ├── AdvisingStudentDashboard.jsx        # Dashboard of an advising student
 │   │       ├── AdvisingStudentsList.css            # Styles for the advising students list
 │   │       ├── CalendarSyncPage.css                # Styles for CalendarSyncPage.jsx
@@ -350,6 +360,7 @@ university-advising-system/client/
 │   ├── services/                                   # API communication layer
 │   │   ├── activitylogService.js                   # API calls for the activity log
 │   │   ├── adminService.js                         # API calls for admin functions
+│   │   ├── advisorFeedbackService.js               # API calls and labels for advisor feedback, ratings and meetings (Reqs 153-160)
 │   │   ├── advisorService.js                       # API calls for advisor functions
 │   │   ├── api.js                                  # Axios base configuration
 │   │   ├── authService.js                          # API calls for login/logout/reset
@@ -374,6 +385,7 @@ university-advising-system/client/
 │   ├── styles/                                     # Centralized styles: design tokens, shared component styles, layout and optional themes
 │   │   ├── components/                             # Shared component styles (buttons, tables, filter bar, filter drawer, dialogs)
 │   │   │   ├── account-menu.css                    # Top-right avatar button and account dropdown
+│   │   │   ├── advisor-feedback.css                # Styles: advisor-feedback
 │   │   │   ├── button.css                          # Buttons (.btn variants and sizes), chips and icon buttons
 │   │   │   ├── confirm-dialog.css                  # Confirmation dialog (used for logout)
 │   │   │   ├── date-picker.css                     # The date picker: trigger, calendar, selected and today days

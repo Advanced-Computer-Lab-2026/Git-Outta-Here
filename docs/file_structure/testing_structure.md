@@ -15,7 +15,7 @@ university-advising-system/testing/
 │   ├── factories.js                # Builders for test states (courses, extra-hours requests, wallets, passed electives) and clean-up of seeded schedules and swaps
 │   └── clientSource.js             # Runs plain functions and services cut out of client source files, so tests check the real client code
 ├── integration/                    # Express app through supertest + in-memory database, one folder per feature group
-│   ├── auth/  users/  catalogue/  schedules/  advising/  finance/  graduation/  notifications/  history/  summer/  meetings/
+│   ├── advisorFeedback/  auth/  users/  catalogue/  schedules/  advising/  finance/  graduation/  notifications/  history/  summer/  meetings/
 │   ├── security/                   # rbac.test.js (route x role matrix)
 │   ├── crosscutting/  misc/        # DB-01..DB-07, X-01..X-10 and single cases
 │   └── *.test.js                   # the original Jest suites (advising phases 1-3, extra hours, graduation, notifications)

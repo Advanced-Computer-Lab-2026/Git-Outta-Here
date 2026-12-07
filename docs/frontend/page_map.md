@@ -35,6 +35,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | `Dropdown`, `TransferIcons` | `authStorage` |
 | `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | `StatusText`, `Table` | `graduationService` |
 | `/student/requests` | Student | Redirects to `/student/schedule-history` | – | – | – |
+| `/student/advisor-feedback` | Student | `StudentLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/student/meetings` | Student | `StudentLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/student/preferences` | Student | `PreferencesPage` | `StudentLayout` | `ConfirmDialog`, `DeadlineNotice`, `Dropdown`, `Icons`, `Message`, `ScheduleGrid`, `SwapScheduleCarousel`, `ToastContainer` | `api`, `scheduleService` |
 | `/student/calendar` | Student | `CalendarSyncPage` | `StudentLayout` | `ConfirmDialog`, `DownloadIconButton`, `Dropdown`, `LoadState`, `Loading`, `Message`, `ReminderPreferencesCard`, `ScheduleGrid`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `meetingService`, `scheduleService`, `summerService` |
 | `/student/office-hours` | Student | `OfficeHoursView` (`role="student"`) | `StudentLayout` | `AvailabilityTab`, `BookingTab`, `ConfirmDialog`, `DatePicker`, `FilterDrawer`, `FollowUpsTab`, `Icons`, `LoadState`, `Loading`, `MeetingsTab`, `Message`, `MessageSlot`, `OfficeHoursView`, `StatusText`, `Table`, `TimePicker`, `ToastContainer` | `meetingService`, `summerService` |
@@ -125,6 +127,18 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/requests/mandatory-removal/:requestId` | Coordinator | `MandatoryRemovalRequestDetailsPage` | `CoordinatorLayout` | `AdminCard`, `MandatoryRemovalStatus`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `ToastContainer` | `mandatoryCourseService` |
 | `/coordinator/requests/slot-changes` | Coordinator | `CoordinatorSlotChangeRequestsPage` | – | `ConfirmDialog`, `FilterDrawer`, `Icons`, `InteractiveLoadingScreen`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `Table`, `ToastContainer` | `coordinatorService` |
 | `/coordinator/requests/slot-changes/:requestId` | Coordinator | `CoordinatorSlotChangeRequestDetailsPage` | – | `AdminCard`, `ConfirmDialog`, `CourseSlotSchedule`, `InteractiveLoadingScreen`, `Message`, `MessageSlot`, `Notice`, `NotificationBell`, `NotificationsView`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock`, `ToastContainer` | `coordinatorService`, `studentService` |
+| `/coordinator/advisor-ratings` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-ratings/by-advisor` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-ratings/workload` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-ratings/history` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-ratings/comments` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-ratings/:advisorId/meetings/:meetingId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-ratings/:advisorId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-feedback` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-reports` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-feedback/:feedbackId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/meetings` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/meetings/:advisorId/:meetingId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `DatePicker`, `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `graduationService` |
 | `/coordinator/graduation-plans/:planId` | Coordinator | `CoordinatorGraduationPlanDetailsPage` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `DatePicker`, `Dropdown`, `ExportIconButton`, `ExtraHoursFinancialsView`, `Filter`, `Message`, `Notice`, `PageHeading`, `PillButton`, `SearchBar`, `StateBlock`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `extraHoursService`, `graduationService` |
 | `/coordinator/financials` | Coordinator | `FinancialRecordsPage` | `CoordinatorLayout` | – | – |
@@ -150,6 +164,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 
 | Route | Access | Page component | Layout | Shared components | Services |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| `/advisor/meetings` | Advisor | `AdvisorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/admin/dashboard` | Administrator | `AdminDashboard` | `AdminLayout` | – | `activitylogService`, `adminService`, `extraHoursService`, `userService` |
 | `/admin/students` | Administrator | `AdminStudentsPage` | `AdminLayout` | `Dropdown`, `Filter`, `FilterDrawer`, `Icons`, `SearchBar`, `StatusBadge`, `StudentManagement`, `Table` | `studentService` |
 | `/admin/students/:id` | Administrator | `AdminStudentDetailsPage` | `AdminLayout` | `AccountProfileView`, `PendingScheduleCard`, `ProfileView`, `ScheduleGrid`, `StatusText` | `profileService`, `scheduleService`, `studentService`, `termService` |
@@ -221,6 +236,25 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /courses`
 - `GET /students`
 - `GET /terms`
+
+### `advisorFeedbackService`
+
+- `GET /advisor-feedback/advisors/:id/history`
+- `GET /advisor-feedback/dashboard`
+- `GET /advisor-feedback/feedback`
+- `GET /advisor-feedback/meetings`
+- `GET /advisor-feedback/meetings/mine`
+- `GET /advisor-feedback/mine`
+- `PATCH /advisor-feedback/feedback/:id/flagged`
+- `PATCH /advisor-feedback/feedback/:id/reviewed`
+- `PATCH /advisor-feedback/meetings/:id/accept`
+- `PATCH /advisor-feedback/meetings/:id/confirm-proposal`
+- `PATCH /advisor-feedback/meetings/:id/outcome`
+- `PATCH /advisor-feedback/meetings/:id/propose`
+- `PATCH /advisor-feedback/meetings/:id/reject-proposal`
+- `POST /advisor-feedback/feedback`
+- `POST /advisor-feedback/meetings`
+- `POST /advisor-feedback/ratings`
 
 ### `advisorService`
 

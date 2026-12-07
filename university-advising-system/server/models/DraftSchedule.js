@@ -42,6 +42,8 @@ const DraftScheduleSchema = new mongoose.Schema({
   // Reqs 80, 81, 82 — Track schedule version for processing and reopening audit history
   version:        { type: Number, default: 1 },
   status:         { type: String, enum: SCHEDULE_STATUSES, default: 'Draft' },
+  // Req. 158: when the schedule first reached Ready for Student Review (kept when it is later reopened)
+  sentForReviewAt: { type: Date, default: null },
   // Req. 60 — whether the bachelor project is planned for this draft and in which term (Winter or Spring).
   // Decided before mandatory courses so the 2 core + 2 humanities limit can be shown while courses are chosen.
   bachelorDecision: {

@@ -41,6 +41,14 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'advisor-feedback',
+    label: 'Advisor Feedback',
+    items: [
+      { to: '/coordinator/advisor-ratings', label: 'Advisors Performance', match: ['/coordinator/advisor-ratings', '/coordinator/advisor-feedback', '/coordinator/advisor-reports'] },
+      { to: '/coordinator/meetings', label: 'Meetings' },
+    ],
+  },
+  {
     key: 'financials',
     label: 'Financials & Fees',
     items: [{ to: '/coordinator/extra-hours-financials', label: 'Extra Hours Financials' }],
@@ -78,6 +86,18 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/advisors') return 'Advisors';
   if (/^\/coordinator\/advisors\/[^/]+$/.test(pathname)) return 'Advisor Details';
   if (pathname === '/coordinator/notifications') return 'Notifications';
+  if (pathname === '/coordinator/advisor-ratings') return 'Advisors Performance';
+  if (pathname === '/coordinator/advisor-ratings/by-advisor') return 'Ratings by Advisor';
+  if (pathname === '/coordinator/advisor-ratings/workload') return 'Advisor Workload';
+  if (pathname === '/coordinator/advisor-ratings/comments') return 'Rating Comments';
+  if (pathname === '/coordinator/advisor-ratings/history') return 'Advisor History';
+  if (pathname.startsWith('/coordinator/advisor-ratings/') && pathname.includes('/meetings/')) return 'Meeting Details';
+  if (pathname.startsWith('/coordinator/advisor-ratings/')) return 'Advisor Feedback History';
+  if (pathname === '/coordinator/advisor-feedback') return 'Advisor Feedback';
+  if (pathname === '/coordinator/advisor-reports') return 'Advisor Reports';
+  if (pathname.startsWith('/coordinator/advisor-feedback/')) return 'Feedback Details';
+  if (pathname === '/coordinator/meetings') return 'Meetings';
+  if (pathname.startsWith('/coordinator/meetings/')) return 'Meeting Details';
   if (pathname === '/coordinator/schedule-templates') {
     // The list is "Group Schedules"; opening or creating a template shows its details.
     if (/(^|[?&])new=/.test(search)) return 'Create Group Schedule';

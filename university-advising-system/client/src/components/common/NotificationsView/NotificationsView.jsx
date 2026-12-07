@@ -40,6 +40,8 @@ export const STUDENT_ROUTES = {
   SUMMER_PAYMENT: '/student/transactions',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/student/office-hours?tab=meetings',
+  // Reqs. 160, 161 — a meeting the Coordinator scheduled about advisor feedback.
+  COORDINATOR_MEETING: '/student/meetings',
 };
 
 // Req. 119 — advisor notifications about assignments and advisee requests.
@@ -54,6 +56,8 @@ export const ADVISOR_ROUTES = {
   EXTRA_HOURS: '/advisor/requests/extra-hours',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/advisor/office-hours?tab=meetings',
+  // Reqs. 160, 161 — a meeting the Coordinator scheduled with this advisor.
+  COORDINATOR_MEETING: '/advisor/meetings',
 };
 
 // Req. 120 — coordinator notifications open the exact review queue.
@@ -70,6 +74,10 @@ export const COORDINATOR_ROUTES = {
   SUMMER_REGISTRATION: '/coordinator/summer-finalize',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/coordinator/office-hours?tab=meetings',
+  // Reqs. 159–165 — new feedback or reports and improvement results open Advisors Performance (Feedback, Reports and
+  // Advisor history are one click from there); answers to a scheduled meeting open the Coordinator's Meetings page.
+  ADVISOR_FEEDBACK: '/coordinator/advisor-ratings',
+  COORDINATOR_MEETING: '/coordinator/meetings',
 };
 
 // Reqs. 131, 133 — the administrator publishes the Summer offerings.
@@ -103,6 +111,8 @@ export const TYPE_LABELS = {
   SUMMER_REGISTRATION: 'Summer registration',
   SUMMER_PAYMENT: 'Summer payment',
   MEETING: 'Meeting',
+  ADVISOR_FEEDBACK: 'Advisor feedback',
+  COORDINATOR_MEETING: 'Coordinator meeting',
 };
 
 const humanizeType = (type) =>
