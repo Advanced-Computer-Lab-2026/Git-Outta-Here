@@ -101,8 +101,12 @@ const cancelOrder = async (orderId, req) => {
 
   const refund = await refundIfPaid(order);
   const wasPaid = order.paymentStatus === 'PAID';
+  
   if (refund.refunded && wasPaid) {
     order.paymentStatus = 'REFUNDED';
+  } else if (order.paymentMethod === 'CASH') {
+    // If it's cash and not paid yet (or refund failed), mark as CANCELLED
+    order.paymentStatus = 'CANCELLED';
   }
 
   const refundSuffix = refund.note ? ` — ${refund.note}` : '';
@@ -178,24 +182,11 @@ const TRACKING_PROJECTION = {
   createdAt: 1
 };
 
-// const getActiveOrder = async (req) => {
-//   return FoodOrder.findOne({
-//     customer: req.user.id,
-//     status: { $in: ACTIVE_STATUSES }
-//   })
-//     .sort({ createdAt: -1 })
-//     .populate('outlet', 'name location operatingHours supportsDelivery')
-//     .select(TRACKING_PROJECTION)
-//     .lean();
-// };
-
 const getOrderHistory = async (req) => {
   const page  = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const skip  = (page - 1) * limit;
 
-  // ?status=CANCELLED or ?status=PLACED,PREPARING (case-insensitive, unknown values ignored).
-  // No ?status= → every status.
   const requested = req.query.status
     ? String(req.query.status).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)
     : [];
@@ -277,8 +268,6 @@ const getIncomingOrders = async (chefUserId, { statuses, history, page = 1, limi
   };
 };
 
-// The core state-transition function. Every chef action goes through here.
-// estimatedMinutes is required only on PREPARING (when the kitchen starts cooking).
 const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMinutes, reason }) => {
   const outlet = await getChefOutlet(chefUserId);
 
@@ -320,6 +309,9 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
     const refund = await refundIfPaid(order);
     if (refund.refunded && order.paymentStatus === 'PAID') {
       order.paymentStatus = 'REFUNDED';
+    } else if (order.paymentMethod === 'CASH') {
+      // Cash order that wasn't paid yet gets marked as REJECTED
+      order.paymentStatus = 'REJECTED';
     }
 
     order.status = 'REJECTED';
@@ -340,9 +332,6 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
     }
     await order.save();
 
-    // Notify the ordering user: the order was rejected (and whether the
-    // payment was refunded). Wrapped so a notification failure never rolls
-    // back the rejection.
     try {
       const template = notificationTemplates.customerFoodOrderRejected({
         orderNumber: order.orderNumber,
@@ -388,6 +377,12 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
 
   // ── Normal forward transition ────────────────────────────────────────────
   order.status = nextStatus;
+  
+  // If the order is completed and it's cash, mark it as PAID
+  if (nextStatus === 'COMPLETED' && order.paymentMethod === 'CASH') {
+    order.paymentStatus = 'PAID';
+  }
+
   order.statusHistory.push({
     status: nextStatus,
     updatedBy: chefUserId,
@@ -398,7 +393,6 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
   });
   await order.save();
 
-  // Notify the ordering user about the transition.
   try {
     const common = { orderNumber: order.orderNumber, outletName: outlet.name };
     let template = null;
@@ -453,7 +447,6 @@ const updateOrderStatus = async (chefUserId, orderId, { nextStatus, estimatedMin
 
 module.exports = {
   cancelOrder,
-//   getActiveOrder,
   getOrderHistory,
   getChefOutlet,
   getIncomingOrders,

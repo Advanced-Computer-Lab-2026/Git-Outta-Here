@@ -99,7 +99,7 @@ const foodOrderSchema = new mongoose.Schema({
   },
   paymentStatus: {
     type: String,
-    enum: ['PENDING', 'PAID', 'REFUNDED', 'FAILED'],
+    enum: ['PENDING', 'PAID', 'REFUNDED', 'FAILED', 'CANCELLED', 'REJECTED'],
     default: 'PENDING'
   },
   // Stripe test-mode fields (card numbers and CVVs are never stored)
