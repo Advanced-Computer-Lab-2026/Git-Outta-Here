@@ -31,6 +31,10 @@ const emptyForm = {
   teachingEnd: '',
   advisingDeadline: '',
   scheduleSwapDeadline: '',
+  examMidtermDraft: '',
+  examMidtermFinal: '',
+  examFinalsDraft: '',
+  examFinalsFinal: '',
   maxSummerCreditHours: '',
   summer: emptySummerSettings,
 };
@@ -117,6 +121,10 @@ function formFromTerm(term) {
     teachingEnd: toInputDate(term.teachingEnd),
     advisingDeadline: toInputDate(term.advisingDeadline),
     scheduleSwapDeadline: toInputDate(term.scheduleSwapDeadline),
+    examMidtermDraft: toInputDate(term.examDates?.midtermDraft),
+    examMidtermFinal: toInputDate(term.examDates?.midtermFinal),
+    examFinalsDraft: toInputDate(term.examDates?.finalsDraft),
+    examFinalsFinal: toInputDate(term.examDates?.finalsFinal),
     maxSummerCreditHours: term.maxSummerCreditHours ?? '',
     summer: summerSettingsFromTerm(term),
     summerFinalizedAt: term.summer?.finalizedAt || null,
@@ -209,9 +217,19 @@ export default function TermsPage() {
     setSaving(true);
     setFormError('');
     const isSummer = normalizedName.startsWith('Summer ');
-    const { summer, summerFinalizedAt, ...fields } = formData;
+    const {
+      summer, summerFinalizedAt, examMidtermDraft, examMidtermFinal, examFinalsDraft, examFinalsFinal, ...fields
+    } = formData;
+    // Req. 177 — an exam date is the end of that day, like the other deadlines; an empty one is sent as null (no deadline).
+    const endOfDay = (value) => (value ? `${value}T23:59:59.000Z` : null);
     const submittedForm = {
       ...fields,
+      examDates: {
+        midtermDraft: endOfDay(examMidtermDraft),
+        midtermFinal: endOfDay(examMidtermFinal),
+        finalsDraft: endOfDay(examFinalsDraft),
+        finalsFinal: endOfDay(examFinalsFinal),
+      },
       name: normalizedName,
       termType: isSummer ? 'SUMMER' : 'REGULAR',
       maxSummerCreditHours: isSummer ? Number(formData.maxSummerCreditHours) : null,

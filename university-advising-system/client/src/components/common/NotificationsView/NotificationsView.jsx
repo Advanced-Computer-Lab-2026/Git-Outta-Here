@@ -40,6 +40,8 @@ export const STUDENT_ROUTES = {
   SUMMER_PAYMENT: '/student/transactions',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/student/office-hours?tab=meetings',
+  // Reqs. 171, 172, 176 — exam schedule notices open the exam schedule (and the vote).
+  EXAM_SCHEDULE: '/student/exams',
 };
 
 // Req. 119 — advisor notifications about assignments and advisee requests.
@@ -54,6 +56,7 @@ export const ADVISOR_ROUTES = {
   EXTRA_HOURS: '/advisor/requests/extra-hours',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/advisor/office-hours?tab=meetings',
+  EXAM_SCHEDULE: '/advisor/exams',
   FOOD_ORDER: '/advisor/orders', 
 };
 
@@ -71,12 +74,14 @@ export const COORDINATOR_ROUTES = {
   SUMMER_REGISTRATION: '/coordinator/summer-finalize',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/coordinator/office-hours?tab=meetings',
+  EXAM_SCHEDULE: '/coordinator/exam-schedules',
 };
 
 // Reqs. 131, 133 — the administrator publishes the Summer offerings.
 export const ADMINISTRATOR_ROUTES = {
   SUMMER_VOTING: '/admin/offerings',
   SUMMER_REGISTRATION: '/admin/offerings',
+  EXAM_SCHEDULE: '/admin/exam-schedules',
 };
 
 export const ROUTES_BY_ROLE = {
@@ -104,6 +109,7 @@ export const TYPE_LABELS = {
   SUMMER_REGISTRATION: 'Summer registration',
   SUMMER_PAYMENT: 'Summer payment',
   MEETING: 'Meeting',
+  EXAM_SCHEDULE: 'Exam schedule',
   FOOD_ORDER: 'Food order',
 };
 

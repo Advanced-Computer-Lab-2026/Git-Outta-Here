@@ -20,7 +20,13 @@ const navigationGroups = [
       { to: '/advisor/schedule-builder', label: 'Advising Schedules' },
       { to: '/advisor/office-hours', label: 'Office Hours' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
+      { to: '/advisor/summer-schedules', label: 'Summer Schedules' },
     ],
+  },
+  {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/advisor/exams', label: 'Exam Schedule' }],
   },
   {
     key: 'requests',
@@ -106,6 +112,7 @@ function handleBack({ navigate, pathname, search, locationState }) {
 function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/calendar') return 'Calendar Sync';
+  if (pathname === '/advisor/exams') return 'Exam Schedule';
   if (pathname === '/advisor/office-hours') return 'Office Hours';
   if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';
@@ -127,6 +134,7 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=create')) return 'Request Extra Hours';
     return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
   }
+  if (pathname === '/advisor/summer-schedules') return 'Summer Schedules';
   if (pathname === '/advisor/orders') return 'My Orders';
   if (pathname.startsWith('/advisor/orders/')) return 'Order Details';
   if (pathname.startsWith('/advisor/food-orders')) return 'Order Food';

@@ -1,0 +1,176 @@
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import Table from '../../components/common/Table/Table';
+import MessageSlot from '../../components/common/Toast/MessageSlot';
+import StatusText from '../../components/common/StatusText/StatusText';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { useToast } from '../../context/ToastContext';
+import { errorMessage, summerService } from '../../services/summerService';
+import { useSessionState } from '../../hooks/useSessionState';
+import '../administrator/adminUsers.css';
+
+export default function AdvisorSummerSchedulesPage() {
+  const { showSuccess } = useToast();
+  
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [finalizingId, setFinalizingId] = useState(null);
+  const [confirming, setConfirming] = useState(null); 
+  const [dialogError, setDialogError] = useState('');
+
+  // Search state preserved across navigation
+  const [search, setSearch] = useSessionState('advisor:summer:schedules:search', '');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await summerService.getSchedules();
+      setData(response);
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load Summer schedules.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const handleFinalize = async () => {
+    const { id: studentId, name: studentName } = confirming;
+    setFinalizingId(studentId);
+    setDialogError('');
+    try {
+      await summerService.finalizeSchedule(studentId);
+      showSuccess(`${studentName}'s Summer schedule has been finalized.`, 'Schedule Finalized');
+      setConfirming(null);
+      await load(); 
+    } catch (err) {
+      setDialogError(errorMessage(err, 'Could not finalize the schedule.'));
+    } finally {
+      setFinalizingId(null);
+    }
+  };
+
+  // Filter logic based on search
+  const visibleStudents = useMemo(() => {
+    if (!data?.students) return [];
+    const term = search.trim().toLowerCase();
+    if (!term) return data.students;
+    
+    return data.students.filter(s => 
+      String(s.name || '').toLowerCase().includes(term) || 
+      String(s.studentId || '').toLowerCase().includes(term)
+    );
+  }, [data?.students, search]);
+
+  if (loading) return <div className="admin-users__loading">Loading Summer Schedules...</div>;
+  if (error) return (
+    <div className="admin-users__load-error" role="alert">
+      <p>{error}</p>
+      <button type="button" className="admin-users__action" onClick={load}>Try Again</button>
+    </div>
+  );
+  if (!data || !data.term) return <div className="admin-users__loading">No Summer term is currently active.</div>;
+
+  const columns = [
+    {
+      key: 'studentId',
+      title: 'Student ID',
+      nowrap: true,
+    },
+    {
+      key: 'name',
+      title: 'Student Name',
+    },
+    {
+      key: 'major',
+      title: 'Major',
+      nowrap: true,
+    },
+    {
+      key: 'creditHours',
+      title: 'Credit Hours',
+      nowrap: true,
+      render: (val) => `${val} hrs`,
+    },
+    {
+      key: 'courses',
+      title: 'Paid Courses',
+      render: (courses) => (
+        <span>
+          {courses.map(c => c.courseCode).join(', ')}
+        </span>
+      ),
+    },
+    {
+      key: 'finalized',
+      title: 'Status',
+      nowrap: true,
+      render: (finalized) => (
+        <StatusText tone={finalized ? 'active' : 'pending'}>
+          {finalized ? 'Finalized' : 'Pending Finalization'}
+        </StatusText>
+      ),
+    },
+    {
+      key: 'actions',
+      title: 'Actions',
+      nowrap: true,
+      render: (_, student) => (
+        <button
+          type="button"
+          className="btn btn--primary btn--sm"
+          disabled={student.finalized || finalizingId === student.id}
+          onClick={() => { setDialogError(''); setConfirming(student); }}
+        >
+          {student.finalized ? 'Done' : 'Finalize Schedule'}
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="admin-users">
+      {/* --- Filter Bar --- */}
+      <section className="slot-requests__filters filter-bar" aria-label="Summer schedule filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="summer-schedule-search">Search</label>
+          <input
+            id="summer-schedule-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Student ID or name"
+            autoComplete="off"
+          />
+        </div>
+      </section>
+
+      <MessageSlot inline />
+
+      <Table
+        columns={columns}
+        data={visibleStudents}
+        keyField="id"
+        emptyMessage={search.trim() ? "No students match your search." : "No students have paid for Summer courses yet."}
+      />
+
+      {confirming && (
+        <ConfirmDialog
+          idPrefix="finalize-schedule"
+          title={`Finalize ${confirming.name}'s schedule?`}
+          description="This will generate their official Summer schedule based on the courses they have paid for."
+          tone="primary"
+          confirmLabel={finalizingId ? 'Finalizing...' : 'Finalize Schedule'}
+          busy={finalizingId === confirming.id}
+          error={dialogError}
+          onCancel={() => setConfirming(null)}
+          onConfirm={handleFinalize}
+        />
+      )}
+    </div>
+  );
+}

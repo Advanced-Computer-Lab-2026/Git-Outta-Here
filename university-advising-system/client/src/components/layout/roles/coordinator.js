@@ -31,6 +31,11 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/coordinator/exam-schedules', label: 'Exam Schedules' }],
+  },
+  {
     key: 'requests',
     label: 'Manage Requests',
     items: [
@@ -90,6 +95,8 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/requests/mandatory-removal') return 'Course Removal Requests';
   if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) return 'Course Removal Request Details';
   if (pathname === '/coordinator/summer-finalize') return 'Summer Finalization';
+  if (pathname === '/coordinator/exam-schedules') return 'Exam Schedules';
+  if (pathname.startsWith('/coordinator/exam-schedules/')) return 'Exam Schedule Details';
   return 'Coordinator Portal';
 }
 
@@ -146,6 +153,7 @@ const coordinatorShellConfig = {
     else if (/^\/coordinator\/graduation-plans\/[^/]+$/.test(pathname)) navigate('/coordinator/graduation-plans');
     else if (/^\/coordinator\/requests\/exit-exams\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/exit-exams');
     else if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/mandatory-removal');
+    else if (pathname.startsWith('/coordinator/exam-schedules/')) navigate('/coordinator/exam-schedules');
     else navigate('/coordinator/dashboard');
   },
   backLabel: 'Back to previous section',

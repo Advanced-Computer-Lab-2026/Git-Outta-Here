@@ -43,6 +43,7 @@ const deferredChargeRoutes = require('./routes/deferredChargeRoutes');
 const probationRoutes = require('./routes/probationRoutes');
 const summerRoutes = require('./routes/summerRoutes');
 const meetingRoutes = require('./routes/meetingRoutes');
+const examScheduleRoutes = require('./routes/examScheduleRoutes');
 const meetingReminderService = require('./services/meetingReminderService');
 const advisingReminderService = require('./services/advisingReminderService');
 const summerSchedulerService = require('./services/summerSchedulerService');
@@ -109,6 +110,7 @@ app.use('/api/deferred-charges', deferredChargeRoutes);
 app.use('/api/probation', probationRoutes); // Req. 118
 app.use('/api/summer', summerRoutes); // Reqs. 129–148
 app.use('/api/meetings', meetingRoutes); // Reqs. 149–155
+app.use('/api/exam-schedules', examScheduleRoutes); // Reqs. 156–176
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes);
 // Mini Talabat — campus food ordering & Chef portal API
