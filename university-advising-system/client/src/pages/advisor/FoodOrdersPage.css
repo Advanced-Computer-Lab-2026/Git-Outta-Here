@@ -164,20 +164,27 @@
   cursor: not-allowed;
 }
 
-/* Earlier-looking cafe cards */
+/* Outlet cards with picture & top-right menu button */
 .food-orders-page__outlet-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
 }
 
+.food-orders-page__outlet-card-wrap {
+  position: relative;
+  display: flex;
+}
+
 .food-orders-page__outlet-card {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  width: 100%;
   text-align: left;
-  gap: 6px;
-  padding: 16px;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
   border-radius: 8px;
   border: 1px solid #cdc6b4;
   background: #ffffff;
@@ -186,7 +193,8 @@
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-.food-orders-page__outlet-card:hover {
+.food-orders-page__outlet-card:hover,
+.food-orders-page__outlet-card-wrap:hover .food-orders-page__outlet-card {
   background: #faf3e5;
   border-color: #6d5e0f;
 }
@@ -194,6 +202,60 @@
 .food-orders-page__outlet-card.is-selected {
   background: #f4eddf;
   border-color: #6d5e0f;
+}
+
+.food-orders-page__outlet-menu-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1e1b13;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.food-orders-page__outlet-menu-btn:hover {
+  background: #faf3e5;
+  border-color: #6d5e0f;
+  color: #6d5e0f;
+}
+
+.food-orders-page__outlet-menu-btn:focus-visible {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.25);
+}
+
+.food-orders-page__outlet-media {
+  width: 100%;
+  height: 148px;
+  overflow: hidden;
+  background: #f7f6f1;
+  border-bottom: 1px solid #e6dfcc;
+}
+
+.food-orders-page__outlet-img {
+  width: 100%;
+  height: 100%;
+  object-fit:cover;
+  display:block;
+}
+
+.food-orders-page__outlet-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px 16px;
 }
 
 .food-orders-page__outlet-name {

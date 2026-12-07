@@ -7,4 +7,5 @@ export const foodOrderService = {
     api.post(`/food-orders/${orderId}/checkout`, payload),
   confirmCheckoutSession: (sessionId) =>
     api.get(`/food-orders/checkout/${encodeURIComponent(sessionId)}/confirm`),
+  getOutletMenu: (outletId) => api.get(`/food-orders/outlets/${outletId}/menu`),
 };

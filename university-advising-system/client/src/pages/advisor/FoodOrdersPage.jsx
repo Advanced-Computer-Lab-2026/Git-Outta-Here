@@ -1,27 +1,88 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { foodOrderService } from '../../services/foodOrderService';
 import Table from '../../components/common/Table/Table';
 import SearchBar from '../../components/common/SearchBar/SearchBar';
 import Filter from '../../components/common/Filter/Filter';
 import Modal from '../../components/common/Modal/Modal';
 import { useToast } from '../../context/ToastContext';
+import friendsImg from '../../assets/images/friends3.png';
+import laromaImg from '../../assets/images/laroma4.png';
+import mulliriImg from '../../assets/images/mulliri2.png';
+import tbsImg from '../../assets/images/tbs2.png';
 import './FoodOrdersPage.css';
 
-const STEPS = [  { key: 'outlet', number: 1, title: 'Select Outlet' },  { key: 'menu', number: 2, title: 'Menu & Items' },  { key: 'checkout', number: 3, title: 'Fulfillment & Payment' },];
+const STEPS = [
+  { key: 'outlet', number: 1, title: 'Select Outlet' },
+  { key: 'menu', number: 2, title: 'Menu & Items' },
+  { key: 'checkout', number: 3, title: 'Fulfillment & Payment' },
+];
 
 const CATEGORIES = ['MEALS', 'SANDWICHES', 'SNACKS', 'DRINKS', 'DESSERTS'];
 
-const STATUS_FILTERS = [  { label: 'All Outlets', value: 'all' },  { label: 'Open Now', value: 'open' },  { label: 'Closed', value: 'closed' },];
+const STATUS_FILTERS = [
+  { label: 'All Outlets', value: 'all' },
+  { label: 'Open Now', value: 'open' },
+  { label: 'Closed', value: 'closed' },
+];
 
-const FULFILLMENT_FILTERS = [  { label: 'All', value: 'all' },  { label: 'Delivery Available', value: 'delivery' },  { label: 'Pickup Only', value: 'pickup' },];
+const FULFILLMENT_FILTERS = [
+  { label: 'All', value: 'all' },
+  { label: 'Delivery Available', value: 'delivery' },
+  { label: 'Pickup Only', value: 'pickup' },
+];
 
-const PAYMENT_OPTIONS = [  { label: 'Card (Stripe Checkout)', value: 'STRIPE' },  { label: 'Cash', value: 'CASH' },];
+const PAYMENT_OPTIONS = [
+  { label: 'Card (Stripe Checkout)', value: 'STRIPE' },
+  { label: 'Cash', value: 'CASH' },
+];
+
+const OUTLET_IMAGES = {
+  friends: friendsImg,
+  laroma: laromaImg,
+  'l-aroma': laromaImg,
+  'l aroma': laromaImg,
+  "la aroma": laromaImg,
+  "l'aroma": laromaImg,
+  mulliri: mulliriImg,
+  tbs: tbsImg,
+  'the bakery shop': tbsImg,
+};
+
+const getOutletImage = (outlet) => {
+  if (outlet?.imageUrl) return outlet.imageUrl;
+  if (outlet?.image) return outlet.image;
+  const key = String(outlet?.name || '').trim().toLowerCase();
+  if (OUTLET_IMAGES[key]) return OUTLET_IMAGES[key];
+  const matchedKey = Object.keys(OUTLET_IMAGES).find((k) => key.includes(k));
+  return matchedKey ? OUTLET_IMAGES[matchedKey] : tbsImg;
+};
 
 const formatEgp = (amount) => `EGP ${Number(amount || 0).toFixed(2)}`;
 
+function MenuLineIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      <line x1="9" y1="7" x2="16" y2="7" />
+      <line x1="9" y1="11" x2="14" y2="11" />
+    </svg>
+  );
+}
+
 export default function AdvisorFoodOrdersPage() {
   const { showSuccess, showError } = useToast();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const stepParam = searchParams.get('step');
@@ -176,6 +237,15 @@ export default function AdvisorFoodOrdersPage() {
     }
   };
 
+  const handleViewOutletMenu = (e, outlet) => {
+    e.stopPropagation();
+    if (outlet?.menuUrl) {
+      window.location.assign(outlet.menuUrl);
+      return;
+    }
+    navigate(`/advisor/food-orders/outlets/${outlet._id}/menu`, { state: { outlet } });
+  };
+
   const updateQty = (itemId, delta) => {
     setCart((prev) => {
       const nextQty = Math.max(0, (prev[itemId] || 0) + delta);
@@ -239,7 +309,8 @@ export default function AdvisorFoodOrdersPage() {
     });
   }, [outlets, searchTerm, statusFilter, fulfillmentFilter]);
 
-  const activeFilterChips = [    ...(searchTerm.trim() ? [{ key: 'search', label: `Search: ${searchTerm.trim()}` }] : []),
+  const activeFilterChips = [
+    ...(searchTerm.trim() ? [{ key: 'search', label: `Search: ${searchTerm.trim()}` }] : []),
     ...(statusFilter !== 'all'
       ? [
           {
@@ -363,7 +434,60 @@ export default function AdvisorFoodOrdersPage() {
     }
   };
 
-  const menuColumns = [    {      title: 'Item',      key: 'name',      render: (_, item) => (        <div>          <div className="food-orders-page__item-title">{item.name}</div>          {item.description && (            <div className="food-orders-page__item-desc">{item.description}</div>          )}        </div>      ),    },    {      title: 'Category',      key: 'category',      nowrap: true,      render: (_, item) => item.category || '—',    },    {      title: 'Prep',      key: 'prepTimeMinutes',      nowrap: true,      render: (_, item) => `${item.prepTimeMinutes || 10} min`,    },    {      title: 'Price',      key: 'price',      nowrap: true,      render: (_, item) => formatEgp(item.price),    },    {      title: 'Availability',      key: 'isAvailable',      nowrap: true,      render: (_, item) => (        <span          className={`food-orders-page__status ${            item.isAvailable              ? 'food-orders-page__status--open'              : 'food-orders-page__status--closed'          }`}        >          <span aria-hidden="true" />          {item.isAvailable ? 'Available' : 'Sold Out'}        </span>      ),    },    {      title: 'Quantity',      key: 'qty',      nowrap: true,      render: (_, item) => {        const qty = cart[item._id] || 0;
+  const menuColumns = [
+    {
+      title: 'Item',
+      key: 'name',
+      render: (_, item) => (
+        <div>
+          <div className="food-orders-page__item-title">{item.name}</div>
+          {item.description && (
+            <div className="food-orders-page__item-desc">{item.description}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: 'Category',
+      key: 'category',
+      nowrap: true,
+      render: (_, item) => item.category || '—',
+    },
+    {
+      title: 'Prep',
+      key: 'prepTimeMinutes',
+      nowrap: true,
+      render: (_, item) => `${item.prepTimeMinutes || 10} min`,
+    },
+    {
+      title: 'Price',
+      key: 'price',
+      nowrap: true,
+      render: (_, item) => formatEgp(item.price),
+    },
+    {
+      title: 'Availability',
+      key: 'isAvailable',
+      nowrap: true,
+      render: (_, item) => (
+        <span
+          className={`food-orders-page__status ${
+            item.isAvailable
+              ? 'food-orders-page__status--open'
+              : 'food-orders-page__status--closed'
+          }`}
+        >
+          <span aria-hidden="true" />
+          {item.isAvailable ? 'Available' : 'Sold Out'}
+        </span>
+      ),
+    },
+    {
+      title: 'Quantity',
+      key: 'qty',
+      nowrap: true,
+      render: (_, item) => {
+        const qty = cart[item._id] || 0;
         const canOrder = Boolean(selectedOutlet?.isOpen && item.isAvailable);
         return (
           <div className="food-orders-page__qty-box">
@@ -526,31 +650,53 @@ export default function AdvisorFoodOrdersPage() {
               <div className="food-orders-page__outlet-grid">
                 {filteredOutlets.map((outlet) => {
                   const active = String(outlet._id) === String(selectedOutlet?._id);
+                  const imgSrc = getOutletImage(outlet);
                   return (
-                    <button
-                      key={outlet._id}
-                      type="button"
-                      className={`food-orders-page__outlet-card${active ? ' is-selected' : ''}`}
-                      onClick={() => handleSelectOutlet(outlet)}
-                    >
-                      <div className="food-orders-page__outlet-name">{outlet.name}</div>
-                      <div className="food-orders-page__outlet-meta">
-                        {outlet.location || 'Campus'} · {outlet.operatingHours || 'Hours vary'}
-                      </div>
-                      <div className="food-orders-page__outlet-meta">
-                        {outlet.supportsDelivery ? 'Delivery & Pickup' : 'Pickup Only'}
-                      </div>
-                      <span
-                        className={`food-orders-page__status ${
-                          outlet.isOpen
-                            ? 'food-orders-page__status--open'
-                            : 'food-orders-page__status--closed'
-                        }`}
+                    <div key={outlet._id} className="food-orders-page__outlet-card-wrap">
+                      <button
+                        type="button"
+                        className="food-orders-page__outlet-menu-btn"
+                        title={`View ${outlet.name} menu`}
+                        aria-label={`View ${outlet.name} menu`}
+                        onClick={(e) => handleViewOutletMenu(e, outlet)}
                       >
-                        <span aria-hidden="true" />
-                        {outlet.isOpen ? 'Open' : 'Closed'}
-                      </span>
-                    </button>
+                        <MenuLineIcon />
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`food-orders-page__outlet-card${active ? ' is-selected' : ''}`}
+                        onClick={() => handleSelectOutlet(outlet)}
+                      >
+                        <div className="food-orders-page__outlet-media">
+                          <img
+                            src={imgSrc}
+                            alt={outlet.name || 'Campus food outlet'}
+                            className="food-orders-page__outlet-img"
+                          />
+                        </div>
+
+                        <div className="food-orders-page__outlet-body">
+                          <div className="food-orders-page__outlet-name">{outlet.name}</div>
+                          <div className="food-orders-page__outlet-meta">
+                            {outlet.location || 'Campus'} · {outlet.operatingHours || 'Hours vary'}
+                          </div>
+                          <div className="food-orders-page__outlet-meta">
+                            {outlet.supportsDelivery ? 'Delivery & Pickup' : 'Pickup Only'}
+                          </div>
+                          <span
+                            className={`food-orders-page__status ${
+                              outlet.isOpen
+                                ? 'food-orders-page__status--open'
+                                : 'food-orders-page__status--closed'
+                            }`}
+                          >
+                            <span aria-hidden="true" />
+                            {outlet.isOpen ? 'Open' : 'Closed'}
+                          </span>
+                        </div>
+                      </button>
+                    </div>
                   );
                 })}
               </div>

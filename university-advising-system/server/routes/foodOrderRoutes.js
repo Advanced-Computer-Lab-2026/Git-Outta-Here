@@ -25,6 +25,7 @@ router.patch('/chef/orders/:id/status', roleMiddleware(['CHEF']), foodOrderContr
 
 // F-4 & F-5: Advisor / Staff browse active outlets, place orders & confirm Stripe Checkout
 router.get('/outlets', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.getActiveOutletsAndMenus);
+router.get('/outlets/:outletId/menu', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.getOutletMenuById);
 router.post('/', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.createOrder);
 router.post('/:id/checkout', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.createOrderCheckoutSession);
 router.get('/checkout/:sessionId/confirm', roleMiddleware(['ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']), foodOrderController.confirmOrderCheckoutSession);

@@ -720,3 +720,32 @@ exports.getOrderById = async (req, res, next) => {
     next(err);
   }
 };
+
+// F-4: Advisor / Staff — View a specific outlet's menu outside of the ordering flow (works even if closed)
+exports.getOutletMenuById = async (req, res, next) => {
+  try {
+    const { outletId } = req.params;
+    if (!String(outletId).match(/^[0-9a-fA-F]{24}$/)) {
+      return errorResponse(res, 'Invalid outlet id', 400);
+    }
+
+    const outlet = await FoodOutlet.findById(outletId)
+      .select('name location operatingHours isOpen supportsDelivery menuItems')
+      .lean();
+
+    if (!outlet) {
+      return errorResponse(res, 'Campus food outlet not found.', 404);
+    }
+
+    const formatted = {
+      ...outlet,
+      menuItems: (outlet.menuItems || []).filter(
+        (item) => String(item.outletId || outlet._id) === String(outlet._id)
+      ),
+    };
+
+    return successResponse(res, formatted, 'Outlet menu fetched successfully');
+  } catch (err) {
+    next(err);
+  }
+};
