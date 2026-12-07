@@ -4,7 +4,9 @@ const navigationGroups = [
   {
     key: 'overview',
     label: 'Overview',
-    items: [{ to: '/advisor/dashboard', label: 'Dashboard' }, { to: '/advisor/calendar', label: 'Calendar Sync' }],
+    items: [
+      { to: '/advisor/dashboard', label: 'Dashboard' },
+    ],
   },
   {
     key: 'people',
@@ -21,7 +23,13 @@ const navigationGroups = [
       { to: '/advisor/schedule-builder', label: 'Advising Schedules' },
       { to: '/advisor/office-hours', label: 'Office Hours' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
+      { to: '/advisor/summer-schedules', label: 'Summer Schedules' },
     ],
+  },
+  {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/advisor/exams', label: 'Exam Schedule' }],
   },
   {
     key: 'requests',
@@ -30,6 +38,14 @@ const navigationGroups = [
       { to: '/advisor/requests/slot-changes', label: 'Slot Change' },
       { to: '/advisor/requests/extra-hours', label: 'Extra Hours' },
       { to: '/advisor/requests/exit-exams', label: 'Exit Exam' },
+    ],
+  },
+  {
+    key: 'food',
+    label: 'Extra Services',
+    items: [
+      { to: '/advisor/orders', label: 'My Orders' },
+      { to: '/advisor/food-orders', label: 'Order Food' },
     ],
   },
 ];
@@ -88,12 +104,18 @@ function handleBack({ navigate, pathname, search, locationState }) {
     navigate('/advisor/students');
     return;
   }
+  if (pathname.startsWith('/advisor/orders/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/orders');
+    return;
+  }
   navigate('/advisor/dashboard');
 }
 
 function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/calendar') return 'Calendar Sync';
+  if (pathname === '/advisor/exams') return 'Exam Schedule';
   if (pathname === '/advisor/office-hours') return 'Office Hours';
   if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';
@@ -116,6 +138,10 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=create')) return 'Request Extra Hours';
     return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
   }
+  if (pathname === '/advisor/summer-schedules') return 'Summer Schedules';
+  if (pathname === '/advisor/orders') return 'My Orders';
+  if (pathname.startsWith('/advisor/orders/')) return 'Order Details';
+  if (pathname.startsWith('/advisor/food-orders')) return 'Order Food';
   return 'Advisor Portal';
 }
 

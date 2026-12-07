@@ -33,6 +33,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/registered-courses/:courseCode` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `TemplateGrid` | `scheduleService` |
 | `/student/registered-courses/:courseCode/slots` | Student | `StudentRegisteredCourseSlots` | `StudentLayout` | `TemplateGrid` | `scheduleService` |
 | `/student/transcript` | Student | `TranscriptPage` | `StudentLayout` | `Dropdown`, `TransferIcons` | `authStorage` |
+| `/student/exams` | Student | `PublishedExams` | `StudentLayout` | `ExamTimetable`, `Icons`, `StatusText`, `ToastContainer` | `examScheduleService` |
 | `/student/graduation` | Student | `GraduationPage` | `StudentLayout` | `StatusText`, `Table` | `graduationService` |
 | `/student/requests` | Student | Redirects to `/student/schedule-history` | – | – | – |
 | `/student/advisor-feedback` | Student | `StudentLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
@@ -95,6 +96,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/advisor/requests` | Advisor | `AdvisorRequestsPage` | `AdvisorLayout` | – | – |
 | `/advisor/requests/slot-changes` | Advisor | `AdvisorSlotChangeRequestsPage` | `AdvisorLayout` | `FilterDrawer`, `Icons`, `InteractiveLoadingScreen`, `SlotChangeRequestsPage`, `SlotChangeStatus`, `Table` | `advisorService` |
 | `/advisor/requests/slot-changes/:requestId` | Advisor | `AdvisorSlotChangeRequestDetailsPage` | `AdvisorLayout` | `AdminCard`, `CourseSlotSchedule`, `InteractiveLoadingScreen`, `Message`, `Notice`, `PageHeading`, `PillButton`, `SlotChangeRequestDetails`, `SlotChangeStatus`, `StateBlock`, `ToastContainer` | `advisorService`, `studentService` |
+| `/advisor/exams` | Advisor | `AdvisorExams` | `AdvisorLayout` | `Dropdown`, `StatusText`, `ExamTimetable`, `ToastContainer` | `examScheduleService`, `advisorService` |
 | `/advisor/graduation-plans` | Advisor | `AdvisorGraduationPlansPage` | `AdvisorLayout` | `ConfirmDialog`, `DeadlineNotice`, `Dropdown`, `Filter`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorService`, `graduationService` |
 | `/advisor/graduation-plans/new` | Advisor | `AdvisorGraduationPlanPage` | `AdvisorLayout` | `ConfirmDialog`, `DeadlineNotice`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorService`, `graduationService` |
 | `/advisor/graduation-plans/:planId` | Advisor | `AdvisorGraduationPlanPage` | `AdvisorLayout` | `ConfirmDialog`, `DeadlineNotice`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorService`, `graduationService` |
@@ -158,6 +160,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/requests/exit-exams` | Coordinator | `CoordinatorExitExamRequestsPage` | `CoordinatorLayout` | `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `coordinatorService` |
 | `/coordinator/requests/exit-exams/:requestId` | Coordinator | `CoordinatorExitExamRequestDetailsPage` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `StatusText`, `ToastContainer` | `coordinatorService` |
 | `/coordinator/mini-game` | Coordinator | `MiniGamePage` | `CoordinatorLayout` | `InteractiveLoadingScreen`, `MiniGamePage` | – |
+| `/coordinator/exam-schedules` | Coordinator | `ExamSchedulesList` | `CoordinatorLayout` | `ConfirmDialog`, `DatePicker`, `Dropdown`, `Icons`, `StatusText`, `Table`, `ToastContainer` | `examScheduleService`, `termService` |
+| `/coordinator/exam-schedules/:id` | Coordinator | `ExamScheduleDetails` (`canEdit`) | `CoordinatorLayout` | `ConfirmDialog`, `Dropdown`, `ExamTimetable`, `Icons`, `StatusText`, `VoteResultsChart`, `ToastContainer` | `examScheduleService` |
 | `/coordinator/summer-finalize` | Coordinator | `SummerFinalizePage` | `CoordinatorLayout` | `ConfirmDialog`, `DeadlineNotice`, `Loading`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `summerService` |
 
 ## Administrator
@@ -173,6 +177,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/admin/user-accounts` | Administrator | Redirects to `/admin/users` | – | – | – |
 | `/admin/terms/new` | Administrator | `TermsPage` | `AdminLayout` | `DatePicker`, `Dropdown`, `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `SummerSettingsCard`, `Table`, `TermForm`, `TimePicker`, `ToastContainer` | `authService`, `authStorage`, `termService` |
 | `/admin/terms/:id/edit` | Administrator | `TermsPage` | `AdminLayout` | `DatePicker`, `Dropdown`, `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `SummerSettingsCard`, `Table`, `TermForm`, `TimePicker`, `ToastContainer` | `authService`, `authStorage`, `termService` |
+| `/admin/exam-schedules` | Administrator | `ExamSchedulesList` | `AdminLayout` | `StatusText`, `Table` | `examScheduleService` |
+| `/admin/exam-schedules/:id` | Administrator | `ExamScheduleDetails` (read only) | `AdminLayout` | `Dropdown`, `ExamTimetable`, `StatusText`, `VoteResultsChart` | `examScheduleService` |
 | `/admin/terms` | Administrator | `TermsPage` | `AdminLayout` | `DatePicker`, `Dropdown`, `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `SummerSettingsCard`, `Table`, `TermForm`, `TimePicker`, `ToastContainer` | `authService`, `authStorage`, `termService` |
 | `/admin/academic-terms` | Administrator | Redirects to `/admin/terms` | – | – | – |
 | `/admin/courses/new` | Administrator | `AdminCoursesPage` | `AdminLayout` | `ConfirmDialog`, `Dropdown`, `Filter`, `ImportIconButton`, `Message`, `MessageSlot`, `Modal`, `SearchBar`, `Table`, `ToastContainer`, `TransferIcons` | `api`, `authService`, `authStorage`, `courseService` |

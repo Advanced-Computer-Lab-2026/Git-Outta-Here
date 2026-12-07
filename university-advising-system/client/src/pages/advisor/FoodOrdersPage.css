@@ -1,0 +1,464 @@
+.food-orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #1e1b13;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.food-orders-page__card {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.food-orders-page__eyebrow {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6d5e0f;
+}
+
+.food-orders-page__title {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+  color: #1e1b13;
+}
+
+.food-orders-page__subtitle {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: #7c7767;
+}
+
+.food-orders-page__progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.food-orders-page__progress-track {
+  margin-top: 14px;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #f7f6f1;
+  border: 1px solid #e6dfcc;
+  overflow: hidden;
+}
+
+.food-orders-page__progress-fill {
+  height: 100%;
+  background: #6d5e0f;
+  border-radius: 999px;
+  transition: width 200ms ease;
+}
+
+/* Filter bar & dropdown field widths matching StudentsPage.jsx */
+.food-orders-page__filters.filter-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.food-orders-page__search.filter-bar__field--grow {
+  flex: 1 1 260px;
+  min-width: 200px;
+}
+
+.food-orders-page__status-filter.filter-bar__field--fixed {
+  flex: 0 0 180px;
+}
+
+.food-orders-page__fulfillment-filter.filter-bar__field--wide {
+  flex: 0 0 210px;
+}
+
+.food-orders-page__filter-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.food-orders-page__filter-field label {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.food-orders-page__filter-field input,
+.food-orders-page__filter-field select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+}
+
+.food-orders-page__filter-field input:focus,
+.food-orders-page__filter-field select:focus {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+/* Section header & dark black chips */
+.food-orders-page__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.food-orders-page__chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.food-orders-page__chip {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #cdc6b4;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.food-orders-page__chip:hover:not(:disabled) {
+  background: #faf3e5;
+  border-color: #171717;
+}
+
+.food-orders-page__chip.is-active {
+  background: #171717;
+  border-color: #171717;
+  color: #ffffff;
+}
+
+.food-orders-page__chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Outlet cards with picture & top-right menu button */
+.food-orders-page__outlet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.food-orders-page__outlet-card-wrap {
+  position: relative;
+  display: flex;
+}
+
+.food-orders-page__outlet-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  text-align: left;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid #cdc6b4;
+  background: #ffffff;
+  color: #1e1b13;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.food-orders-page__outlet-card:hover,
+.food-orders-page__outlet-card-wrap:hover .food-orders-page__outlet-card {
+  background: #faf3e5;
+  border-color: #6d5e0f;
+}
+
+.food-orders-page__outlet-card.is-selected {
+  background: #f4eddf;
+  border-color: #6d5e0f;
+}
+
+.food-orders-page__outlet-menu-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1e1b13;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.food-orders-page__outlet-menu-btn:hover {
+  background: #faf3e5;
+  border-color: #6d5e0f;
+  color: #6d5e0f;
+}
+
+.food-orders-page__outlet-menu-btn:focus-visible {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.25);
+}
+
+.food-orders-page__outlet-media {
+  width: 100%;
+  height: 148px;
+  overflow: hidden;
+  background: #f7f6f1;
+  border-bottom: 1px solid #e6dfcc;
+}
+
+.food-orders-page__outlet-img {
+  width: 100%;
+  height: 100%;
+  object-fit:cover;
+  display:block;
+}
+
+.food-orders-page__outlet-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+.food-orders-page__outlet-name {
+  font-size: 15px;
+  font-weight: 650;
+  color: #1e1b13;
+}
+
+.food-orders-page__outlet-meta {
+  font-size: 12.5px;
+  color: #7c7767;
+  line-height: 1.4;
+}
+
+/* Status with colored text + dot */
+.food-orders-page__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.food-orders-page__status > span {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.food-orders-page__status--open {
+  color: var(--color-status-active, #166534);
+}
+
+.food-orders-page__status--closed {
+  color: #93000a;
+}
+
+/* Menu item text & quantity stepper */
+.food-orders-page__item-title {
+  font-weight: 600;
+  color: #1e1b13;
+}
+
+.food-orders-page__item-desc {
+  font-size: 12px;
+  color: #7c7767;
+  margin-top: 2px;
+}
+
+.food-orders-page__qty-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.food-orders-page__qty-val {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: #1e1b13;
+}
+
+/* Step 3 form */
+.food-orders-page__form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.food-orders-page__field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.food-orders-page__field label {
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.food-orders-page__field input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #cdc6b4;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+}
+
+.food-orders-page__field input:focus {
+  border-color: #6d5e0f;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18);
+}
+
+/* Footer & buttons */
+.food-orders-page__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.food-orders-page__summary {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e1b13;
+}
+
+.food-orders-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.food-orders-page__btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.food-orders-page__btn--icon {
+  min-height: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.food-orders-page__btn--primary {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.food-orders-page__btn--secondary {
+  border-color: #171717;
+  background: #ffffff;
+  color: #1e1b13;
+}
+
+.food-orders-page__btn--secondary:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
+.food-orders-page__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.food-orders-page__state {
+  padding: 16px 24px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #7c7767;
+  font-size: 14px;
+  text-align: center;
+}
+
+.food-orders-page__state--error {
+  border-color: #ba1a1a;
+  background: #ffdad6;
+  color: #93000a;
+  font-weight: 550;
+  text-align: left;
+}
+
+.food-orders-page__modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.food-orders-page__modal-line {
+  margin: 0;
+  font-size: 14px;
+  color: #4b4739;
+}
+
+.food-orders-page__modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}

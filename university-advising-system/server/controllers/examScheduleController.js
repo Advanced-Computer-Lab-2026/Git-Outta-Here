@@ -1,0 +1,660 @@
+// Requirements: 156–176 — exam schedules: build, publish, vote, decide
+
+const { successResponse, errorResponse } = require('../utils/response');
+const AcademicTerm = require('../models/AcademicTerm');
+const CourseOffering = require('../models/CourseOffering');
+const ProcessedSchedule = require('../models/ProcessedSchedule');
+const Student = require('../models/Student');
+const Advisor = require('../models/Advisor');
+const User = require('../models/User');
+const ExamSchedule = require('../models/ExamSchedule');
+const ExamVote = require('../models/ExamVote');
+const ExamScheduleLog = require('../models/ExamScheduleLog');
+const notificationService = require('../services/notificationService');
+const templates = require('../services/notificationTemplates');
+const rules = require('../services/examScheduleRules');
+const { EXAM_TYPES, MIDTERM_SLOTS, FINAL_SLOTS, primaryKind, hasExam } = require('../constants/examSlots');
+
+const norm = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
+const typeName = (type) => (type === 'FINAL' ? 'Finals' : 'Midterms');
+const isStaff = (role) => role === 'COORDINATOR' || role === 'ADMINISTRATOR';
+
+// ── Terms, courses and registrations ─────────────────────────────────────────
+
+/** The active term, by the same rule as GET /terms/active. */
+async function findActiveTerm() {
+  const terms = await AcademicTerm.find();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let active = terms.find((t) => {
+    if (!t.termStart || !t.termEnd) return false;
+    const start = new Date(t.termStart);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(t.termEnd);
+    end.setHours(23, 59, 59, 999);
+    return today >= start && today <= end;
+  });
+  if (!active) active = terms.find((t) => String(t.status).toUpperCase() === 'ACTIVE');
+  return active || terms[0] || null;
+}
+
+/**
+ * Req. 156 — the courses a schedule can hold: the published offerings of its term, without HUMA courses and without the
+ * courses that have no exam of this type (constants/examSlots.js).
+ */
+async function termCourses({ term: termId, type, termName }) {
+  // One query (a join) instead of an offerings query and a populate: the database is a round trip away.
+  const rows = await CourseOffering.aggregate([
+    { $match: { term: termId, publicationStatus: 'published' } },
+    { $lookup: { from: 'courses', localField: 'course', foreignField: '_id', as: 'course' } },
+    { $unwind: '$course' },
+    // HUMA courses have no midterm or final, so they are never scheduled.
+    { $match: { 'course.courseType': { $ne: 'huma' } } },
+    {
+      $project: {
+        _id: 0,
+        courseCode: '$course.courseCode',
+        courseName: '$course.courseName',
+        courseType: '$course.courseType',
+        semesters: '$course.recommendedSemester',
+        major: '$course.major',
+        groups: '$eligibleGroups',
+      },
+    },
+  ]);
+  return rows
+    .filter((row) => row.courseCode && hasExam(row.courseCode, type, termName))
+    .map((row) => ({
+      courseCode: row.courseCode,
+      courseName: row.courseName || '',
+      courseType: row.courseType || '',
+      semesters: row.semesters || [],
+      major: row.major || 'BOTH',
+      // A course open to more than one semester cannot be asked to move (rules.groupSemesters).
+      groupSemesters: rules.groupSemesters(row.groups),
+    }))
+    .sort((a, b) => a.courseCode.localeCompare(b.courseCode, undefined, { numeric: true }));
+}
+
+/** Everything a schedule's pages need from other collections, fetched together: courses, registrations, term dates. */
+async function loadContext(schedule) {
+  const [courses, processed, term] = await Promise.all([
+    termCourses(schedule),
+    ProcessedSchedule.find({ term: schedule.termName, scheduleStatus: 'Processed' }).select('student slots.courseCode').lean(),
+    AcademicTerm.findById(schedule.term).select('examDates').lean(),
+  ]);
+  return { courses, processed, term };
+}
+
+/** Course code (as the term lists it) -> Set of the students registered in it, from the processed schedules. */
+async function registeredByCourse(termName, courses) {
+  const schedules = await ProcessedSchedule.find({ term: termName, scheduleStatus: 'Processed' })
+    .select('student slots.courseCode')
+    .lean();
+  return registeredFrom(schedules, courses);
+}
+
+function registeredFrom(schedules, courses) {
+  const byNorm = new Map(courses.map((c) => [norm(c.courseCode), c.courseCode]));
+  const map = new Map(courses.map((c) => [c.courseCode, new Set()]));
+  schedules.forEach((schedule) => {
+    new Set((schedule.slots || []).map((s) => norm(s.courseCode))).forEach((n) => {
+      const code = byNorm.get(n);
+      if (code) map.get(code).add(String(schedule.student));
+    });
+  });
+  return map;
+}
+
+/** The course codes one student is registered in this term. */
+async function studentCourseCodes(studentId, termName, courses) {
+  const schedule = await ProcessedSchedule.findOne({ student: studentId, term: termName, scheduleStatus: 'Processed' })
+    .select('slots.courseCode')
+    .lean();
+  const own = new Set((schedule?.slots || []).map((s) => norm(s.courseCode)));
+  return courses.filter((c) => own.has(norm(c.courseCode))).map((c) => c.courseCode);
+}
+
+// The courses open to more than one semester: their exams are not up for a vote.
+const sharedCodes = (courses) => new Set(courses.filter((c) => c.groupSemesters.length > 1).map((c) => c.courseCode));
+
+// ── Terms' exam dates ─────────────────────────────────────────────────────────
+
+const DEADLINE_KEYS = {
+  MIDTERM: { DRAFT: 'midtermDraft', FINAL: 'midtermFinal' },
+  FINAL: { DRAFT: 'finalsDraft', FINAL: 'finalsFinal' },
+};
+
+/** Req. 176+ — the date by which a version must be published, or null when the term sets none. */
+async function deadlineFor(schedule, label) {
+  const term = await AcademicTerm.findById(schedule.term).select('examDates').lean();
+  const value = term?.examDates?.[DEADLINE_KEYS[schedule.type][label]];
+  return value ? new Date(value) : null;
+}
+
+// ── Output shapes ─────────────────────────────────────────────────────────────
+
+const draftVersion = (schedule) => schedule.versions.find((v) => v.label === 'DRAFT') || null;
+const finalVersion = (schedule) => schedule.versions.find((v) => v.label === 'FINAL') || null;
+const latestVersion = (schedule) => finalVersion(schedule) || draftVersion(schedule);
+
+function stateOf(schedule) {
+  if (finalVersion(schedule)) return 'FINAL_PUBLISHED';
+  if (draftVersion(schedule)) return 'DRAFT_PUBLISHED';
+  return 'WORKING';
+}
+
+async function summarize(schedule, ctx) {
+  const term = ctx ? ctx.term : await AcademicTerm.findById(schedule.term).select('examDates').lean();
+  const keys = DEADLINE_KEYS[schedule.type];
+  return {
+    _id: schedule._id,
+    term: schedule.term,
+    termName: schedule.termName,
+    type: schedule.type,
+    startDate: schedule.startDate,
+    endDate: schedule.endDate,
+    state: stateOf(schedule),
+    voting: schedule.voting?.status || 'NOT_STARTED',
+    placedCourses: new Set(schedule.placements.filter((p) => p.kind === primaryKind(schedule.type)).map((p) => p.courseCode)).size,
+    versions: schedule.versions.map((v) => ({ label: v.label, version: v.version, publishedAt: v.publishedAt })),
+    deadlines: {
+      draft: term?.examDates?.[keys.DRAFT] || null,
+      final: term?.examDates?.[keys.FINAL] || null,
+    },
+  };
+}
+
+/** What the Coordinator sees, and the Administrator read only: the working copy with its checks. */
+async function staffView(schedule, knownContext) {
+  const ctx = knownContext || await loadContext(schedule);
+  const { courses } = ctx;
+  const registered = registeredFrom(ctx.processed, courses);
+  const checks = rules.runChecks({ type: schedule.type, courses, placements: schedule.placements, registeredByCourse: registered });
+  const placedCodes = new Set(schedule.placements.map((p) => p.courseCode));
+  const draft = draftVersion(schedule);
+  return {
+    ...(await summarize(schedule, ctx)),
+    locked: Boolean(finalVersion(schedule)),
+    placements: schedule.placements,
+    courses: courses.map((c) => ({
+      ...c,
+      placed: placedCodes.has(c.courseCode),
+      registered: registered.get(c.courseCode)?.size || 0,
+    })),
+    checks,
+    // The course pairs some students take both of, so the page can show which slots would clash.
+    sharedStudents: rules.findSharedStudents(registered),
+    draftPlacements: draft ? draft.placements : [],
+    decisions: schedule.decisions,
+  };
+}
+
+/** What students and advisors see: only the latest published version. */
+function publishedView(schedule, base, placements) {
+  const version = latestVersion(schedule);
+  return {
+    ...base,
+    version: { label: version.label, version: version.version, publishedAt: version.publishedAt },
+    placements,
+    // The decisions are shown as the outcome of the vote once the final version is out.
+    decisions: finalVersion(schedule) ? schedule.decisions.map((d) => ({ courseCode: d.courseCode, decision: d.decision })) : [],
+  };
+}
+
+// ── History and notifications ────────────────────────────────────────────────
+
+const actors = new Map(); // user id -> name, email and role (they do not change while the server runs)
+
+async function record(req, schedule, entry) {
+  try {
+    const key = String(req.user.id);
+    if (!actors.has(key)) actors.set(key, await User.findById(req.user.id).select('fullName email role').lean());
+    const user = actors.get(key);
+    await ExamScheduleLog.create({
+      schedule: schedule._id,
+      termName: schedule.termName,
+      examType: schedule.type,
+      actor: { userId: req.user.id, fullName: user?.fullName || '', email: user?.email || '', role: user?.role || req.user.role },
+      ...entry,
+    });
+  } catch (err) {
+    console.error('[exam schedules] History entry failed:', err.message);
+  }
+}
+
+/** Reqs. 171, 172, 176 — every active student, advisor, coordinator and administrator, 50 at a time. */
+async function broadcast(payload) {
+  try {
+    const users = await User.find({ status: 'ACTIVE', role: { $in: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'] } })
+      .select('_id')
+      .lean();
+    const ids = users.map((u) => u._id);
+    for (let i = 0; i < ids.length; i += 50) {
+      // eslint-disable-next-line no-await-in-loop
+      await notificationService.notifyMany({ ...payload, userIds: ids.slice(i, i + 50) });
+    }
+  } catch (err) {
+    console.error('[exam schedules] Broadcast failed:', err.message);
+  }
+}
+
+// ── Helpers shared by the endpoints ──────────────────────────────────────────
+
+async function loadSchedule(req, res) {
+  if (!/^[0-9a-fA-F]{24}$/.test(String(req.params.id))) {
+    errorResponse(res, 'Exam schedule not found', 404);
+    return null;
+  }
+  const schedule = await ExamSchedule.findById(req.params.id);
+  if (!schedule) {
+    errorResponse(res, 'Exam schedule not found', 404);
+    return null;
+  }
+  return schedule;
+}
+
+const locked = (res, schedule) => {
+  if (!finalVersion(schedule)) return false;
+  errorResponse(res, 'The final version is published, so this schedule can no longer change', 409);
+  return true;
+};
+
+// ── Endpoints ────────────────────────────────────────────────────────────────
+
+/** The slot definitions, so the pages never hard-code the times. */
+exports.getSlots = (req, res) => successResponse(res, { midterm: MIDTERM_SLOTS, final: FINAL_SLOTS }, 'Exam slots');
+
+// Reqs. 156, 162, 163, 164 — the schedules: all of them for staff, only the published ones for students and advisors.
+exports.list = async (req, res, next) => {
+  try {
+    const filter = isStaff(req.user.role) ? {} : { 'versions.0': { $exists: true } };
+    const schedules = await ExamSchedule.find(filter).sort({ createdAt: -1 });
+    const list = await Promise.all(schedules.map(summarize));
+    return successResponse(res, list, 'Exam schedules fetched');
+  } catch (err) { return next(err); }
+};
+
+// Req. 156 — create the Midterms or Finals schedule of the active term.
+exports.create = async (req, res, next) => {
+  try {
+    const { type, startDate, endDate } = req.body || {};
+    if (!EXAM_TYPES.includes(type)) return errorResponse(res, 'Choose Midterms or Finals', 400);
+    const term = await findActiveTerm();
+    if (!term) return errorResponse(res, 'There is no active academic term', 404);
+    const periodError = rules.validateSchedulePeriod({ startDate, endDate, termStart: term.termStart, termEnd: term.termEnd });
+    if (periodError) return errorResponse(res, periodError, 400);
+    if (await ExamSchedule.exists({ term: term._id, type })) {
+      return errorResponse(res, `${term.name} already has a ${typeName(type)} exam schedule`, 409);
+    }
+    const schedule = await ExamSchedule.create({
+      term: term._id, termName: term.name, type, startDate, endDate, createdBy: req.user.id,
+    });
+    await record(req, schedule, { action: 'CREATED', note: `${typeName(type)} schedule of ${term.name}, ${startDate} to ${endDate}` });
+    return successResponse(res, await staffView(schedule), 'Exam schedule created', 201);
+  } catch (err) {
+    if (err.code === 11000) return errorResponse(res, 'This term already has that exam schedule', 409);
+    return next(err);
+  }
+};
+
+// Reqs. 162, 163, 164 — one schedule, as the viewer's role is allowed to see it.
+exports.getOne = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    if (isStaff(req.user.role)) return successResponse(res, await staffView(schedule), 'Exam schedule fetched');
+
+    const version = latestVersion(schedule);
+    if (!version) return errorResponse(res, 'This exam schedule is not published yet', 404);
+    const base = await summarize(schedule);
+    const courses = await termCourses(schedule);
+    const mainKind = primaryKind(schedule.type);
+
+    if (req.user.role === 'ADVISOR') {
+      let placements = version.placements;
+      let student = null;
+      if (req.query.studentId) {
+        const advisor = await Advisor.findOne({ user: req.user.id }).select('_id').lean();
+        student = await Student.findOne({ studentId: String(req.query.studentId) }).populate('user', 'fullName').lean();
+        if (!student) return errorResponse(res, 'Student not found', 404);
+        if (!advisor || String(student.advisor) !== String(advisor._id)) {
+          return errorResponse(res, 'This student is not one of your advising students', 403);
+        }
+        const codes = new Set(await studentCourseCodes(student._id, schedule.termName, courses));
+        placements = placements.filter((p) => codes.has(p.courseCode));
+      }
+      return successResponse(res, {
+        ...publishedView(schedule, base, placements),
+        // For the Semester and Course type filters of the advisor's page.
+        courses: courses.map(({ courseCode, courseType, semesters }) => ({ courseCode, courseType, semesters })),
+        student: student ? { studentId: student.studentId, name: student.user?.fullName || '' } : null,
+      }, 'Exam schedule fetched');
+    }
+
+    // A student sees the exams of their own registered courses only, and their own vote.
+    const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
+    if (!student) return errorResponse(res, 'Student profile not found', 403);
+    const mine = await studentCourseCodes(student._id, schedule.termName, courses);
+    const mineSet = new Set(mine);
+    const placements = version.placements.filter((p) => mineSet.has(p.courseCode));
+    const fixed = sharedCodes(courses);
+    const votable = [...new Set(version.placements.filter((p) => p.kind === mainKind && mineSet.has(p.courseCode) && !fixed.has(p.courseCode)).map((p) => p.courseCode))];
+    const vote = await ExamVote.findOne({ schedule: schedule._id, student: student._id }).lean();
+    return successResponse(res, {
+      ...publishedView(schedule, base, placements),
+      votableCourses: votable,
+      courses: courses.filter((c) => mineSet.has(c.courseCode)).map(({ courseCode, semesters }) => ({ courseCode, semesters })),
+      myVote: vote ? vote.courses : [],
+    }, 'Exam schedule fetched');
+  } catch (err) { return next(err); }
+};
+
+// Reqs. 157, 158, 159 — place or move one course's exam.
+exports.place = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    const { courseCode, date, slot } = req.body || {};
+    const ctx = await loadContext(schedule);
+    const course = ctx.courses.find((c) => c.courseCode === courseCode);
+    if (!course) return errorResponse(res, 'That course is not offered in this term', 400);
+    const problem = rules.validatePlacementInput({ type: schedule.type, startDate: schedule.startDate, endDate: schedule.endDate, date, slot });
+    if (problem) return errorResponse(res, problem, 400);
+
+    const before = rules.mainPlacement(schedule.type, schedule.placements, courseCode);
+    schedule.placements = rules.applyPlacement(schedule.placements, { type: schedule.type, courseCode, courseName: course.courseName, date, slot });
+    await schedule.save();
+    const [, view] = await Promise.all([
+      record(req, schedule, {
+        action: before ? 'MOVED' : 'PLACED',
+        courseCode,
+        before: before ? { date: before.date, slot: before.slot } : null,
+        after: { date, slot },
+      }),
+      staffView(schedule, ctx),
+    ]);
+    return successResponse(res, view, before ? 'Exam moved' : 'Exam placed');
+  } catch (err) { return next(err); }
+};
+
+// Reqs. 157, 158 — fill a suggested place for every course that has none. What is already placed stays where it is.
+exports.suggest = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    const ctx = await loadContext(schedule);
+    const suggested = rules.suggestPlacements({
+      type: schedule.type,
+      startDate: schedule.startDate,
+      endDate: schedule.endDate,
+      courses: ctx.courses,
+      placements: schedule.placements,
+      sharedStudents: rules.findSharedStudents(registeredFrom(ctx.processed, ctx.courses)),
+    });
+    if (!suggested.length) return successResponse(res, await staffView(schedule, ctx), 'There was nothing to add');
+    let placements = schedule.placements;
+    suggested.forEach(({ courseCode, courseName, date, slot }) => {
+      placements = rules.applyPlacement(placements, { type: schedule.type, courseCode, courseName, date, slot });
+    });
+    schedule.placements = placements;
+    await schedule.save();
+    await Promise.all(suggested.map(({ courseCode, date, slot }) => record(req, schedule, { action: 'PLACED', courseCode, after: { date, slot }, note: 'Suggested' })));
+    return successResponse(res, await staffView(schedule, ctx), `${suggested.length} exams added`);
+  } catch (err) { return next(err); }
+};
+
+// Req. 159 — two courses exchange their dates and slots.
+exports.swap = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    const { courseA, courseB } = req.body || {};
+    const first = rules.mainPlacement(schedule.type, schedule.placements, courseA);
+    const second = rules.mainPlacement(schedule.type, schedule.placements, courseB);
+    const result = rules.swapPlacements(schedule.type, schedule.placements, courseA, courseB);
+    if (result.error) return errorResponse(res, result.error, 400);
+    schedule.placements = result.placements;
+    const [, ctx] = await Promise.all([schedule.save(), loadContext(schedule)]);
+    const [, , view] = await Promise.all([
+      record(req, schedule, { action: 'SWAPPED', courseCode: courseA, before: { date: first.date, slot: first.slot }, after: { date: second.date, slot: second.slot }, note: `Swapped with ${courseB}` }),
+      record(req, schedule, { action: 'SWAPPED', courseCode: courseB, before: { date: second.date, slot: second.slot }, after: { date: first.date, slot: first.slot }, note: `Swapped with ${courseA}` }),
+      staffView(schedule, ctx),
+    ]);
+    return successResponse(res, view, 'Exams swapped');
+  } catch (err) { return next(err); }
+};
+
+// Req. 159 — clear a course's exam.
+exports.clear = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    const { courseCode } = req.params;
+    const before = rules.mainPlacement(schedule.type, schedule.placements, courseCode);
+    if (!before) return errorResponse(res, 'That course has no exam placed', 404);
+    schedule.placements = rules.clearPlacement(schedule.placements, courseCode);
+    const [, ctx] = await Promise.all([schedule.save(), loadContext(schedule)]);
+    const [, view] = await Promise.all([
+      record(req, schedule, { action: 'CLEARED', courseCode, before: { date: before.date, slot: before.slot } }),
+      staffView(schedule, ctx),
+    ]);
+    return successResponse(res, view, 'Exam cleared');
+  } catch (err) { return next(err); }
+};
+
+// Req. 161 — publish the draft version for students and advisors to view.
+exports.publishDraft = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    if (draftVersion(schedule)) return errorResponse(res, 'The draft version is already published', 409);
+    const deadline = await deadlineFor(schedule, 'DRAFT');
+    if (deadline && new Date() > deadline) return errorResponse(res, 'The draft submission date for this exam schedule has passed', 409);
+    const view = await staffView(schedule);
+    if (!view.checks.ok) return errorResponse(res, `The schedule cannot be published yet: ${rules.describeChecks(view.checks)}`, 409, view.checks);
+    schedule.versions.push({
+      label: 'DRAFT', version: 1, publishedAt: new Date(), publishedBy: req.user.id,
+      placements: schedule.placements.map((p) => ({ ...p.toObject() })),
+    });
+    await schedule.save();
+    await record(req, schedule, { action: 'DRAFT_PUBLISHED', version: 1 });
+    return successResponse(res, await staffView(schedule), 'Draft version published');
+  } catch (err) { return next(err); }
+};
+
+// Req. 167 — turn voting on, once, on a published draft version.
+exports.openVoting = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    if (!draftVersion(schedule)) return errorResponse(res, 'Publish the draft version before turning voting on', 409);
+    if (schedule.voting.status !== 'NOT_STARTED') return errorResponse(res, 'Voting has already been used for this schedule', 409);
+    schedule.voting = { status: 'OPEN', openedAt: new Date(), closedAt: null };
+    await schedule.save();
+    await record(req, schedule, { action: 'VOTING_OPENED' });
+    await broadcast(templates.examVotingOpened({ examType: schedule.type, term: schedule.termName }));
+    return successResponse(res, await staffView(schedule), 'Voting is on');
+  } catch (err) { return next(err); }
+};
+
+// Req. 170 — turn voting off for good.
+exports.closeVoting = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    if (schedule.voting.status !== 'OPEN') return errorResponse(res, 'Voting is not on', 409);
+    schedule.voting.status = 'CLOSED';
+    schedule.voting.closedAt = new Date();
+    await schedule.save();
+    await record(req, schedule, { action: 'VOTING_CLOSED' });
+    await broadcast(templates.examVotingClosed({ examType: schedule.type, term: schedule.termName }));
+    return successResponse(res, await staffView(schedule), 'Voting is off');
+  } catch (err) { return next(err); }
+};
+
+// Req. 168 — a student's vote: the courses whose exam they want moved.
+exports.vote = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    if (schedule.voting.status !== 'OPEN') return errorResponse(res, 'Voting is not open for this schedule', 409);
+    const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
+    if (!student) return errorResponse(res, 'Student profile not found', 403);
+    const version = draftVersion(schedule);
+    const courses = await termCourses(schedule);
+    const mine = new Set(await studentCourseCodes(student._id, schedule.termName, courses));
+    const mainKind = primaryKind(schedule.type);
+    const allowed = new Set(version.placements.filter((p) => p.kind === mainKind && mine.has(p.courseCode)).map((p) => p.courseCode));
+    const chosen = [...new Set(Array.isArray(req.body?.courses) ? req.body.courses : [])];
+    const shared = chosen.filter((code) => sharedCodes(courses).has(code));
+    if (shared.length) return errorResponse(res, `${shared.join(', ')} is shared between semesters, so it cannot be asked to move`, 400);
+    const bad = chosen.filter((code) => !allowed.has(code));
+    if (bad.length) return errorResponse(res, `You can only vote on your own registered courses of this schedule (${bad.join(', ')})`, 400);
+    if (!chosen.length) {
+      await ExamVote.deleteOne({ schedule: schedule._id, student: student._id });
+      return successResponse(res, { courses: [] }, 'Vote withdrawn');
+    }
+    await ExamVote.findOneAndUpdate(
+      { schedule: schedule._id, student: student._id },
+      { $set: { courses: chosen } },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    return successResponse(res, { courses: chosen }, 'Vote saved');
+  } catch (err) { return next(err); }
+};
+
+// Req. 168 — withdraw the vote while voting is on.
+exports.withdrawVote = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    if (schedule.voting.status !== 'OPEN') return errorResponse(res, 'Voting is not open for this schedule', 409);
+    const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
+    if (!student) return errorResponse(res, 'Student profile not found', 403);
+    await ExamVote.deleteOne({ schedule: schedule._id, student: student._id });
+    return successResponse(res, { courses: [] }, 'Vote withdrawn');
+  } catch (err) { return next(err); }
+};
+
+// Req. 173 — the voting results (counts only; individual votes are never shown).
+exports.results = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    const courses = await termCourses(schedule);
+    const registered = await registeredByCourse(schedule.termName, courses);
+    const registeredCounts = new Map([...registered].map(([code, set]) => [code, set.size]));
+    const votes = await ExamVote.find({ schedule: schedule._id }).lean();
+    const requests = new Map();
+    votes.forEach((v) => v.courses.forEach((code) => requests.set(code, (requests.get(code) || 0) + 1)));
+    const draft = draftVersion(schedule);
+    const byCourse = new Map(courses.map((c) => [c.courseCode, c]));
+    const allRows = rules.buildResults({
+      type: schedule.type,
+      placements: schedule.placements,
+      requestsByCourse: requests,
+      registeredByCourse: registeredCounts,
+      decisions: schedule.decisions,
+      draftPlacements: draft ? draft.placements : [],
+    });
+    // Only the courses that can be voted on, each with the one semester it is open to.
+    const rows = allRows
+      .filter((row) => !sharedCodes(courses).has(row.courseCode))
+      .map((row) => ({ ...row, semester: byCourse.get(row.courseCode)?.groupSemesters[0] ?? null }));
+    const everyone = new Set();
+    registered.forEach((set) => set.forEach((id) => everyone.add(id)));
+    return successResponse(res, {
+      voting: schedule.voting.status,
+      registeredStudents: everyone.size,
+      voters: votes.length,
+      rows,
+    }, 'Voting results fetched');
+  } catch (err) { return next(err); }
+};
+
+// Req. 174 — keep or change a course that received move requests, after voting is off.
+exports.decide = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    if (schedule.voting.status !== 'CLOSED') return errorResponse(res, 'Decisions can be made only after voting is turned off', 409);
+    const { courseCode } = req.params;
+    const { decision, note } = req.body || {};
+    if (!['KEPT', 'CHANGED'].includes(decision)) return errorResponse(res, 'Choose Keep or Change', 400);
+    const votes = await ExamVote.find({ schedule: schedule._id, courses: courseCode }).select('_id').lean();
+    if (!votes.length) return errorResponse(res, 'This course received no move requests', 400);
+    const draft = draftVersion(schedule);
+    const moved = rules.placeKey(schedule.type, schedule.placements, courseCode) !== rules.placeKey(schedule.type, draft.placements, courseCode);
+    if (decision === 'CHANGED' && !moved) return errorResponse(res, 'Move this exam or swap it with another course first, then record the change', 409);
+    if (decision === 'KEPT' && moved) return errorResponse(res, 'This exam was moved, so it cannot be recorded as kept', 409);
+    schedule.decisions = [
+      ...schedule.decisions.filter((d) => d.courseCode !== courseCode),
+      { courseCode, decision, note: String(note || '').trim().slice(0, 500), decidedBy: req.user.id, decidedAt: new Date() },
+    ];
+    await schedule.save();
+    await record(req, schedule, { action: 'DECISION', courseCode, note: `${decision === 'KEPT' ? 'Kept' : 'Changed'}${note ? `: ${String(note).trim().slice(0, 200)}` : ''}` });
+    return successResponse(res, await staffView(schedule), 'Decision recorded');
+  } catch (err) { return next(err); }
+};
+
+// Req. 175 — publish the final version once voting is off (or was never turned on).
+exports.publishFinal = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule) return undefined;
+    if (finalVersion(schedule)) return errorResponse(res, 'The final version is already published', 409);
+    if (!draftVersion(schedule)) return errorResponse(res, 'Publish the draft version first', 409);
+    if (schedule.voting.status === 'OPEN') return errorResponse(res, 'Turn voting off before publishing the final version', 409);
+    const deadline = await deadlineFor(schedule, 'FINAL');
+    if (deadline && new Date() > deadline) return errorResponse(res, 'The final submission date for this exam schedule has passed', 409);
+    const view = await staffView(schedule);
+    if (!view.checks.ok) return errorResponse(res, `The schedule cannot be published yet: ${rules.describeChecks(view.checks)}`, 409, view.checks);
+
+    // A course with move requests and no recorded decision is kept, or changed when it was moved.
+    const votes = await ExamVote.find({ schedule: schedule._id }).lean();
+    const requested = new Set(votes.flatMap((v) => v.courses));
+    const draft = draftVersion(schedule);
+    requested.forEach((code) => {
+      if (schedule.decisions.some((d) => d.courseCode === code)) return;
+      const moved = rules.placeKey(schedule.type, schedule.placements, code) !== rules.placeKey(schedule.type, draft.placements, code);
+      schedule.decisions.push({ courseCode: code, decision: moved ? 'CHANGED' : 'KEPT', note: '', decidedBy: req.user.id, decidedAt: new Date() });
+    });
+    schedule.versions.push({
+      label: 'FINAL', version: 2, publishedAt: new Date(), publishedBy: req.user.id,
+      placements: schedule.placements.map((p) => ({ ...p.toObject() })),
+    });
+    await schedule.save();
+    await record(req, schedule, { action: 'FINAL_PUBLISHED', version: 2 });
+    await broadcast(templates.examFinalPublished({ examType: schedule.type, term: schedule.termName }));
+    return successResponse(res, await staffView(schedule), 'Final version published');
+  } catch (err) { return next(err); }
+};
+
+// Reqs. 165, 166 — the recorded history, with filters and a search.
+exports.history = async (req, res, next) => {
+  try {
+    const { schedule, action, from, to, q } = req.query;
+    const filter = {};
+    if (schedule && /^[0-9a-fA-F]{24}$/.test(String(schedule))) filter.schedule = schedule;
+    if (action && ExamScheduleLog.ACTIONS.includes(String(action))) filter.action = action;
+    if (from || to) {
+      filter.createdAt = {};
+      if (from && !Number.isNaN(new Date(from).getTime())) filter.createdAt.$gte = new Date(from);
+      if (to && !Number.isNaN(new Date(to).getTime())) {
+        const end = new Date(to);
+        end.setHours(23, 59, 59, 999);
+        filter.createdAt.$lte = end;
+      }
+      if (!Object.keys(filter.createdAt).length) delete filter.createdAt;
+    }
+    if (q && String(q).trim()) {
+      const pattern = new RegExp(String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [{ courseCode: pattern }, { 'actor.fullName': pattern }, { 'actor.email': pattern }];
+    }
+    const entries = await ExamScheduleLog.find(filter).sort({ createdAt: -1 }).limit(500).lean();
+    return successResponse(res, entries, 'Exam schedule history fetched');
+  } catch (err) { return next(err); }
+};
+
+exports.helpers = { findActiveTerm, termCourses, registeredByCourse, norm };

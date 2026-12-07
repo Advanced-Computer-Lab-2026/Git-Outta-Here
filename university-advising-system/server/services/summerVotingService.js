@@ -8,6 +8,7 @@ const SummerRegistration = require('../models/SummerRegistration');
 const ServiceError = require('../utils/serviceError');
 const rules = require('./summerRules');
 const { capacityOf } = require('./summerOfferingRules');
+const finalizationService = require('./summerFinalizationService');
 
 const courseView = (course) => ({
   id: course._id,
@@ -147,7 +148,8 @@ async function publishQualifiedOfferings(termId) {
     if (voteCount >= term.summer.minVotes) {
       offering.publicationStatus = 'published';
     } else {
-      offering.publicationStatus = 'cancelled'; // This hides it from registration
+      // offering.publicationStatus = 'cancelled'; // This hides it from registration
+       await finalizationService.cancelOffering(offering._id, term, now);
     }
     await offering.save();
   }

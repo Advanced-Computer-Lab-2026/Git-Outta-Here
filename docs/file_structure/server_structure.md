@@ -14,6 +14,7 @@ university-advising-system/server/
 │   ├── db.js                             # MongoDB connection and database configuration
 │   └── env.js                            # Environment variable management
 ├── constants/                            # Shared constants (status values from the requirements)
+│   ├── examSlots.js                      # The midterm and final exam slots and their pairing (Req. 157, 158)
 │   └── statuses.js                       # Status values copied from requirements.xlsx (workflow, swap, slot-change, settlement, schedule)
 ├── controllers/                          # Request handlers (orchestrate services and responses)
 │   ├── activityController.js             # Handles activity history and logging requests
@@ -23,6 +24,7 @@ university-advising-system/server/
 │   ├── calendarController.js             # Handles Google Calendar OAuth connection and schedule synchronization (Req. 116)
 │   ├── courseController.js               # CRUD operations for academic courses
 │   ├── deferredChargeController.js       # Deferred extra-hours charges added to the next installment (Req. 92, 94, 97, 98)
+│   ├── examScheduleController.js         # Exam schedules: build, publish, vote, decide, history (Req. 156-177)
 │   ├── exitExamController.js             # Handles exit exam applications and approvals
 │   ├── extraHoursController.js           # Manages requests for extra academic hours
 │   ├── graduationController.js           # Logic for graduation plans and tracking
@@ -64,6 +66,9 @@ university-advising-system/server/
 │   ├── CoordinatorMeeting.js             # Reqs 155-156, 160 Coordinator meeting with an advisor or a student, outcome and improvement
 │   ├── DeferredCharge.js                 # Schema for pending payments
 │   ├── DraftSchedule.js                  # Schema for advising draft schedules (Req. 62-82)
+│   ├── ExamSchedule.js                   # Schema for an exam schedule: working copy, published versions, voting, decisions (Req. 156-177)
+│   ├── ExamScheduleLog.js                # Schema for the history of exam schedule changes (Req. 165, 166)
+│   ├── ExamVote.js                       # Schema for a student's vote on an exam schedule (Req. 168)
 │   ├── ExitExamRequest.js                # Schema for graduation exit exam requests
 │   ├── ExtraHoursRequest.js              # Schema for extra hours requests
 │   ├── GraduationPlan.js                 # Schema for tracking a student's path to graduation
@@ -94,6 +99,7 @@ university-advising-system/server/
 │   ├── calendarRoutes.js                 # Routes for /api/calendar
 │   ├── courseRoutes.js                   # Routes for /api/courses
 │   ├── deferredChargeRoutes.js           # Routes for /api/deferred-charges
+│   ├── examScheduleRoutes.js             # Routes for /api/exam-schedules (Req. 156-177)
 │   ├── exitExamRoutes.js                 # Routes for /api/exit-exam
 │   ├── extraHoursRoutes.js               # Routes for /api/extra-hours
 │   ├── graduationRoutes.js               # Routes for /api/graduation
@@ -132,6 +138,7 @@ university-advising-system/server/
 │   ├── meetingReminderService.js         # Reminder preferences and the timed meeting jobs (every minute)
 │   ├── meetingRules.js                   # Shared rules of office hours and meetings
 │   ├── meetingService.js                 # Booking, changes, cancellation and records of meetings (Req. 150-155)
+│   ├── examScheduleRules.js              # Pure rules of the exam schedules: placing, pairing, swaps, checks, results (Req. 157-160, 173)
 │   ├── notificationService.js            # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
 │   ├── notificationTemplates.js          # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js                # Logic for managing course availability

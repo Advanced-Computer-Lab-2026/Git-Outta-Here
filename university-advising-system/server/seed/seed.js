@@ -39,6 +39,8 @@ const ExitExamRequest = require('../models/ExitExamRequest');
 const AdvisorRating = require('../models/AdvisorRating');
 const AdvisorFeedback = require('../models/AdvisorFeedback');
 const CoordinatorMeeting = require('../models/CoordinatorMeeting');
+const FoodOutlet = require('../models/FoodOutlet');
+const FoodOrder = require('../models/FoodOrder');
 
 const courses = require('./data/course.json');
 const advisors = require('./data/advisors.json');
@@ -68,6 +70,9 @@ const removalRequestsData = require('./data/removalRequests.json');
 const officeHoursData = require('./data/officeHours.json');
 const { localToUtc } = require('../services/calendarService');
 const advisorFeedbackData = require('./data/advisorFeedback.json');
+const chefsData = require('./data/chefs.json');
+const foodOutletsData = require('./data/foodOutlets.json');
+const foodOrdersData = require('./data/foodOrders.json');
 const { refreshWorkflowStatus } = require('../services/advisingService');
 
 const MONGO_URI = config.MONGO_URI;
@@ -988,6 +993,141 @@ async function seedAdvisorFeedback() {
   console.log(`Inserted ${advisorFeedbackData.ratings.length} advisor ratings, ${advisorFeedbackData.feedback.length} feedback entries and ${advisorFeedbackData.meetings.length} Coordinator meetings`);
 }
 
+/**
+ * 16. Mini Talabat — Campus Food Outlets, Chef Users & Sample Orders (Reqs. F-1 to F-9)
+ */
+async function seedChefs() {
+  const chefMap = {};
+  for (const c of chefsData || []) {
+    const email = c.email.toLowerCase();
+    let user = await User.findOne({ email });
+    if (!user) {
+      user = await User.create({
+        fullName: c.fullName || c.name,
+        email,
+        password: await hashPassword(c.password || 'Password123!'),
+        role: 'CHEF',
+        status: c.status || 'ACTIVE',
+      });
+    }
+    chefMap[email] = user;
+  }
+  console.log(`Seeded ${Object.keys(chefMap).length} chef user(s)`);
+  return chefMap;
+}
+
+async function seedMiniTalabat(chefMap = {}) {
+  const outletByName = new Map();
+
+  for (const outletCfg of foodOutletsData || []) {
+    const chefEmail = String(outletCfg.chefEmail || outletCfg.chefUser?.email || '').toLowerCase();
+    if (!chefEmail) {
+      console.warn(`Skipping outlet "${outletCfg.name}" — missing chefEmail`);
+      continue;
+    }
+
+    // Look up chef from chefMap or DB; if not already there, create from chefs.json or inline fallback
+    let chefUser = chefMap[chefEmail] || (await User.findOne({ email: chefEmail }));
+    if (!chefUser) {
+      const fromChefsJson = (chefsData || []).find((c) => c.email.toLowerCase() === chefEmail);
+      chefUser = await User.create({
+        fullName: fromChefsJson?.fullName || outletCfg.chefUser?.fullName || `Chef (${outletCfg.name})`,
+        email: chefEmail,
+        password: await hashPassword(fromChefsJson?.password || outletCfg.chefUser?.password || 'Password123!'),
+        role: 'CHEF',
+        status: 'ACTIVE',
+      });
+      chefMap[chefEmail] = chefUser;
+    } else if (chefUser.role !== 'CHEF') {
+      chefUser.role = 'CHEF';
+      await chefUser.save();
+    }
+
+    const outletId = new mongoose.Types.ObjectId();
+    const menuItemsWithOutlet = (outletCfg.menuItems || []).map((item) => ({
+      outletId,
+      name: item.name,
+      description: item.description || '',
+      category: item.category || 'MEALS',
+      price: item.price,
+      prepTimeMinutes: item.prepTimeMinutes || 10,
+      isAvailable: item.isAvailable !== undefined ? Boolean(item.isAvailable) : true,
+    }));
+
+    const outletDoc = await FoodOutlet.create({
+      _id: outletId,
+      name: outletCfg.name,
+      location: outletCfg.location,
+      operatingHours: outletCfg.operatingHours || '08:00 AM - 06:00 PM',
+      isOpen: outletCfg.isOpen !== undefined ? Boolean(outletCfg.isOpen) : true,
+      supportsDelivery: outletCfg.supportsDelivery !== undefined ? Boolean(outletCfg.supportsDelivery) : true,
+      chefUser: chefUser._id,
+      menuItems: menuItemsWithOutlet,
+    });
+
+    outletByName.set(outletDoc.name.toLowerCase(), outletDoc);
+  }
+  console.log(`Inserted ${outletByName.size} campus food outlet(s)`);
+
+  // Sample food orders (foodOrders.json)
+  let ordersInserted = 0;
+  for (const ordCfg of foodOrdersData || []) {
+    const customerUser = await User.findOne({ email: String(ordCfg.customerEmail || '').toLowerCase() });
+    const outletDoc = outletByName.get(String(ordCfg.outletName || '').toLowerCase());
+    if (!customerUser || !outletDoc) continue;
+
+    let totalAmount = 0;
+    const itemSnapshots = [];
+    for (const reqItem of ordCfg.items || []) {
+      const matchedMenu = outletDoc.menuItems.find(
+        (m) => m.name.toLowerCase() === String(reqItem.itemName || '').toLowerCase()
+      );
+      if (!matchedMenu) continue;
+      const qty = Math.max(1, Number(reqItem.quantity) || 1);
+      const subtotal = matchedMenu.price * qty;
+      totalAmount += subtotal;
+      itemSnapshots.push({
+        menuItemId: matchedMenu._id,
+        name: matchedMenu.name,
+        price: matchedMenu.price,
+        quantity: qty,
+        subtotal,
+      });
+    }
+    if (itemSnapshots.length === 0) continue;
+
+    const createdAt = new Date(Date.now() - (Number(ordCfg.minutesAgo) || 5) * 60 * 1000);
+    const estReadyAt = ordCfg.estimatedMinutes
+      ? new Date(createdAt.getTime() + Number(ordCfg.estimatedMinutes) * 60 * 1000)
+      : null;
+
+    await FoodOrder.create({
+      orderNumber: ordCfg.orderNumber,
+      customer: customerUser._id,
+      outlet: outletDoc._id,
+      items: itemSnapshots,
+      fulfillmentType: ordCfg.fulfillmentType || 'PICKUP',
+      deliveryLocation: (ordCfg.fulfillmentType || 'PICKUP') === 'DELIVERY' ? ordCfg.deliveryLocation : outletDoc.location,
+      specialInstructions: ordCfg.specialInstructions || '',
+      totalAmount,
+      currency: 'EGP',
+      paymentMethod: ordCfg.paymentMethod || 'CASH',
+      paymentStatus: ordCfg.paymentStatus || 'PENDING',
+      cardLast4: ordCfg.cardLast4 || undefined,
+      cardBrand: ordCfg.cardBrand || undefined,
+      paidAt: ordCfg.paymentStatus === 'PAID' ? createdAt : null,
+      status: ordCfg.status || 'PLACED',
+      estimatedMinutes: ordCfg.estimatedMinutes ?? null,
+      estimatedReadyAt: estReadyAt,
+      statusHistory: [{ status: ordCfg.status || 'PLACED', updatedBy: customerUser._id, note: 'Seeded demo order', timestamp: createdAt }],
+      createdAt,
+      updatedAt: createdAt,
+    });
+    ordersInserted++;
+  }
+  console.log(`Inserted ${ordersInserted} sample food order(s)`);
+}
+
 async function seed() {
   try {
     console.log('Using:', String(config.MONGO_URI).replace(/\/\/([^:/@]+):[^@]*@/, '//$1:****@'));
@@ -1783,6 +1923,9 @@ async function seed() {
       await ExitExamRequest.insertMany(exitExamPayloads);
       console.log(`Inserted ${exitExamPayloads.length} exit exam requests`);
     }
+
+    const chefMap = await seedChefs();
+    await seedMiniTalabat(chefMap);
 
     console.log('Seeding complete');
     process.exit(0);
