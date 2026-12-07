@@ -18,6 +18,7 @@ const navigationGroups = [
       { to: '/advisor/schedule-builder', label: 'Advising Schedules' },
       { to: '/advisor/office-hours', label: 'Office Hours' },
       { to: '/advisor/graduation-plans', label: 'Graduation Plans' },
+      { to: '/advisor/summer-schedules', label: 'Summer Schedules' },
     ],
   },
   {
@@ -118,6 +119,7 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=create')) return 'Request Extra Hours';
     return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
   }
+  if (pathname === '/advisor/summer-schedules') return 'Summer Schedules';
   return 'Advisor Portal';
 }
 
