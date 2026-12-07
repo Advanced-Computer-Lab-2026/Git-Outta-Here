@@ -13,24 +13,20 @@ export const examScheduleService = {
 
   // Coordinator: build the working copy.
   place: async (id, { courseCode, date, slot }) => unwrap(await api.put(`/exam-schedules/${id}/placements`, { courseCode, date, slot })),
-  swap: async (id, { courseA, courseB }) => unwrap(await api.post(`/exam-schedules/${id}/swap`, { courseA, courseB })),
+  suggest: async (id) => unwrap(await api.post(`/exam-schedules/${id}/suggest`)),
   clear: async (id, courseCode) => unwrap(await api.delete(`/exam-schedules/${id}/placements/${encodeURIComponent(courseCode)}`)),
 
-  // Coordinator: versions, voting and decisions.
+  // Coordinator: versions and voting.
   publishDraft: async (id) => unwrap(await api.post(`/exam-schedules/${id}/publish-draft`)),
   publishFinal: async (id) => unwrap(await api.post(`/exam-schedules/${id}/publish-final`)),
   openVoting: async (id) => unwrap(await api.post(`/exam-schedules/${id}/voting/open`)),
   closeVoting: async (id) => unwrap(await api.post(`/exam-schedules/${id}/voting/close`)),
-  decide: async (id, courseCode, { decision, note }) =>
-    unwrap(await api.put(`/exam-schedules/${id}/decisions/${encodeURIComponent(courseCode)}`, { decision, note })),
 
-  // Coordinator and Administrator: results and history.
+  // Coordinator and Administrator: results.
   results: async (id) => unwrap(await api.get(`/exam-schedules/${id}/results`)),
-  history: async (params) => unwrap(await api.get('/exam-schedules/history', { params })),
 
   // Student: the vote.
   vote: async (id, courses) => unwrap(await api.put(`/exam-schedules/${id}/vote`, { courses })),
-  withdrawVote: async (id) => unwrap(await api.delete(`/exam-schedules/${id}/vote`)),
 };
 
 export default examScheduleService;

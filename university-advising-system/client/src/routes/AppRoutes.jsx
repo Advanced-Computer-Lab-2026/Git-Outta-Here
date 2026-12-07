@@ -15,6 +15,7 @@ import MiniGamePage from '../components/common/MiniGame/MiniGamePage';
 import ExamSchedulesList from '../components/exams/ExamSchedulesList';
 import ExamScheduleDetails from '../components/exams/ExamScheduleDetails';
 import PublishedExams from '../components/exams/PublishedExams';
+import AdvisorExams from '../components/exams/AdvisorExams';
 
 // Auth Pages
 import LoginPage from '../pages/auth/LoginPage';
@@ -142,7 +143,7 @@ export default function AppRoutes() {
           <Route path="/student/registered-courses/:courseCode/slots" element={<StudentLayout>{gate(<StudentRegisteredCourseSlots />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/transcript" element={<StudentLayout>{gate(<TranscriptPage />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/graduation" element={<StudentLayout>{gate(<GraduationPage />, 'acct-page')}</StudentLayout>} />
-          <Route path="/student/exams" element={<StudentLayout>{gate(<PublishedExams role="student" />, 'acct-page')}</StudentLayout>} />
+          <Route path="/student/exams" element={<StudentLayout>{gate(<PublishedExams />, 'acct-page')}</StudentLayout>} />
           {/* The old Requests page was removed: slot change requests are on Schedule History, swaps on the Swaps page. */}
           <Route path="/student/requests" element={<Navigate to="/student/schedule-history" replace />} />
           <Route path="/student/preferences" element={<StudentLayout>{gate(<PreferencesPage />, 'acct-page')}</StudentLayout>} />
@@ -178,7 +179,7 @@ export default function AppRoutes() {
           <Route path="/advisor/requests/slot-changes" element={<AdvisorLayout>{gate(<AdvisorSlotChangeRequestsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/slot-changes/:requestId" element={<AdvisorLayout>{gate(<AdvisorSlotChangeRequestDetailsPage />)}</AdvisorLayout>} />
           <Route path="/advisor/graduation-plans" element={<AdvisorLayout>{gate(<AdvisorGraduationPlansPage />)}</AdvisorLayout>} />
-          <Route path="/advisor/exams" element={<AdvisorLayout>{gate(<PublishedExams role="advisor" />, 'acct-page')}</AdvisorLayout>} />
+          <Route path="/advisor/exams" element={<AdvisorLayout>{gate(<AdvisorExams />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/graduation-plans/new" element={<AdvisorLayout>{gate(<AdvisorGraduationPlanPage />)}</AdvisorLayout>} />
           <Route path="/advisor/graduation-plans/:planId" element={<AdvisorLayout>{gate(<AdvisorGraduationPlanPage />)}</AdvisorLayout>} />
           <Route path="/advisor/requests/exit-exams" element={<AdvisorLayout>{gate(<AdvisorExitExamRequestsPage />)}</AdvisorLayout>} />

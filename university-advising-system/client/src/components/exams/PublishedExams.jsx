@@ -1,37 +1,29 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Table from '../common/Table/Table';
 import StatusText from '../common/StatusText/StatusText';
-import Dropdown from '../common/Dropdown/Dropdown';
+import ExamTimetable from './ExamTimetable';
+import { SwapIcon, CheckIcon } from '../common/Icons/Icons';
 import { examScheduleService } from '../../services/examScheduleService';
-import advisorService from '../../services/advisorService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
-  TYPE_LABELS, VOTING_LABELS, VOTING_TONES, formatExamDate, formatPeriod, slotTime, examsOfCourse, byCode,
+  TYPE_LABELS, STATE_LABELS, STATE_TONES, KIND_LABELS, formatPeriod, slotsOf, examDays,
 } from '../../utils/examFormat';
 import '../common/ProfileView/AccountProfileView.css';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
+import '../../pages/administrator/adminOfferings.css';
 import './exams.css';
 
-const VERSION_TONES = { DRAFT: 'pending', FINAL: 'active' };
-const VERSION_LABELS = { DRAFT: 'Draft version', FINAL: 'Final version' };
-
 /**
- * Reqs. 162, 163, 168, 169 — the published exam schedule, for a student and for an advisor. Both see only the latest
- * published version. A student sees the exams of their own registered courses and votes while voting is on; an advisor
- * sees every course and can narrow the list to one of their advising students.
+ * Reqs. 162, 168, 169 — a student's published exams in the same grid the staff see, limited to their own registered
+ * courses. While voting is on, a swap icon on an exam asks to move it; it then shows a check mark, and pressing that
+ * withdraws the vote. A course shared between semesters has no icon, and the final version shows no vote marks. (Advisors have AdvisorExams.)
  */
-export default function PublishedExams({ role }) {
-  const isAdvisor = role === 'advisor';
-  const { showSuccess, showError } = useToast();
+export default function PublishedExams() {
+  const { showError } = useToast();
   const [schedules, setSchedules] = useState(null);
   const [error, setError] = useState('');
-  const [type, setType] = useSessionState(`exams:${role}:type`, 'MIDTERM');
+  const [type, setType] = useSessionState('exams:student:type', 'MIDTERM');
   const [detail, setDetail] = useState(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [advisees, setAdvisees] = useState([]);
-  const [studentId, setStudentId] = useSessionState('exams:advisor:student', '');
-  const [chosen, setChosen] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -45,90 +37,21 @@ export default function PublishedExams({ role }) {
 
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    if (!isAdvisor) return;
-    advisorService.getAdvisorStudents().then((list) => setAdvisees(Array.isArray(list) ? list : [])).catch(() => setAdvisees([]));
-  }, [isAdvisor]);
-
   const types = useMemo(() => (schedules || []).map((s) => s.type), [schedules]);
   const activeType = types.includes(type) ? type : (types[0] || '');
   const summary = (schedules || []).find((s) => s.type === activeType) || null;
 
   const loadDetail = useCallback(async () => {
     if (!summary) { setDetail(null); return; }
-    setDetailLoading(true);
     try {
-      const data = await examScheduleService.get(summary._id, isAdvisor && studentId ? { studentId } : undefined);
-      setDetail(data);
-      setChosen(data.myVote || []);
+      setDetail(await examScheduleService.get(summary._id));
     } catch (err) {
       setDetail(null);
-      if (isAdvisor && studentId) setStudentId('');
       showError(err.response?.data?.message || 'The exam schedule could not be loaded. Try again in a moment.', 'Could not load');
-    } finally {
-      setDetailLoading(false);
     }
-  }, [summary?._id, summary?.voting, summary?.state, isAdvisor, studentId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [summary?._id, summary?.voting, summary?.state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { loadDetail(); }, [loadDetail]);
-
-  const placements = detail?.placements || [];
-  const decisions = new Map((detail?.decisions || []).map((d) => [d.courseCode, d.decision]));
-  const isFinals = activeType === 'FINAL';
-  const rows = useMemo(() => {
-    const codes = [...new Set(placements.map((p) => p.courseCode))].sort(byCode);
-    return codes.map((courseCode) => {
-      const { main, makeup } = examsOfCourse(activeType, placements, courseCode);
-      return {
-        courseCode,
-        courseName: main?.courseName || makeup?.courseName || '',
-        date: main ? formatExamDate(main.date) : '—',
-        sortDate: main ? `${main.date} ${main.slot}` : '',
-        time: main ? slotTime(activeType, main.slot) : '—',
-        makeup: makeup ? `${formatExamDate(makeup.date)}, ${slotTime(activeType, makeup.slot)}` : '—',
-        changed: detail?.version?.label === 'FINAL' && decisions.get(courseCode) === 'CHANGED',
-      };
-    }).sort((a, b) => a.sortDate.localeCompare(b.sortDate) || byCode(a.courseCode, b.courseCode));
-  }, [placements, activeType, detail]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const columns = [
-    { key: 'courseCode', title: 'Course Code', nowrap: true, width: '13%' },
-    { key: 'courseName', title: 'Course Name', width: isFinals ? '25%' : '33%' },
-    { key: 'date', title: isFinals ? 'Final Date' : 'Midterm Date', nowrap: true, width: '17%' },
-    { key: 'time', title: isFinals ? 'Final Time' : 'Midterm Time', nowrap: true, width: '14%' },
-    ...(isFinals ? [{ key: 'makeup', title: 'Second-Chance Midterm', nowrap: true, width: '21%' }] : []),
-    { key: 'changed', title: 'Status', nowrap: true, render: (value) => (value ? <StatusText tone="active">Changed</StatusText> : '—') },
-  ];
-
-  const original = new Set(detail?.myVote || []);
-  const dirty = chosen.length !== original.size || chosen.some((code) => !original.has(code));
-  const toggle = (code) => setChosen((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
-
-  const saveVote = async () => {
-    setSaving(true);
-    try {
-      await examScheduleService.vote(summary._id, chosen);
-      showSuccess(chosen.length ? 'Your vote was saved. You can change it until voting closes.' : 'Your vote was withdrawn.', 'Vote saved');
-      await loadDetail();
-    } catch (err) {
-      showError(err.response?.data?.message || 'Your vote could not be saved. Try again in a moment.', 'Vote not saved');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const withdraw = async () => {
-    setSaving(true);
-    try {
-      await examScheduleService.withdrawVote(summary._id);
-      showSuccess('Your vote was withdrawn.', 'Vote withdrawn');
-      await loadDetail();
-    } catch (err) {
-      showError(err.response?.data?.message || 'Your vote could not be withdrawn. Try again in a moment.', 'Not withdrawn');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   if (error) {
     return (
@@ -147,16 +70,82 @@ export default function PublishedExams({ role }) {
     );
   }
 
-  const votable = detail?.votableCourses || [];
-  const nameOf = (code) => placements.find((p) => p.courseCode === code)?.courseName || '';
-  const examOf = (code) => {
-    const { main } = examsOfCourse(activeType, placements, code);
-    return main ? `${formatExamDate(main.date)}, ${slotTime(activeType, main.slot)}` : '';
+  // The answer of the other tab is not shown while this one loads.
+  const current = detail && detail._id === summary._id ? detail : null;
+  const voted = new Set(current?.myVote || []);
+  const votable = new Set(current?.votableCourses || []);
+  const open = current?.voting === 'OPEN';
+  const mainKind = activeType === 'FINAL' ? 'FINAL' : 'MIDTERM';
+  const semesters = new Map((current?.courses || []).map((c) => [c.courseCode, c.semesters || []]));
+  const changed = new Set((current?.decisions || []).filter((d) => d.decision === 'CHANGED').map((d) => d.courseCode));
+
+  const toggleVote = async (courseCode) => {
+    setSaving(true);
+    const next = voted.has(courseCode) ? [...voted].filter((code) => code !== courseCode) : [...voted, courseCode];
+    try {
+      const saved = await examScheduleService.vote(summary._id, next);
+      setDetail((prev) => ({ ...prev, myVote: saved.courses }));
+    } catch (err) {
+      showError(err.response?.data?.message || 'Your vote could not be saved. Try again in a moment.', 'Vote not saved');
+      await loadDetail();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // One control per course: on the midterm or final, not on its second-chance midterm.
+  const voteControl = (item) => {
+    if (item.kind !== mainKind || !votable.has(item.courseCode)) return null;
+    const chosen = voted.has(item.courseCode);
+    if (!open) {
+      // Once the final version is out the schedule is settled: no vote marks, as the Coordinator loses the x.
+      return chosen && summary.state !== 'FINAL_PUBLISHED' ? (
+        <span className="exams__vote-mark" title="You asked to move this exam" aria-label="You asked to move this exam"><CheckIcon /></span>
+      ) : null;
+    }
+    const label = chosen ? `Withdraw your vote to move ${item.courseCode}` : `Ask to move ${item.courseCode} to another slot`;
+    return (
+      <button
+        type="button"
+        className={`icon-btn${chosen ? ' exams__vote-btn--on' : ''}`}
+        aria-pressed={chosen}
+        aria-label={label}
+        title={label}
+        disabled={saving}
+        onClick={() => toggleVote(item.courseCode)}
+      >
+        {chosen ? <CheckIcon /> : <SwapIcon />}
+      </button>
+    );
+  };
+
+  const renderExam = (item) => {
+    const of = semesters.get(item.courseCode) || [];
+    return (
+      <div className={`admin-slot-schedule__card ${item.kind === 'MAKEUP' ? 'is-tutorial' : 'is-lecture'}`}>
+        <div className="admin-slot-schedule__card-header">
+          <strong className="admin-slot-schedule__card-title">{item.courseCode}</strong>
+          {voteControl(item)}
+        </div>
+        <span className="admin-slot-schedule__meta schedule-slots__slot-name">{item.courseName}</span>
+        {of.length > 0 && <span className="admin-slot-schedule__meta">Semester {of.join(', ')}</span>}
+        {item.kind === 'MAKEUP' && <span className="admin-slot-schedule__meta">{KIND_LABELS.MAKEUP}</span>}
+        {changed.has(item.courseCode) && <span className="admin-slot-schedule__meta">Changed</span>}
+      </div>
+    );
   };
 
   return (
     <section className="acct-page exams">
       <article className="acct-card">
+        <div className="exams__head">
+          <div>
+            <h3 className="exams__title">{TYPE_LABELS[activeType]} · {summary.termName}</h3>
+            <p className="exams__meta">{formatPeriod(summary)}</p>
+          </div>
+          <StatusText tone={STATE_TONES[summary.state]}>{STATE_LABELS[summary.state]}</StatusText>
+        </div>
+
         <div className="acct-tabs" role="tablist" aria-label="Exam schedules">
           {schedules.map((s) => (
             <button
@@ -173,89 +162,21 @@ export default function PublishedExams({ role }) {
           ))}
         </div>
 
-        <div className="exams__head">
-          <div>
-            <h3 className="exams__title">{TYPE_LABELS[activeType]} · {summary.termName}</h3>
-            <p className="exams__meta">Exam period {formatPeriod(summary)}</p>
-          </div>
-          {detail?.version && <StatusText tone={VERSION_TONES[detail.version.label]}>{VERSION_LABELS[detail.version.label]}</StatusText>}
-        </div>
-
         <div className="acct-panel exams__panel">
-          {isAdvisor && (
-            <div className="exams__filters">
-              <div className="exams__student">
-                <Dropdown
-                  ariaLabel="Advising student"
-                  placeholder="All courses"
-                  noun="students"
-                  clearable
-                  options={advisees.map((s) => ({ value: s.studentId, label: `${s.user?.fullName || s.fullName || 'Student'} (${s.studentId})` }))}
-                  value={studentId}
-                  onChange={setStudentId}
-                />
-              </div>
-            </div>
-          )}
-          {isAdvisor && detail?.student && <p className="exams__summary">Showing the exams of {detail.student.name} ({detail.student.studentId}).</p>}
-          {detailLoading && !detail ? <p className="exams__empty">Loading…</p> : (
-            <Table
-              columns={columns}
-              data={rows}
-              keyField="courseCode"
-              minWidth={isFinals ? 860 : 720}
-              emptyMessage={isAdvisor ? 'There are no exams to show.' : 'None of your registered courses has an exam in this schedule.'}
+          {!current ? <p className="exams__empty">Loading…</p> : !current.placements.length ? (
+            <p className="exams__empty">None of your registered courses has an exam in this schedule.</p>
+          ) : (
+            <ExamTimetable
+              type={activeType}
+              slots={slotsOf(activeType)}
+              days={examDays(summary.startDate, summary.endDate)}
+              items={current.placements}
+              renderItem={renderExam}
+              ariaLabel={`Your ${TYPE_LABELS[activeType]} schedule`}
             />
           )}
         </div>
       </article>
-
-      {!isAdvisor && detail && detail.voting !== 'NOT_STARTED' && (
-        <article className="acct-card">
-          <div className="exams__head">
-            <div>
-              <h3 className="exams__title">Vote on the {TYPE_LABELS[activeType]} schedule</h3>
-              <p className="exams__meta">
-                {detail.voting === 'OPEN'
-                  ? 'Choose the exams you want moved to another slot. You can change or withdraw your vote until voting closes.'
-                  : 'Voting is closed. The Coordinator decides which exams to move and publishes the final version.'}
-              </p>
-            </div>
-            <StatusText tone={VOTING_TONES[detail.voting]}>{VOTING_LABELS[detail.voting]}</StatusText>
-          </div>
-          <div className="acct-panel exams__panel">
-            {detail.voting === 'OPEN' ? (
-              votable.length ? (
-                <>
-                  <ul className="exams__vote-list">
-                    {votable.map((code) => (
-                      <li key={code}>
-                        <label className={`exams__vote-item${chosen.includes(code) ? ' is-chosen' : ''}`}>
-                          <input type="checkbox" checked={chosen.includes(code)} onChange={() => toggle(code)} disabled={saving} />
-                          <span>
-                            <strong>{code}{nameOf(code) ? ` · ${nameOf(code)}` : ''}</strong>
-                            <small>{examOf(code)}</small>
-                          </span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="exams__vote-actions">
-                    <button type="button" className="slot-request__btn slot-request__btn--outline" disabled={saving || !original.size} onClick={withdraw}>Withdraw Vote</button>
-                    <button type="button" className="slot-request__btn slot-request__btn--primary" disabled={saving || !dirty} onClick={saveVote}>Save Vote</button>
-                  </div>
-                </>
-              ) : <p className="exams__empty">None of your registered courses has an exam in this schedule, so there is nothing to vote on.</p>
-            ) : (
-              <p className="exams__voting-text">
-                {(detail.myVote || []).length
-                  ? `You asked to move the exams of ${detail.myVote.join(', ')}.`
-                  : 'You did not ask for any exam to be moved.'}
-              </p>
-            )}
-          </div>
-        </article>
-      )}
     </section>
   );
 }

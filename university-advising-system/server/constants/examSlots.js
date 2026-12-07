@@ -30,7 +30,25 @@ const slotByKey = (type, key) => slotsFor(type).find((slot) => slot.key === key)
 // The kind of exam a schedule is made of (a Finals schedule also holds the second-chance midterms).
 const primaryKind = (type) => (type === 'FINAL' ? 'FINAL' : 'MIDTERM');
 
+// Courses with no exam of a kind: 'ALWAYS', or the season of the term in which there is none.
+// CHEMp 102 has no midterm, and its Winter final is given in another term.
+const NO_EXAM_COURSES = Object.freeze({
+  CHEMP102: { MIDTERM: 'ALWAYS', FINAL: 'Winter' },
+  CSEN706: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  DMET706: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  DMET602: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+});
+
+/** Whether a course has an exam of this type in a term ("Winter 2026"). */
+function hasExam(courseCode, type, termName) {
+  const rule = NO_EXAM_COURSES[String(courseCode || '').replace(/\s+/g, '').toUpperCase()]?.[type];
+  if (!rule) return true;
+  return rule !== 'ALWAYS' && !String(termName || '').startsWith(rule);
+}
+
 module.exports = {
+  NO_EXAM_COURSES,
+  hasExam,
   EXAM_TYPES,
   PLACEMENT_KINDS,
   MIDTERM_SLOTS,

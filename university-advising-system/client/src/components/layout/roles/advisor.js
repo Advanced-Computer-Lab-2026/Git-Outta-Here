@@ -96,6 +96,7 @@ function handleBack({ navigate, pathname, search, locationState }) {
 function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/calendar') return 'Calendar Sync';
+  if (pathname === '/advisor/exams') return 'Exam Schedule';
   if (pathname === '/advisor/office-hours') return 'Office Hours';
   if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';

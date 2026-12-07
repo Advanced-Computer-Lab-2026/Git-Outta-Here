@@ -370,6 +370,7 @@ Details: [exam_schedules.md](exam_schedules.md)
 | POST | `/api/exam-schedules` | COORDINATOR | `create` |
 | GET | `/api/exam-schedules/:id` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getOne` |
 | PUT | `/api/exam-schedules/:id/placements` | COORDINATOR | `place` |
+| POST | `/api/exam-schedules/:id/suggest` | COORDINATOR | Reqs. 157, 158: fill a default schedule |
 | POST | `/api/exam-schedules/:id/swap` | COORDINATOR | `swap` |
 | DELETE | `/api/exam-schedules/:id/placements/:courseCode` | COORDINATOR | `clear` |
 | POST | `/api/exam-schedules/:id/publish-draft` | COORDINATOR | `publishDraft` |

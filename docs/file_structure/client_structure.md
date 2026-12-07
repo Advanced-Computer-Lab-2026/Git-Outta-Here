@@ -176,10 +176,12 @@ university-advising-system/client/
 │   │   │   ├── LogoutDialog.jsx                    # Logout confirmation dialog
 │   │   │   └── PageTitleContext.js                 # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it; useBackGuard holds Back
 │   │   ├── exams/                                  # Exam schedules (Req. 156-177)
-│   │   │   ├── ExamScheduleDetails.jsx             # One schedule: Courses, Timetable, Voting and History tabs, publish, voting switch, dialogs (Coordinator; read only for the Administrator)
+│   │   │   ├── ExamScheduleDetails.jsx             # One schedule: Schedule and Voting tabs, course picker and the slot grid, publish and voting switches (Coordinator; read only for the Administrator)
 │   │   │   ├── ExamSchedulesList.jsx               # The schedules of the term and the create dialog
-│   │   │   ├── ExamTimetable.jsx                   # Dates by slots, the look of the weekly schedule
-│   │   │   ├── PublishedExams.jsx                  # The published exams for a student (with the vote) and an advisor (with the advisee filter)
+│   │   │   ├── ExamTimetable.jsx                   # Dates by slots grid, with an add action per cell
+│   │   │   ├── AdvisorExams.jsx                    # The published schedule as a read-only grid for advisors, with an advising-student filter
+│   │   │   ├── PublishedExams.jsx                  # A student's published exams as a grid, with the swap-icon vote
+│   │   │   ├── VoteResultsChart.jsx                # Voting results as a bar graph, one semester at a time
 │   │   │   └── exams.css                           # Styles: exams
 │   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
 │   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator

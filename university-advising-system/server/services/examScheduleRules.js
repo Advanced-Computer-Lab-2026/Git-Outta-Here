@@ -102,6 +102,78 @@ function findUnknown(courses, placements) {
  * Req. 160 — students registered in two courses whose exams share a date and slot.
  * `registeredByCourse` is a Map (or object) of course code -> Set/array of student ids.
  */
+/** Every pair of courses that has students in common: [{ courses: [a, b], students }]. */
+function findSharedStudents(registeredByCourse) {
+  const codes = [...registeredByCourse.keys()].filter((code) => registeredByCourse.get(code).size > 0);
+  const pairs = [];
+  codes.forEach((a, index) => {
+    codes.slice(index + 1).forEach((b) => {
+      const other = registeredByCourse.get(b);
+      const students = [...registeredByCourse.get(a)].filter((id) => other.has(id)).length;
+      if (students) pairs.push({ courses: [a, b], students });
+    });
+  });
+  return pairs;
+}
+
+// The same students are expected to take two courses of a semester when their majors meet.
+const sameCohort = (a, b) => (a.semesters || []).some((n) => (b.semesters || []).includes(n))
+  && (a.major === b.major || a.major === 'BOTH' || b.major === 'BOTH');
+
+/**
+ * A default place for every course that has none: [{ courseCode, courseName, date, slot }].
+ * Never puts two courses with a student in both in one slot. Beyond that it keeps courses of the same semester and major
+ * out of the same slot and, where the period allows, on different days, then spreads the exams evenly. A course with no
+ * slot free of a clash is left out.
+ */
+function suggestPlacements({ type, startDate, endDate, courses, placements, sharedStudents }) {
+  const days = [];
+  for (let day = new Date(`${startDate}T00:00:00Z`); day <= new Date(`${endDate}T00:00:00Z`); day.setUTCDate(day.getUTCDate() + 1)) {
+    const date = day.toISOString().slice(0, 10);
+    if (isExamDay(date)) days.push(date);
+  }
+  const slots = slotsFor(type).filter((slot) => slot.kind === primaryKind(type));
+  const byCode = new Map(courses.map((course) => [course.courseCode, course]));
+  const shared = new Set((sharedStudents || []).map((pair) => [...pair.courses].sort().join('|')));
+  const share = (a, b) => shared.has([a, b].sort().join('|'));
+  const taken = placements.filter((p) => p.kind === primaryKind(type)).map((p) => ({ courseCode: p.courseCode, date: p.date, slot: p.slot }));
+  const placed = new Set(taken.map((p) => p.courseCode));
+
+  // The hardest courses first: core before elective, then those with the most courses of the same students.
+  const neighbours = (course) => courses.filter((other) => other !== course && (sameCohort(course, other) || share(course.courseCode, other.courseCode))).length;
+  const waiting = courses
+    .filter((course) => !placed.has(course.courseCode))
+    .map((course) => ({ course, weight: neighbours(course) }))
+    .sort((a, b) => Number(a.course.courseType === 'elective') - Number(b.course.courseType === 'elective')
+      || b.weight - a.weight || a.course.courseCode.localeCompare(b.course.courseCode, undefined, { numeric: true }));
+
+  const suggested = [];
+  waiting.forEach(({ course }) => {
+    let best = null;
+    days.forEach((date) => {
+      slots.forEach((slot) => {
+        const sameDay = taken.filter((p) => p.date === date);
+        const sameSlot = sameDay.filter((p) => p.slot === slot.key);
+        if (sameSlot.some((p) => share(course.courseCode, p.courseCode))) return;
+        const cohort = (list) => list.filter((p) => byCode.has(p.courseCode) && sameCohort(course, byCode.get(p.courseCode))).length;
+        const cost = 1000 * cohort(sameSlot)
+          + 100 * cohort(sameDay)
+          + 50 * sameDay.filter((p) => share(course.courseCode, p.courseCode)).length
+          + 3 * sameDay.length
+          + sameSlot.length;
+        if (!best || cost < best.cost) best = { date, slot: slot.key, cost };
+      });
+    });
+    if (!best) return;
+    taken.push({ courseCode: course.courseCode, date: best.date, slot: best.slot });
+    suggested.push({ courseCode: course.courseCode, courseName: course.courseName, date: best.date, slot: best.slot });
+  });
+  return suggested;
+}
+
+/** The semesters a course is open to, from its offering's eligible groups: [5], or [5, 7] when it is shared. */
+const groupSemesters = (groups) => [...new Set((groups || []).map((g) => g.semester))].sort((a, b) => a - b);
+
 function findClashes(placements, registeredByCourse) {
   const lookup = (code) => {
     const value = registeredByCourse instanceof Map ? registeredByCourse.get(code) : registeredByCourse?.[code];
@@ -188,6 +260,9 @@ module.exports = {
   findMissing,
   findUnknown,
   findClashes,
+  findSharedStudents,
+  suggestPlacements,
+  groupSemesters,
   runChecks,
   describeChecks,
   buildResults,

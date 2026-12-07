@@ -1,5 +1,6 @@
 // Requirements 156-177: exam schedules (midterms and finals): build, publish, vote, decide, history, notifications
 const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
+const { hasExam } = require('../../../server/constants/examSlots');
 
 const BASE = '/api/exam-schedules';
 // The seed dates the terms from today, so every date below is worked out from the term itself.
@@ -15,6 +16,7 @@ const nextDay = (text, weekday) => { let d = text; while (new Date(`${d}T00:00:0
 const prevDay = (text, weekday) => { let d = text; while (new Date(`${d}T00:00:00Z`).getUTCDay() !== weekday) d = addDays(d, -1); return d; };
 
 let coordinator; let admin; let mina; let mariam; let ahmedToken; let outsiderToken; let outsiderUser;
+let humaCodes;
 let term; let ahmed; let mine; let midterm; let finals; let courseCodes;
 
 /** One distinct (date, slot) per course, so a complete schedule has no clash. */
@@ -68,8 +70,11 @@ beforeAll(async () => {
   outsiderToken = await tokenFor(outsiderUser.email);
 
   const registered = await model('ProcessedSchedule').findOne({ student: ahmed._id, term: 'Winter 2026', scheduleStatus: 'Processed' }).lean();
-  const offered = await model('CourseOffering').find({ term: term._id, publicationStatus: 'published' }).populate('course', 'courseCode').lean();
-  courseCodes = offered.map((o) => o.course.courseCode);
+  const offered = await model('CourseOffering').find({ term: term._id, publicationStatus: 'published' }).populate('course', 'courseCode courseType').lean();
+  // CHEMp 102 is offered in the Winter term but has neither exam in it.
+  const examined = (o) => o.course.courseType !== 'huma' && hasExam(o.course.courseCode, 'MIDTERM', term.name);
+  courseCodes = offered.filter(examined).map((o) => o.course.courseCode);
+  humaCodes = offered.filter((o) => o.course.courseType === 'huma').map((o) => o.course.courseCode);
   const norm = (c) => String(c).replace(/\s+/g, '').toUpperCase();
   const own = new Set(registered.slots.map((s) => norm(s.courseCode)));
   mine = courseCodes.filter((c) => own.has(norm(c)));
@@ -110,14 +115,32 @@ describe('Req 156: creating a schedule', () => {
     expect((await api.post(BASE, coordinator, { type: 'MIDTERM', startDate: START, endDate: END })).status).toBe(409);
   });
 
-  test('TC-EX-25: the schedule lists the published offerings of the term as its courses', async () => {
+  test('TC-EX-25: the schedule lists the published offerings of the term, without HUMA courses, as its courses', async () => {
     const view = await detail(midterm);
     expect(view.courses.map((c) => c.courseCode).sort()).toEqual([...courseCodes].sort());
     expect(view.courses.every((c) => c.placed === false)).toBe(true);
+    expect(view.courses.every((c) => ['core', 'elective'].includes(c.courseType))).toBe(true);
+    expect(Array.isArray(view.sharedStudents)).toBe(true);
   });
 });
 
 describe('Req 157, 158, 159: placing, moving, swapping and clearing', () => {
+  test('TC-EX-64: only the Coordinator asks for a suggested schedule, which fills every course without a clash', async () => {
+    expect((await api.post(`${BASE}/${midterm}/suggest`, admin, {})).status).toBe(403);
+    const res = await api.post(`${BASE}/${midterm}/suggest`, coordinator, {});
+    expect(res.status).toBe(200);
+    expect(res.body.data.checks).toMatchObject({ ok: true, missing: [], clashes: [] });
+    expect(res.body.data.placedCourses).toBe(courseCodes.length);
+    // Leave the schedule and its history empty again for the tests that place by hand.
+    await model('ExamSchedule').updateOne({ _id: midterm }, { $set: { placements: [] } });
+    await model('ExamScheduleLog').deleteMany({ schedule: midterm, note: 'Suggested' });
+  });
+
+  test('TC-EX-59: a HUMA course has no exam, so it cannot be placed', async () => {
+    expect(humaCodes.length).toBeGreaterThan(0);
+    expect((await place(midterm, humaCodes[0], START, 'M1')).status).toBe(400);
+  });
+
   test('TC-EX-26: placing needs a slot of the schedule, inside its period, never on a Friday', async () => {
     const code = mine[0];
     expect((await place(midterm, code, FRIDAY, 'M1')).status).toBe(400);
@@ -236,6 +259,7 @@ describe('Req 162, 163, 164: who sees what', () => {
   test('TC-EX-37: an advisor sees the whole published schedule, and one advisee\'s exams on request', async () => {
     const all = await api.get(`${BASE}/${midterm}`, mina);
     expect(all.status).toBe(200);
+    expect(all.body.data.courses[0]).toEqual(expect.objectContaining({ courseCode: expect.any(String), courseType: expect.any(String), semesters: expect.any(Array) }));
     expect(new Set(all.body.data.placements.map((p) => p.courseCode)).size).toBe(courseCodes.length);
     const own = await api.get(`${BASE}/${midterm}?studentId=${A.ahmed.studentId}`, mina);
     expect(own.status).toBe(200);
@@ -309,6 +333,20 @@ describe('Req 167-173: voting', () => {
     expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [stranger] })).status).toBe(400);
     expect((await api.put(`${BASE}/${midterm}/vote`, mina, { courses: [mine[0]] })).status).toBe(403);
     expect((await api.put(`${BASE}/${midterm}/vote`, coordinator, { courses: [mine[0]] })).status).toBe(403);
+  });
+
+  test('TC-EX-66: a course shared between semesters is not up for a vote and is not in the results', async () => {
+    const shared = await model('CourseOffering').find({ term: term._id, publicationStatus: 'published' }).populate('course', 'courseCode courseType').lean();
+    const code = mine[2] || mine[1];
+    const target = shared.find((o) => o.course.courseCode === code);
+    await model('CourseOffering').updateOne({ _id: target._id }, { $set: { eligibleGroups: [{ major: 'DMET', semester: 5 }, { major: 'CS', semester: 7 }] } });
+    const view = (await api.get(`${BASE}/${midterm}`, ahmedToken)).body.data;
+    expect(view.votableCourses).not.toContain(code);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [code] })).status).toBe(400);
+    const rows = (await api.get(`${BASE}/${midterm}/results`, coordinator)).body.data.rows;
+    expect(rows.map((r) => r.courseCode)).not.toContain(code);
+    expect(rows.every((r) => Number.isInteger(r.semester))).toBe(true);
+    await model('CourseOffering').updateOne({ _id: target._id }, { $set: { eligibleGroups: target.eligibleGroups } });
   });
 
   test('TC-EX-46: the results are counts only, for the Coordinator and the Administrator', async () => {

@@ -167,6 +167,50 @@ describe('Req 173, 174: the voting results', () => {
   });
 });
 
+describe('Req 160: courses that share students', () => {
+  test('TC-EX-60: every pair with a student in both courses is listed with the count', () => {
+    const registered = new Map([['A 1', new Set(['s1', 's2'])], ['B 1', new Set(['s2'])], ['C 1', new Set(['s3'])], ['D 1', new Set()]]);
+    expect(rules.findSharedStudents(registered)).toEqual([{ courses: ['A 1', 'B 1'], students: 1 }]);
+  });
+});
+
+describe('Req 157, 158: courses without an exam, and the suggested schedule', () => {
+  test('TC-EX-61: some courses have no exam of a type', () => {
+    expect(slots.hasExam('DMET 706', 'MIDTERM', 'Winter 2026')).toBe(false);
+    expect(slots.hasExam('CSEN 706', 'FINAL', 'Spring 2027')).toBe(false);
+    expect(slots.hasExam('DMET 602', 'FINAL', 'Spring 2027')).toBe(false);
+    expect(slots.hasExam('CHEMp 102', 'MIDTERM', 'Spring 2027')).toBe(false);
+    expect(slots.hasExam('CHEMp 102', 'FINAL', 'Winter 2026')).toBe(false);
+    expect(slots.hasExam('CHEMp 102', 'FINAL', 'Spring 2027')).toBe(true);
+    expect(slots.hasExam('CHEMt 102', 'MIDTERM', 'Winter 2026')).toBe(true);
+  });
+
+  const course = (courseCode, semester) => ({ courseCode, courseName: courseCode, semesters: [semester], major: 'BOTH', courseType: 'core' });
+
+  test('TC-EX-62: every unplaced course gets a place, same-semester courses on different days, placed ones stay', () => {
+    const courses = [course('A 1', 1), course('B 1', 1), course('C 3', 3)];
+    const placements = [{ courseCode: 'A 1', kind: 'MIDTERM', date: SAT, slot: 'M1' }];
+    const out = rules.suggestPlacements({ type: 'MIDTERM', startDate: SAT, endDate: SUN, courses, placements, sharedStudents: [] });
+    expect(out.map((p) => p.courseCode).sort()).toEqual(['B 1', 'C 3']);
+    expect(out.find((p) => p.courseCode === 'B 1').date).toBe(SUN);
+  });
+
+  test('TC-EX-63: courses with a student in both never share a slot, and one with no free slot is left out', () => {
+    const courses = ['A', 'B', 'C'].map((code, i) => course(code, i + 1));
+    const sharedStudents = [{ courses: ['A', 'B'], students: 1 }, { courses: ['A', 'C'], students: 1 }, { courses: ['B', 'C'], students: 1 }];
+    const out = rules.suggestPlacements({ type: 'FINAL', startDate: SAT, endDate: SAT, courses, placements: [], sharedStudents });
+    expect(out).toHaveLength(2);
+    expect(new Set(out.map((p) => p.slot))).toEqual(new Set(['F2', 'F3']));
+  });
+});
+
+describe('Req 168: courses shared between semesters', () => {
+  test('TC-EX-65: the semesters of a course come from its eligible groups', () => {
+    expect(rules.groupSemesters([{ major: 'CS', semester: 5 }, { major: 'DMET', semester: 5 }])).toEqual([5]);
+    expect(rules.groupSemesters([{ major: 'DMET', semester: 5 }, { major: 'CS', semester: 7 }])).toEqual([5, 7]);
+  });
+});
+
 describe('Req 171, 172, 176: the notification copy', () => {
   test('TC-EX-19: voting start, voting end and the final schedule have their own wording', () => {
     const opened = templates.examVotingOpened({ examType: 'MIDTERM', term: 'Winter 2026' });

@@ -18,6 +18,7 @@ router.post('/', auth, coordinator, controller.create); // Req. 156
 router.get('/:id', auth, everyone, controller.getOne); // Reqs. 162, 163, 164
 
 router.put('/:id/placements', auth, coordinator, controller.place); // Reqs. 157, 158, 159
+router.post('/:id/suggest', auth, coordinator, controller.suggest); // Reqs. 157, 158
 router.post('/:id/swap', auth, coordinator, controller.swap); // Req. 159
 router.delete('/:id/placements/:courseCode', auth, coordinator, controller.clear); // Req. 159
 

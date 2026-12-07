@@ -9,8 +9,9 @@ import { CreateIcon } from '../common/Icons/Icons';
 import { examScheduleService } from '../../services/examScheduleService';
 import { termService } from '../../services/termService';
 import { useToast } from '../../context/ToastContext';
+import { useSessionState } from '../../hooks/useSessionState';
 import {
-  TYPE_LABELS, STATE_LABELS, STATE_TONES, VOTING_LABELS, VOTING_TONES, formatPeriod, formatDateTime,
+  TYPE_LABELS, STATE_LABELS, STATE_TONES, VOTING_SHORT_LABELS, VOTING_TONES, formatPeriod,
 } from '../../utils/examFormat';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './exams.css';
@@ -27,8 +28,11 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [term, setTerm] = useState(null);
+  const [allTerms, setAllTerms] = useState([]);
   const [form, setForm] = useState({ type: '', startDate: '', endDate: '' });
   const [busy, setBusy] = useState(false);
+  const [typeFilter, setTypeFilter] = useSessionState(`${basePath}:type`, '');
+  const [termFilter, setTermFilter] = useSessionState(`${basePath}:term`, '');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,6 +47,13 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // The Term filter offers every academic term, newest first, so the schedules of past terms can be found.
+  useEffect(() => {
+    termService.getAll()
+      .then((response) => setAllTerms([...(response?.data || [])].sort((a, b) => new Date(b.termStart) - new Date(a.termStart))))
+      .catch(() => setAllTerms([]));
+  }, []);
 
   const openCreate = async () => {
     setForm({ type: '', startDate: '', endDate: '' });
@@ -73,36 +84,69 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
     }
   };
 
-  const dueText = (schedule) => {
-    const parts = [];
-    if (schedule.deadlines?.draft) parts.push(`Draft by ${formatDateTime(schedule.deadlines.draft).split(',').slice(0, 2).join(',')}`);
-    if (schedule.deadlines?.final) parts.push(`Final by ${formatDateTime(schedule.deadlines.final).split(',').slice(0, 2).join(',')}`);
-    return parts.length ? parts.join(' · ') : '—';
-  };
-
   const columns = [
-    { key: 'type', title: 'Exam', nowrap: true, width: '11%', render: (value) => TYPE_LABELS[value] },
-    { key: 'termName', title: 'Term', nowrap: true, width: '13%' },
-    { key: 'period', title: 'Exam Period', width: '24%', render: (_, row) => formatPeriod(row) },
-    { key: 'placedCourses', title: 'Courses Placed', nowrap: true, width: '12%' },
-    { key: 'state', title: 'Version', nowrap: true, width: '14%', render: (value) => <StatusText tone={STATE_TONES[value]}>{STATE_LABELS[value]}</StatusText> },
-    { key: 'voting', title: 'Voting', nowrap: true, width: '14%', render: (value) => <StatusText tone={VOTING_TONES[value]}>{VOTING_LABELS[value]}</StatusText> },
-    { key: 'due', title: 'Submission Dates', render: (_, row) => dueText(row) },
+    { key: 'type', title: 'Exam', nowrap: true, width: '16%', render: (value) => TYPE_LABELS[value] },
+    { key: 'termName', title: 'Term', nowrap: true, width: '16%' },
+    { key: 'period', title: 'Exam Period', width: '36%', render: (_, row) => formatPeriod(row) },
+    { key: 'state', title: 'Version', nowrap: true, width: '17%', render: (value) => <StatusText tone={STATE_TONES[value]}>{STATE_LABELS[value]}</StatusText> },
+    { key: 'voting', title: 'Voting', nowrap: true, width: '15%', render: (value) => <StatusText tone={VOTING_TONES[value]}>{VOTING_SHORT_LABELS[value]}</StatusText> },
   ];
+
+  const termNames = [...new Set([...allTerms.map((t) => t.name), ...schedules.map((s) => s.termName), termFilter].filter(Boolean))];
+  const shown = schedules.filter((s) => (!typeFilter || s.type === typeFilter) && (!termFilter || s.termName === termFilter));
+  const chips = [
+    typeFilter && { key: 'type', label: `Exam type: ${TYPE_LABELS[typeFilter]}`, clear: () => setTypeFilter('') },
+    termFilter && { key: 'term', label: `Term: ${termFilter}`, clear: () => setTermFilter('') },
+  ].filter(Boolean);
 
   return (
     <div className="exams">
-      {canCreate && (
-        <div className="exams__toolbar">
-          <button
-            type="button"
-            className="icon-btn icon-btn--lg icon-btn--outlined"
-            title="Create exam schedule"
-            aria-label="Create an exam schedule"
-            onClick={openCreate}
-          >
-            <CreateIcon />
-          </button>
+      <section className="slot-requests__filters filter-bar" aria-label="Exam schedule filters">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="exam-filter-type">Exam type</label>
+          <Dropdown
+            id="exam-filter-type"
+            ariaLabel="Exam type"
+            options={[{ value: '', label: 'All exam types' }, ...Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }))]}
+            value={typeFilter}
+            onChange={setTypeFilter}
+          />
+        </div>
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="exam-filter-term">Term</label>
+          <Dropdown
+            id="exam-filter-term"
+            ariaLabel="Term"
+            noun="terms"
+            options={[{ value: '', label: 'All terms' }, ...termNames.map((name) => ({ value: name, label: name }))]}
+            value={termFilter}
+            onChange={setTermFilter}
+          />
+        </div>
+        {canCreate && (
+          <div className="filter-bar__actions">
+            <button
+              type="button"
+              className="icon-btn icon-btn--lg icon-btn--outlined"
+              title="Create exam schedule"
+              aria-label="Create an exam schedule"
+              onClick={openCreate}
+            >
+              <CreateIcon />
+            </button>
+          </div>
+        )}
+      </section>
+
+      {chips.length > 0 && (
+        <div className="active-filters">
+          {chips.map((chip) => (
+            <span className="active-filters__chip" key={chip.key}>
+              {chip.label}
+              <button type="button" aria-label={`Remove ${chip.key} filter`} onClick={chip.clear}>×</button>
+            </span>
+          ))}
+          <button type="button" className="active-filters__clear" onClick={() => { setTypeFilter(''); setTermFilter(''); }}>Clear All</button>
         </div>
       )}
 
@@ -117,11 +161,11 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
         loading ? <div className="exams__empty">Loading exam schedules…</div> : (
           <Table
             columns={columns}
-            minWidth={980}
-            data={schedules.map((s) => ({ ...s, period: formatPeriod(s), due: dueText(s) }))}
+            minWidth={720}
+            data={shown.map((s) => ({ ...s, period: formatPeriod(s) }))}
             keyField="_id"
             onRowClick={(row) => navigate(`${basePath}/${row._id}`)}
-            emptyMessage={canCreate ? 'No exam schedule yet. Use the create icon to make the Midterms or Finals schedule of this term.' : 'No exam schedule has been created yet.'}
+            emptyMessage={chips.length ? 'No exam schedules match these filters.' : (canCreate ? 'No exam schedule yet. Use the create icon to make the Midterms or Finals schedule of this term.' : 'No exam schedule has been created yet.')}
           />
         )
       )}
@@ -130,7 +174,6 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
         <ConfirmDialog
           idPrefix="create-exam-schedule"
           title="Create exam schedule"
-          description={`One Midterms and one Finals schedule per term${term ? ` (${term.name})` : ''}. Exam dates fall Saturday to Thursday inside the term.`}
           tone="primary"
           confirmLabel={busy ? 'Creating…' : 'Create'}
           confirmDisabled={busy || !form.type || !form.startDate || !form.endDate}
@@ -152,13 +195,15 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
               onChange={(type) => setForm((prev) => ({ ...prev, type }))}
             />
           </div>
-          <div className="confirm-dialog__group">
-            <span className="confirm-dialog__label">First exam date</span>
-            <DatePicker ariaLabel="First exam date" value={form.startDate} min={minDate} max={maxDate} clearable={false} onChange={(startDate) => setForm((prev) => ({ ...prev, startDate }))} />
-          </div>
-          <div className="confirm-dialog__group">
-            <span className="confirm-dialog__label">Last exam date</span>
-            <DatePicker ariaLabel="Last exam date" value={form.endDate} min={form.startDate || minDate} max={maxDate} clearable={false} onChange={(endDate) => setForm((prev) => ({ ...prev, endDate }))} />
+          <div className="exams__dates">
+            <div className="confirm-dialog__group">
+              <span className="confirm-dialog__label">First exam date</span>
+              <DatePicker ariaLabel="First exam date" value={form.startDate} min={minDate} max={maxDate} clearable={false} onChange={(startDate) => setForm((prev) => ({ ...prev, startDate }))} />
+            </div>
+            <div className="confirm-dialog__group">
+              <span className="confirm-dialog__label">Last exam date</span>
+              <DatePicker ariaLabel="Last exam date" value={form.endDate} min={form.startDate || minDate} max={maxDate} clearable={false} onChange={(endDate) => setForm((prev) => ({ ...prev, endDate }))} />
+            </div>
           </div>
         </ConfirmDialog>
       )}

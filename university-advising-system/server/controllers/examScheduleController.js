@@ -13,7 +13,7 @@ const ExamScheduleLog = require('../models/ExamScheduleLog');
 const notificationService = require('../services/notificationService');
 const templates = require('../services/notificationTemplates');
 const rules = require('../services/examScheduleRules');
-const { EXAM_TYPES, MIDTERM_SLOTS, FINAL_SLOTS, primaryKind } = require('../constants/examSlots');
+const { EXAM_TYPES, MIDTERM_SLOTS, FINAL_SLOTS, primaryKind, hasExam } = require('../constants/examSlots');
 
 const norm = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
 const typeName = (type) => (type === 'FINAL' ? 'Finals' : 'Midterms');
@@ -38,25 +38,48 @@ async function findActiveTerm() {
   return active || terms[0] || null;
 }
 
-/** Req. 156 — the courses of a term that can have an exam: its published offerings. */
-async function termCourses(termId) {
+/**
+ * Req. 156 — the courses a schedule can hold: the published offerings of its term, without HUMA courses and without the
+ * courses that have no exam of this type (constants/examSlots.js).
+ */
+async function termCourses({ term: termId, type, termName }) {
   // One query (a join) instead of an offerings query and a populate: the database is a round trip away.
   const rows = await CourseOffering.aggregate([
     { $match: { term: termId, publicationStatus: 'published' } },
     { $lookup: { from: 'courses', localField: 'course', foreignField: '_id', as: 'course' } },
     { $unwind: '$course' },
-    { $project: { _id: 0, courseCode: '$course.courseCode', courseName: '$course.courseName' } },
+    // HUMA courses have no midterm or final, so they are never scheduled.
+    { $match: { 'course.courseType': { $ne: 'huma' } } },
+    {
+      $project: {
+        _id: 0,
+        courseCode: '$course.courseCode',
+        courseName: '$course.courseName',
+        courseType: '$course.courseType',
+        semesters: '$course.recommendedSemester',
+        major: '$course.major',
+        groups: '$eligibleGroups',
+      },
+    },
   ]);
   return rows
-    .filter((row) => row.courseCode)
-    .map((row) => ({ courseCode: row.courseCode, courseName: row.courseName || '' }))
+    .filter((row) => row.courseCode && hasExam(row.courseCode, type, termName))
+    .map((row) => ({
+      courseCode: row.courseCode,
+      courseName: row.courseName || '',
+      courseType: row.courseType || '',
+      semesters: row.semesters || [],
+      major: row.major || 'BOTH',
+      // A course open to more than one semester cannot be asked to move (rules.groupSemesters).
+      groupSemesters: rules.groupSemesters(row.groups),
+    }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode, undefined, { numeric: true }));
 }
 
 /** Everything a schedule's pages need from other collections, fetched together: courses, registrations, term dates. */
 async function loadContext(schedule) {
   const [courses, processed, term] = await Promise.all([
-    termCourses(schedule.term),
+    termCourses(schedule),
     ProcessedSchedule.find({ term: schedule.termName, scheduleStatus: 'Processed' }).select('student slots.courseCode').lean(),
     AcademicTerm.findById(schedule.term).select('examDates').lean(),
   ]);
@@ -91,6 +114,9 @@ async function studentCourseCodes(studentId, termName, courses) {
   const own = new Set((schedule?.slots || []).map((s) => norm(s.courseCode)));
   return courses.filter((c) => own.has(norm(c.courseCode))).map((c) => c.courseCode);
 }
+
+// The courses open to more than one semester: their exams are not up for a vote.
+const sharedCodes = (courses) => new Set(courses.filter((c) => c.groupSemesters.length > 1).map((c) => c.courseCode));
 
 // ── Terms' exam dates ─────────────────────────────────────────────────────────
 
@@ -157,6 +183,8 @@ async function staffView(schedule, knownContext) {
       registered: registered.get(c.courseCode)?.size || 0,
     })),
     checks,
+    // The course pairs some students take both of, so the page can show which slots would clash.
+    sharedStudents: rules.findSharedStudents(registered),
     draftPlacements: draft ? draft.placements : [],
     decisions: schedule.decisions,
   };
@@ -280,7 +308,7 @@ exports.getOne = async (req, res, next) => {
     const version = latestVersion(schedule);
     if (!version) return errorResponse(res, 'This exam schedule is not published yet', 404);
     const base = await summarize(schedule);
-    const courses = await termCourses(schedule.term);
+    const courses = await termCourses(schedule);
     const mainKind = primaryKind(schedule.type);
 
     if (req.user.role === 'ADVISOR') {
@@ -298,6 +326,8 @@ exports.getOne = async (req, res, next) => {
       }
       return successResponse(res, {
         ...publishedView(schedule, base, placements),
+        // For the Semester and Course type filters of the advisor's page.
+        courses: courses.map(({ courseCode, courseType, semesters }) => ({ courseCode, courseType, semesters })),
         student: student ? { studentId: student.studentId, name: student.user?.fullName || '' } : null,
       }, 'Exam schedule fetched');
     }
@@ -308,11 +338,13 @@ exports.getOne = async (req, res, next) => {
     const mine = await studentCourseCodes(student._id, schedule.termName, courses);
     const mineSet = new Set(mine);
     const placements = version.placements.filter((p) => mineSet.has(p.courseCode));
-    const votable = [...new Set(version.placements.filter((p) => p.kind === mainKind && mineSet.has(p.courseCode)).map((p) => p.courseCode))];
+    const fixed = sharedCodes(courses);
+    const votable = [...new Set(version.placements.filter((p) => p.kind === mainKind && mineSet.has(p.courseCode) && !fixed.has(p.courseCode)).map((p) => p.courseCode))];
     const vote = await ExamVote.findOne({ schedule: schedule._id, student: student._id }).lean();
     return successResponse(res, {
       ...publishedView(schedule, base, placements),
       votableCourses: votable,
+      courses: courses.filter((c) => mineSet.has(c.courseCode)).map(({ courseCode, semesters }) => ({ courseCode, semesters })),
       myVote: vote ? vote.courses : [],
     }, 'Exam schedule fetched');
   } catch (err) { return next(err); }
@@ -343,6 +375,32 @@ exports.place = async (req, res, next) => {
       staffView(schedule, ctx),
     ]);
     return successResponse(res, view, before ? 'Exam moved' : 'Exam placed');
+  } catch (err) { return next(err); }
+};
+
+// Reqs. 157, 158 — fill a suggested place for every course that has none. What is already placed stays where it is.
+exports.suggest = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    const ctx = await loadContext(schedule);
+    const suggested = rules.suggestPlacements({
+      type: schedule.type,
+      startDate: schedule.startDate,
+      endDate: schedule.endDate,
+      courses: ctx.courses,
+      placements: schedule.placements,
+      sharedStudents: rules.findSharedStudents(registeredFrom(ctx.processed, ctx.courses)),
+    });
+    if (!suggested.length) return successResponse(res, await staffView(schedule, ctx), 'There was nothing to add');
+    let placements = schedule.placements;
+    suggested.forEach(({ courseCode, courseName, date, slot }) => {
+      placements = rules.applyPlacement(placements, { type: schedule.type, courseCode, courseName, date, slot });
+    });
+    schedule.placements = placements;
+    await schedule.save();
+    await Promise.all(suggested.map(({ courseCode, date, slot }) => record(req, schedule, { action: 'PLACED', courseCode, after: { date, slot }, note: 'Suggested' })));
+    return successResponse(res, await staffView(schedule, ctx), `${suggested.length} exams added`);
   } catch (err) { return next(err); }
 };
 
@@ -444,11 +502,13 @@ exports.vote = async (req, res, next) => {
     const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
     if (!student) return errorResponse(res, 'Student profile not found', 403);
     const version = draftVersion(schedule);
-    const courses = await termCourses(schedule.term);
+    const courses = await termCourses(schedule);
     const mine = new Set(await studentCourseCodes(student._id, schedule.termName, courses));
     const mainKind = primaryKind(schedule.type);
     const allowed = new Set(version.placements.filter((p) => p.kind === mainKind && mine.has(p.courseCode)).map((p) => p.courseCode));
     const chosen = [...new Set(Array.isArray(req.body?.courses) ? req.body.courses : [])];
+    const shared = chosen.filter((code) => sharedCodes(courses).has(code));
+    if (shared.length) return errorResponse(res, `${shared.join(', ')} is shared between semesters, so it cannot be asked to move`, 400);
     const bad = chosen.filter((code) => !allowed.has(code));
     if (bad.length) return errorResponse(res, `You can only vote on your own registered courses of this schedule (${bad.join(', ')})`, 400);
     if (!chosen.length) {
@@ -482,14 +542,15 @@ exports.results = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
     if (!schedule) return undefined;
-    const courses = await termCourses(schedule.term);
+    const courses = await termCourses(schedule);
     const registered = await registeredByCourse(schedule.termName, courses);
     const registeredCounts = new Map([...registered].map(([code, set]) => [code, set.size]));
     const votes = await ExamVote.find({ schedule: schedule._id }).lean();
     const requests = new Map();
     votes.forEach((v) => v.courses.forEach((code) => requests.set(code, (requests.get(code) || 0) + 1)));
     const draft = draftVersion(schedule);
-    const rows = rules.buildResults({
+    const byCourse = new Map(courses.map((c) => [c.courseCode, c]));
+    const allRows = rules.buildResults({
       type: schedule.type,
       placements: schedule.placements,
       requestsByCourse: requests,
@@ -497,6 +558,10 @@ exports.results = async (req, res, next) => {
       decisions: schedule.decisions,
       draftPlacements: draft ? draft.placements : [],
     });
+    // Only the courses that can be voted on, each with the one semester it is open to.
+    const rows = allRows
+      .filter((row) => !sharedCodes(courses).has(row.courseCode))
+      .map((row) => ({ ...row, semester: byCourse.get(row.courseCode)?.groupSemesters[0] ?? null }));
     const everyone = new Set();
     registered.forEach((set) => set.forEach((id) => everyone.add(id)));
     return successResponse(res, {

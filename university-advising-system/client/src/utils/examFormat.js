@@ -45,25 +45,12 @@ export function formatDateTime(value) {
 }
 
 // A schedule moves from a working copy to a published draft version and then a published final version.
-export const STATE_LABELS = { WORKING: 'Working copy', DRAFT_PUBLISHED: 'Draft version', FINAL_PUBLISHED: 'Final version' };
+export const STATE_LABELS = { WORKING: 'Not published', DRAFT_PUBLISHED: 'Draft version', FINAL_PUBLISHED: 'Final version' };
 export const STATE_TONES = { WORKING: 'muted', DRAFT_PUBLISHED: 'pending', FINAL_PUBLISHED: 'active' };
 export const VOTING_LABELS = { NOT_STARTED: 'Voting not started', OPEN: 'Voting on', CLOSED: 'Voting closed' };
+// In a column already headed "Voting".
+export const VOTING_SHORT_LABELS = { NOT_STARTED: 'Not started', OPEN: 'On', CLOSED: 'Closed' };
 export const VOTING_TONES = { NOT_STARTED: 'muted', OPEN: 'pending', CLOSED: 'muted' };
-export const DECISION_LABELS = { PENDING: 'Pending', KEPT: 'Kept', CHANGED: 'Changed' };
-export const DECISION_TONES = { PENDING: 'pending', KEPT: 'muted', CHANGED: 'active' };
-
-export const ACTION_LABELS = {
-  CREATED: 'Created',
-  PLACED: 'Placed',
-  MOVED: 'Moved',
-  SWAPPED: 'Swapped',
-  CLEARED: 'Cleared',
-  DRAFT_PUBLISHED: 'Draft version published',
-  FINAL_PUBLISHED: 'Final version published',
-  VOTING_OPENED: 'Voting turned on',
-  VOTING_CLOSED: 'Voting turned off',
-  DECISION: 'Decision',
-};
 
 /** The exams of one course in a list of placements: its main exam and, for finals, the second-chance midterm. */
 export function examsOfCourse(type, placements, courseCode) {
@@ -73,3 +60,15 @@ export function examsOfCourse(type, placements, courseCode) {
 }
 
 export const byCode = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+
+/** Every day of an exam period on which there can be an exam: from the first date to the last, never a Friday. */
+export function examDays(startDate, endDate) {
+  const days = [];
+  const day = new Date(`${startDate}T00:00:00Z`);
+  const last = new Date(`${endDate}T00:00:00Z`);
+  while (day <= last) {
+    if (day.getUTCDay() !== 5) days.push(day.toISOString().slice(0, 10));
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return days;
+}

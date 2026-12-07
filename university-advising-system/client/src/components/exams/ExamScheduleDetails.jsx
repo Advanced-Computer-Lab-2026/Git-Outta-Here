@@ -1,46 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import Table from '../common/Table/Table';
 import StatusText from '../common/StatusText/StatusText';
 import Dropdown from '../common/Dropdown/Dropdown';
-import Filter from '../common/Filter/Filter';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import ExamTimetable from './ExamTimetable';
-import { PenIcon, SwapIcon, TrashIcon } from '../common/Icons/Icons';
+import VoteResultsChart from './VoteResultsChart';
+import { LightbulbIcon } from '../common/Icons/Icons';
 import { examScheduleService } from '../../services/examScheduleService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
-  TYPE_LABELS, STATE_LABELS, STATE_TONES, VOTING_LABELS, VOTING_TONES, DECISION_LABELS, DECISION_TONES, ACTION_LABELS,
-  formatExamDate, formatPeriod, formatDateTime, slotsOf, slotTime, slotOf, examsOfCourse, byCode,
+  TYPE_LABELS, STATE_LABELS, STATE_TONES, KIND_LABELS,
+  formatExamDate, formatPeriod, slotsOf, slotTime, examDays,
 } from '../../utils/examFormat';
 import '../common/ProfileView/AccountProfileView.css';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import '../common/SlotChangeRequests/slotChangeRequests.css';
+import '../../pages/administrator/adminOfferings.css';
+import '../schedule/scheduleTemplate.css';
 import './exams.css';
 
-const TABS = [['courses', 'Courses'], ['timetable', 'Timetable'], ['voting', 'Voting'], ['history', 'History']];
-
-const HISTORY_ACTIONS = [{ value: '', label: 'All' }, ...Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label }))];
-
-/** The dates of the period the Coordinator can place an exam on: every day from the first to the last, never a Friday. */
-function examDays(startDate, endDate) {
-  const days = [];
-  const day = new Date(`${startDate}T00:00:00Z`);
-  const last = new Date(`${endDate}T00:00:00Z`);
-  while (day <= last) {
-    if (day.getUTCDay() !== 5) days.push(day.toISOString().slice(0, 10));
-    day.setUTCDate(day.getUTCDate() + 1);
-  }
-  return days;
-}
-
-const placeText = (type, placement) => (placement ? `${formatExamDate(placement.date)}, ${slotTime(type, placement.slot)}` : '');
+const TABS = [['schedule', 'Schedule'], ['voting', 'Voting']];
+const COURSE_TYPES = [{ value: '', label: 'Core and elective' }, { value: 'core', label: 'Core' }, { value: 'elective', label: 'Elective' }];
 
 /**
- * Reqs. 156-175 — one exam schedule. The Coordinator builds it (place, move, swap, clear), publishes the draft and the
- * final version, turns voting on and off and decides on the results; the Administrator sees exactly the same, read only
- * (`canEdit` is false: no icons, no buttons, no switch).
+ * Reqs. 156-175 — one exam schedule. The Coordinator builds it on one grid (pick a course, hover a slot to add it, × to
+ * remove), publishes the draft and the final version, turns voting on and off and sees the results; the
+ * Administrator sees the same, read only (`canEdit` is false: no course picker, add actions, switches or icons).
  */
 export default function ExamScheduleDetails({ canEdit = false }) {
   const { id } = useParams();
@@ -48,17 +34,15 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useSessionState(`exams:${id}:tab`, 'courses');
+  const [savedTab, setTab] = useSessionState(`exams:${id}:tab`, 'schedule');
+  const tab = savedTab === 'voting' ? 'voting' : 'schedule';
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState(null);
-  const [history, setHistory] = useState(null);
-  const [historyAction, setHistoryAction] = useSessionState(`exams:${id}:action`, '');
-  const [historySearch, setHistorySearch] = useSessionState(`exams:${id}:search`, '');
-  const [placing, setPlacing] = useState(null); // { course, date, slot }
-  const [swapping, setSwapping] = useState(null); // { course, other }
-  const [clearing, setClearing] = useState(null);
+  const [courseCode, setCourseCode] = useState('');
+  const [semester, setSemester] = useSessionState(`exams:${id}:semester`, '');
+  const [courseType, setCourseType] = useSessionState(`exams:${id}:courseType`, '');
   const [confirm, setConfirm] = useState(null); // 'draft' | 'final' | 'open' | 'close'
-  const [deciding, setDeciding] = useState(null); // { row, decision, note }
+  const [issues, setIssues] = useState([]); // why a version cannot be published yet
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -82,21 +66,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     }
   }, [id]);
 
-  const loadHistory = useCallback(async () => {
-    try {
-      setHistory(await examScheduleService.history({ schedule: id, action: historyAction || undefined, q: historySearch.trim() || undefined }));
-    } catch (err) {
-      setHistory([]);
-    }
-  }, [id, historyAction, historySearch]);
-
-  useEffect(() => { if (tab === 'voting') loadResults(); }, [tab, loadResults, schedule?.voting, schedule?.state, schedule?.decisions]);
-  useEffect(() => {
-    if (tab !== 'history') return undefined;
-    const timer = window.setTimeout(loadHistory, 250);
-    return () => window.clearTimeout(timer);
-  }, [tab, loadHistory, schedule?.state, schedule?.voting, schedule?.placements]);
-
+  useEffect(() => { if (tab === 'voting') loadResults(); }, [tab, loadResults, schedule?.voting, schedule?.state]);
   // Runs one action; the answer is the schedule as it is now.
   const run = async (action, success) => {
     setBusy(true);
@@ -116,10 +86,6 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const type = schedule?.type;
   const locked = !canEdit || schedule?.locked;
   const days = useMemo(() => (schedule ? examDays(schedule.startDate, schedule.endDate) : []), [schedule]);
-  const placedRows = useMemo(
-    () => (schedule ? schedule.courses.filter((c) => c.placed).sort((a, b) => byCode(a.courseCode, b.courseCode)) : []),
-    [schedule]
-  );
 
   if (loading && !schedule) return <div className="exams__empty">Loading exam schedule…</div>;
   if (error) {
@@ -133,91 +99,128 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   if (!schedule) return null;
 
   const checks = schedule.checks;
-  const draftBlocked = !checks.ok;
+  const mainKind = type === 'FINAL' ? 'FINAL' : 'MIDTERM';
+  const courseByCode = new Map(schedule.courses.map((course) => [course.courseCode, course]));
 
-  // ── Courses tab ─────────────────────────────────────────────────────────────
-  const courseColumns = [
-    { key: 'courseCode', title: 'Course Code', nowrap: true, width: '13%' },
-    { key: 'courseName', title: 'Course Name', width: type === 'FINAL' ? '24%' : '30%' },
-    { key: 'date', title: type === 'FINAL' ? 'Final Date' : 'Midterm Date', nowrap: true, width: '17%' },
-    { key: 'time', title: type === 'FINAL' ? 'Final Time' : 'Midterm Time', nowrap: true, width: '14%' },
-    ...(type === 'FINAL' ? [{ key: 'makeup', title: 'Second-Chance Midterm', nowrap: true, width: '16%' }] : []),
-    ...(locked ? [] : [{
-      key: 'actions',
-      title: 'Actions',
-      nowrap: true,
-      width: '14%',
-      render: (_, row) => (
-        <div className="template-list__actions">
-          <button
-            type="button"
-            className="icon-btn icon-btn--lg"
-            title={row.placed ? 'Move the exam' : 'Place the exam'}
-            aria-label={`${row.placed ? 'Move' : 'Place'} the exam of ${row.courseCode}`}
-            disabled={busy}
-            onClick={() => setPlacing({ course: row, date: row.main?.date || '', slot: row.main?.slot || '' })}
-          >
-            {row.placed ? <PenIcon /> : '+'}
-          </button>
-          {row.placed && (
+  // ── Schedule tab ────────────────────────────────────────────────────────────
+  const matchesFilters = (code) => {
+    const course = courseByCode.get(code);
+    if (!semester && !courseType) return true;
+    if (!course) return false;
+    return (!semester || (course.semesters || []).map(String).includes(semester)) && (!courseType || course.courseType === courseType);
+  };
+  const semesterOptions = [...new Set(schedule.courses.flatMap((course) => course.semesters || []))].sort((a, b) => a - b);
+  const courseOptions = schedule.courses
+    .filter((course) => matchesFilters(course.courseCode))
+    .map((course) => ({ value: course.courseCode, label: `${course.courseCode} · ${course.courseName}${course.placed ? ' (added)' : ''}` }));
+  const chosen = courseOptions.some((option) => option.value === courseCode) ? courseByCode.get(courseCode) : null;
+  const mainOf = (code) => schedule.placements.find((p) => p.courseCode === code && p.kind === mainKind) || null;
+
+  const semesterText = (code) => {
+    const list = courseByCode.get(code)?.semesters || [];
+    return list.length ? `Semester ${list.join(', ')}` : '';
+  };
+
+  // The course some students share with the chosen one in this slot, or null when it can be added there.
+  const clashIn = (date, slot) => {
+    for (const placed of schedule.placements) {
+      if (placed.date !== date || placed.slot !== slot) continue;
+      const pair = (schedule.sharedStudents || []).find((p) => p.courses.includes(chosen.courseCode) && p.courses.includes(placed.courseCode));
+      if (pair) return { code: placed.courseCode, students: pair.students };
+    }
+    return null;
+  };
+
+  const place = (date, slot) => run(() => examScheduleService.place(id, { courseCode: chosen.courseCode, date, slot }));
+  const remove = (code) => run(() => examScheduleService.clear(id, code));
+
+  // Fills every course that has no exam yet; the Coordinator then changes what they like.
+  const unplaced = schedule.courses.filter((course) => !course.placed).length;
+  const suggest = async () => {
+    setBusy(true);
+    try {
+      const next = await examScheduleService.suggest(id);
+      setSchedule(next);
+      const left = next.courses.filter((course) => !course.placed).map((course) => course.courseCode);
+      if (left.length) showError(`No slot without a clash for ${left.join(', ')}. Add ${left.length === 1 ? 'it' : 'them'} by hand.`, 'Some courses were not added');
+    } catch (err) {
+      showError(err.response?.data?.message || 'A schedule could not be suggested. Try again in a moment.', 'Not saved');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Hovering a slot offers the chosen course, until it is in the schedule (remove it first to add it somewhere else).
+  const renderAdd = (date, slot) => {
+    if (locked || !chosen || slot.kind !== mainKind || mainOf(chosen.courseCode)) return null;
+    const clash = clashIn(date, slot.key);
+    return (
+      <button
+        type="button"
+        className="exams__add"
+        disabled={busy || Boolean(clash)}
+        title={clash ? `${clash.students} student${clash.students === 1 ? ' takes' : 's take'} both courses` : undefined}
+        aria-label={`Add ${chosen.courseCode}, ${formatExamDate(date)}, ${slotTime(type, slot.key)}`}
+        onClick={() => place(date, slot.key)}
+      >
+        {clash ? `Clashes with ${clash.code}` : `+ Add ${chosen.courseCode}`}
+      </button>
+    );
+  };
+
+  const renderPlaced = (item) => {
+    const clash = checks.clashes.find((c) => c.date === item.date && c.slot === item.slot && c.courses.includes(item.courseCode));
+    return (
+      <div
+        className={`admin-slot-schedule__card ${item.kind === 'MAKEUP' ? 'is-tutorial' : 'is-lecture'}${clash ? ' exams__clash' : ''}${chosen?.courseCode === item.courseCode ? ' exams__chosen' : ''}`}
+        title={clash ? `${clash.courses.join(' and ')} clash: ${clash.students} student${clash.students === 1 ? ' takes' : 's take'} both` : undefined}
+      >
+        <div className="admin-slot-schedule__card-header">
+          <strong className="admin-slot-schedule__card-title">{item.courseCode}</strong>
+          {!locked && item.kind === mainKind && (
             <button
               type="button"
-              className="icon-btn icon-btn--lg"
-              title="Swap with another course"
-              aria-label={`Swap the exam of ${row.courseCode} with another course`}
-              disabled={busy || placedRows.length < 2}
-              onClick={() => setSwapping({ course: row, other: '' })}
-            >
-              <SwapIcon />
-            </button>
-          )}
-          {row.placed && (
-            <button
-              type="button"
-              className="icon-btn icon-btn--lg is-danger"
-              title="Clear the exam"
-              aria-label={`Clear the exam of ${row.courseCode}`}
+              className="admin-slot-schedule__card-delete"
+              title="Remove exam"
+              aria-label={`Remove the exam of ${item.courseCode}`}
               disabled={busy}
-              onClick={() => setClearing(row)}
+              onClick={() => remove(item.courseCode)}
             >
-              <TrashIcon />
+              ×
             </button>
           )}
         </div>
-      ),
-    }]),
-  ];
-  const courseRows = schedule.courses.map((course) => {
-    const { main, makeup } = examsOfCourse(type, schedule.placements, course.courseCode);
-    return {
-      ...course,
-      main,
-      date: main ? formatExamDate(main.date) : '—',
-      time: main ? slotTime(type, main.slot) : '—',
-      makeup: makeup ? slotTime(type, makeup.slot) : '—',
-    };
-  });
+        <span className="admin-slot-schedule__meta schedule-slots__slot-name">{item.courseName}</span>
+        {semesterText(item.courseCode) && <span className="admin-slot-schedule__meta">{semesterText(item.courseCode)}</span>}
+        {item.kind === 'MAKEUP' && <span className="admin-slot-schedule__meta">{KIND_LABELS.MAKEUP}</span>}
+        {clash && <span className="admin-slot-schedule__meta exams__clash-note">Clash</span>}
+      </div>
+    );
+  };
 
-  const checksBox = !schedule.locked && (
-    <div className={`exams__checks${checks.ok ? ' is-ok' : ''}`} role="status">
-      {checks.ok ? (
-        <p>Every course has its exam and no student has two exams in the same slot.</p>
-      ) : (
-        <>
-          <p>Publishing is blocked until these are fixed:</p>
-          <ul>
-            {checks.missing.length > 0 && <li>{checks.missing.length} course{checks.missing.length === 1 ? ' has' : 's have'} no exam yet ({checks.missing.slice(0, 6).join(', ')}{checks.missing.length > 6 ? ', …' : ''}).</li>}
-            {checks.unknown.length > 0 && <li>{checks.unknown.join(', ')} {checks.unknown.length === 1 ? 'is' : 'are'} no longer offered in the term: clear {checks.unknown.length === 1 ? 'its' : 'their'} exam.</li>}
-            {checks.clashes.map((clash) => (
-              <li key={`${clash.date}-${clash.slot}-${clash.courses.join()}`}>
-                {clash.courses.join(' and ')} share {formatExamDate(clash.date)}, {slotTime(type, clash.slot)}: {clash.students} student{clash.students === 1 ? ' is' : 's are'} registered in both.
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
-  );
+  // ── Publishing ──────────────────────────────────────────────────────────────
+  const stage = schedule.state === 'WORKING' ? 'draft' : 'final';
+  // The switch stays on (and locked) from the draft version until voting has been used and closed; then it is off again,
+  // ready to publish the final version, after which it is gone.
+  const draftOn = stage === 'final' && schedule.voting !== 'CLOSED';
+  const publishTitle = draftOn ? 'The draft version is published. Turn voting on, then off, to publish the final version'
+    : stage === 'draft' ? 'Publish draft' : 'Publish final';
+  // Turning the switch on asks to confirm, or says what is still missing.
+  const publish = () => {
+    if (checks.ok) {
+      setConfirm(stage);
+      return;
+    }
+    // The dialog never scrolls, so long lists are cut short: the rest is on the page (the Course list, the red exams).
+    const some = (codes) => (codes.length > 12 ? `${codes.slice(0, 12).join(', ')} and ${codes.length - 12} more` : codes.join(', '));
+    const lines = [];
+    if (checks.missing.length) lines.push(`${checks.missing.length} course${checks.missing.length === 1 ? ' has' : 's have'} no exam yet: ${some(checks.missing)}`);
+    if (checks.unknown.length) lines.push(`Not part of this term's exam courses, remove: ${some(checks.unknown)}`);
+    checks.clashes.slice(0, 3).forEach((c) => lines.push(`${c.courses.join(' and ')} clash on ${formatExamDate(c.date)}, ${slotTime(type, c.slot)} (${c.students} student${c.students === 1 ? '' : 's'})`));
+    const more = checks.clashes.length - 3;
+    if (more > 0) lines.push(`${more} more clash${more === 1 ? '' : 'es'}, marked in red on the schedule`);
+    setIssues(lines);
+  };
 
   // ── Voting tab ───────────────────────────────────────────────────────────────
   const voting = schedule.voting;
@@ -228,63 +231,9 @@ export default function ExamScheduleDetails({ canEdit = false }) {
         : (voting === 'NOT_STARTED' && schedule.state === 'WORKING') ? 'Publish the draft version first'
           : voting === 'OPEN' ? 'Turn voting off' : 'Turn voting on';
   const votingText = {
-    NOT_STARTED: 'Voting is off. Turn it on to let students ask for exams to be moved to another slot. Everyone is notified, and voting can be turned on once only.',
-    OPEN: 'Voting is on. Students can ask for the exams of their registered courses to be moved. Turn it off to see the final results and decide.',
-    CLOSED: 'Voting is closed for good. Decide which exams to keep and which to change, then publish the final version.',
+    OPEN: 'Voting is on. Students can ask for the exams of their registered courses to be moved. Turn it off to see the final results.',
+    CLOSED: 'Voting is closed for good. Move the exams you want to change on the Schedule tab, then publish the final version.',
   }[voting];
-
-  const resultColumns = [
-    { key: 'courseCode', title: 'Course Code', nowrap: true, width: '12%' },
-    { key: 'courseName', title: 'Course Name', width: '24%' },
-    { key: 'when', title: 'Exam', nowrap: true, width: '22%' },
-    { key: 'registered', title: 'Registered', nowrap: true, width: '9%' },
-    { key: 'requests', title: 'Move Requests', nowrap: true, width: '10%' },
-    { key: 'percent', title: 'Share', nowrap: true, width: '8%', render: (value) => `${value}%` },
-    { key: 'decision', title: 'Decision', nowrap: true, width: '10%', render: (value) => <StatusText tone={DECISION_TONES[value]}>{DECISION_LABELS[value]}</StatusText> },
-    ...(canEdit && !schedule.locked && voting === 'CLOSED' ? [{
-      key: 'actions',
-      title: 'Actions',
-      nowrap: true,
-      render: (_, row) => (row.requests > 0 ? (
-        <div className="template-list__actions">
-          <button
-            type="button"
-            className="icon-btn icon-btn--lg"
-            title="Keep or change this exam"
-            aria-label={`Decide on the exam of ${row.courseCode}`}
-            disabled={busy}
-            onClick={() => setDeciding({ row, decision: row.decision === 'PENDING' ? '' : row.decision, note: row.note || '' })}
-          >
-            <PenIcon />
-          </button>
-        </div>
-      ) : null),
-    }] : []),
-  ];
-  const resultRows = results
-    ? [...results.rows]
-      .sort((a, b) => b.requests - a.requests || byCode(a.courseCode, b.courseCode))
-      .map((row) => ({ ...row, when: row.date ? `${formatExamDate(row.date)}, ${slotTime(type, row.slot)}` : '—' }))
-    : [];
-
-  // ── History tab ──────────────────────────────────────────────────────────────
-  const historyColumns = [
-    { key: 'createdAt', title: 'Date', nowrap: true, width: '19%', render: (value) => formatDateTime(value) },
-    { key: 'action', title: 'Action', nowrap: true, width: '19%', render: (value) => ACTION_LABELS[value] || value },
-    { key: 'courseCode', title: 'Course', nowrap: true, width: '11%', render: (value) => value || '—' },
-    {
-      key: 'change',
-      title: 'Change',
-      render: (_, entry) => {
-        const before = entry.before?.date ? `${formatExamDate(entry.before.date)}, ${slotTime(type, entry.before.slot)}` : '';
-        const after = entry.after?.date ? `${formatExamDate(entry.after.date)}, ${slotTime(type, entry.after.slot)}` : '';
-        const text = before && after ? `${before} → ${after}` : (after || before);
-        const parts = [text, entry.version ? `Version ${entry.version}` : '', entry.note].filter(Boolean);
-        return parts.length ? parts.join(' · ') : '—';
-      },
-    },
-    { key: 'actor', title: 'By', width: '22%', render: (_, entry) => `${entry.actor?.fullName || '—'}${entry.actor?.role ? ` (${entry.actor.role.charAt(0)}${entry.actor.role.slice(1).toLowerCase()})` : ''}` },
-  ];
 
   const confirmCopy = {
     draft: {
@@ -317,53 +266,30 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     },
   }[confirm];
 
-  const placeSlots = slotsOf(type).filter((slot) => slot.kind === (type === 'FINAL' ? 'FINAL' : 'MIDTERM'));
-  const slotLabel = (slot) => {
-    if (type !== 'FINAL') return `${slot.start} – ${slot.end}`;
-    const makeup = slotOf(type, slot.pairedWith || (slot.key === 'F2' ? 'F1' : 'F4'));
-    return `${slot.start} – ${slot.end} (second-chance midterm ${makeup.start} – ${makeup.end})`;
-  };
-
   return (
     <section className="acct-page exams">
       <article className="acct-card">
         <div className="exams__head">
           <div>
             <h3 className="exams__title">{TYPE_LABELS[type]} · {schedule.termName}</h3>
-            <p className="exams__meta">
-              Exam period {formatPeriod(schedule)}
-              {schedule.deadlines.draft ? ` · Draft version by ${formatDateTime(schedule.deadlines.draft).split(',').slice(0, 2).join(',')}` : ''}
-              {schedule.deadlines.final ? ` · Final version by ${formatDateTime(schedule.deadlines.final).split(',').slice(0, 2).join(',')}` : ''}
-            </p>
+            <p className="exams__meta">{formatPeriod(schedule)}</p>
           </div>
-          <div className="exams__head-side">
-            <StatusText tone={STATE_TONES[schedule.state]}>{STATE_LABELS[schedule.state]}</StatusText>
-            {canEdit && schedule.state === 'WORKING' && (
-              <button
-                type="button"
-                className="slot-request__btn slot-request__btn--primary"
-                disabled={busy || draftBlocked}
-                title={draftBlocked ? 'Fix the checks first' : undefined}
-                onClick={() => setConfirm('draft')}
-              >
-                Publish Draft
-              </button>
-            )}
-            {canEdit && schedule.state === 'DRAFT_PUBLISHED' && (
-              <button
-                type="button"
-                className="slot-request__btn slot-request__btn--primary"
-                disabled={busy || draftBlocked || voting === 'OPEN'}
-                title={voting === 'OPEN' ? 'Turn voting off first' : (draftBlocked ? 'Fix the checks first' : undefined)}
-                onClick={() => setConfirm('final')}
-              >
-                Publish Final
-              </button>
-            )}
-          </div>
+          {!canEdit && schedule.state !== 'WORKING' && <StatusText tone={STATE_TONES[schedule.state]}>{STATE_LABELS[schedule.state]}</StatusText>}
+          {canEdit && schedule.state !== 'FINAL_PUBLISHED' && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={draftOn}
+              aria-label={stage === 'draft' ? 'Publish draft' : 'Publish final'}
+              className={`switch exams__publish${draftOn ? ' is-on' : ''}`}
+              disabled={busy || draftOn}
+              title={publishTitle}
+              onClick={publish}
+            >
+              <span className="switch__knob" aria-hidden="true" />
+            </button>
+          )}
         </div>
-
-        {checksBox}
 
         <div className="acct-tabs" role="tablist" aria-label="Exam schedule sections">
           {TABS.map(([key, label]) => (
@@ -384,156 +310,114 @@ export default function ExamScheduleDetails({ canEdit = false }) {
         </div>
 
         <div id="exam-tabpanel" role="tabpanel" aria-labelledby={`exam-tab-${tab}`} className="acct-panel exams__panel">
-          {tab === 'courses' && (
-            <Table
-              columns={courseColumns}
-              data={courseRows}
-              keyField="courseCode"
-              minWidth={860}
-              emptyMessage="This term has no published course offerings, so there is nothing to schedule."
-            />
-          )}
+          {tab === 'schedule' && (
+            <>
+              <section className="slot-requests__filters filter-bar" aria-label="Course filters">
+                {!locked && (
+                  <div className="filter-bar__field filter-bar__field--grow exams__course-field">
+                    <label htmlFor="exam-course">Course</label>
+                    <Dropdown
+                      id="exam-course"
+                      ariaLabel="Course"
+                      placeholder="Select course"
+                      noun="courses"
+                      searchable
+                      clearable
+                      options={courseOptions}
+                      value={chosen ? courseCode : ''}
+                      onChange={setCourseCode}
+                    />
+                  </div>
+                )}
+                <div className="filter-bar__field filter-bar__field--grow">
+                  <label htmlFor="exam-semester">Semester</label>
+                  <Dropdown
+                    id="exam-semester"
+                    ariaLabel="Semester"
+                    noun="semesters"
+                    options={[{ value: '', label: 'All semesters' }, ...semesterOptions.map((n) => ({ value: String(n), label: `Semester ${n}` }))]}
+                    value={semester}
+                    onChange={setSemester}
+                  />
+                </div>
+                <div className="filter-bar__field filter-bar__field--grow">
+                  <label htmlFor="exam-course-type">Course type</label>
+                  <Dropdown id="exam-course-type" ariaLabel="Course type" options={COURSE_TYPES} value={courseType} onChange={setCourseType} />
+                </div>
+                {!locked && (
+                  <div className="filter-bar__actions">
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn--lg icon-btn--outlined"
+                      disabled={busy || unplaced === 0}
+                      title={unplaced === 0 ? 'Every course already has its exam' : 'Suggest schedule: add every course that has no exam yet'}
+                      aria-label="Suggest schedule: add every course that has no exam yet"
+                      onClick={suggest}
+                    >
+                      <LightbulbIcon />
+                    </button>
+                  </div>
+                )}
+              </section>
 
-          {tab === 'timetable' && (
-            <ExamTimetable type={type} placements={schedule.placements} days={days} ariaLabel={`${TYPE_LABELS[type]} timetable`} />
+              <div className={locked ? undefined : 'template-builder__grid'}>
+                <ExamTimetable
+                  type={type}
+                  slots={slotsOf(type)}
+                  days={days}
+                  items={schedule.placements.filter((p) => matchesFilters(p.courseCode))}
+                  renderItem={renderPlaced}
+                  renderAdd={renderAdd}
+                  ariaLabel={`${TYPE_LABELS[type]} schedule`}
+                />
+              </div>
+            </>
           )}
 
           {tab === 'voting' && (
             <>
               <div className="exams__voting">
-                <p className="exams__voting-text">{votingText}</p>
-                <div className="exams__voting-control">
-                  <StatusText tone={VOTING_TONES[voting]}>{VOTING_LABELS[voting]}</StatusText>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={voting === 'OPEN'}
-                      aria-label="Voting"
-                      className={`switch${voting === 'OPEN' ? ' is-on' : ''}`}
-                      disabled={switchDisabled}
-                      title={switchTitle}
-                      onClick={() => setConfirm(voting === 'OPEN' ? 'close' : 'open')}
-                    >
-                      <span className="switch__knob" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
+                <p className="exams__voting-text">{votingText || 'There are no results yet. They appear here once voting is on.'}</p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={voting === 'OPEN'}
+                    aria-label="Voting"
+                    className={`switch${voting === 'OPEN' ? ' is-on' : ''}`}
+                    disabled={switchDisabled}
+                    title={switchTitle}
+                    onClick={() => setConfirm(voting === 'OPEN' ? 'close' : 'open')}
+                  >
+                    <span className="switch__knob" aria-hidden="true" />
+                  </button>
+                )}
               </div>
-              {results && voting !== 'NOT_STARTED' && (
-                <p className="exams__summary">{results.voters} of {results.registeredStudents} registered students have voted.</p>
-              )}
-              {voting === 'NOT_STARTED' ? (
-                <p className="exams__empty">There are no results yet. They appear here once voting is on.</p>
-              ) : (
-                <Table columns={resultColumns} data={resultRows} keyField="courseCode" minWidth={960} emptyMessage="No results yet." />
+              {voting !== 'NOT_STARTED' && (
+                (results?.rows.length
+                  ? <VoteResultsChart rows={results.rows} />
+                  : <p className="exams__empty">{results ? 'No course can be voted on in this schedule.' : 'Loading results…'}</p>)
               )}
             </>
           )}
 
-          {tab === 'history' && (
-            <>
-              <section className="slot-requests__filters filter-bar" aria-label="History filters">
-                <div className="filter-bar__field filter-bar__field--grow">
-                  <label htmlFor="exam-history-search">Search</label>
-                  <input
-                    id="exam-history-search"
-                    type="search"
-                    value={historySearch}
-                    onChange={(e) => setHistorySearch(e.target.value)}
-                    placeholder="Course code or staff name"
-                    autoComplete="off"
-                  />
-                </div>
-                <Filter className="filter-bar__field filter-bar__field--fixed exams__event" label="Event" options={HISTORY_ACTIONS} selected={historyAction} onChange={setHistoryAction} />
-              </section>
-              <Table
-                columns={historyColumns}
-                data={(history || []).map((entry) => ({ ...entry, change: '' }))}
-                keyField="_id"
-                minWidth={860}
-                emptyMessage={history ? 'No changes have been recorded yet.' : 'Loading history…'}
-              />
-            </>
-          )}
         </div>
       </article>
 
-      {/* Place or move one exam */}
-      {placing && (
+      {issues.length > 0 && (
         <ConfirmDialog
-          idPrefix="place-exam"
-          title={`${placing.course.placed ? 'Move' : 'Place'} the exam of ${placing.course.courseCode}`}
-          description={type === 'FINAL' ? 'A final is placed at 11:00 or 14:30, and its second-chance midterm goes with it on the same day.' : 'A midterm is 2 hours. Exam days are Saturday to Thursday.'}
-          tone="primary"
-          confirmLabel={placing.course.placed ? 'Move' : 'Place'}
-          confirmDisabled={!placing.date || !placing.slot || busy}
+          idPrefix="exam-publish-issues"
+          title="Fix before publishing"
+          tone="dark"
+          cancelLabel={null}
+          confirmLabel={null}
           showClose
-          busy={busy}
-          onCancel={() => setPlacing(null)}
-          onConfirm={async () => {
-            if (await run(() => examScheduleService.place(id, { courseCode: placing.course.courseCode, date: placing.date, slot: placing.slot }))) setPlacing(null);
-          }}
+          onCancel={() => setIssues([])}
         >
-          <div className="confirm-dialog__group">
-            <span className="confirm-dialog__label">Date</span>
-            <Dropdown ariaLabel="Exam date" placeholder="Choose a date" options={days.map((day) => ({ value: day, label: formatExamDate(day) }))} value={placing.date} noun="exam days" onChange={(date) => setPlacing((prev) => ({ ...prev, date }))} />
-          </div>
-          <div className="confirm-dialog__group">
-            <span className="confirm-dialog__label">Time slot</span>
-            <Dropdown ariaLabel="Time slot" placeholder="Choose a time slot" options={placeSlots.map((slot) => ({ value: slot.key, label: slotLabel(slot) }))} value={placing.slot} onChange={(slot) => setPlacing((prev) => ({ ...prev, slot }))} />
-          </div>
+          <ul className="template-builder__issues" aria-label="What is missing">
+            {issues.map((line) => <li key={line} className="template-builder__issue">{line}</li>)}
+          </ul>
         </ConfirmDialog>
-      )}
-
-      {/* Swap two exams */}
-      {swapping && (
-        <ConfirmDialog
-          idPrefix="swap-exam"
-          title={`Swap the exam of ${swapping.course.courseCode}`}
-          description="The two courses exchange their dates and time slots."
-          tone="primary"
-          confirmLabel="Swap"
-          confirmDisabled={!swapping.other || busy}
-          showClose
-          busy={busy}
-          onCancel={() => setSwapping(null)}
-          onConfirm={async () => {
-            if (await run(() => examScheduleService.swap(id, { courseA: swapping.course.courseCode, courseB: swapping.other }))) setSwapping(null);
-          }}
-        >
-          <div className="confirm-dialog__group">
-            <span className="confirm-dialog__label">Swap with</span>
-            <Dropdown
-              ariaLabel="Swap with"
-              placeholder="Choose a course"
-              noun="courses"
-              options={placedRows
-                .filter((c) => c.courseCode !== swapping.course.courseCode)
-                .map((c) => ({ value: c.courseCode, label: `${c.courseCode} · ${placeText(type, examsOfCourse(type, schedule.placements, c.courseCode).main)}` }))}
-              value={swapping.other}
-              onChange={(other) => setSwapping((prev) => ({ ...prev, other }))}
-            />
-          </div>
-        </ConfirmDialog>
-      )}
-
-      {/* Clear an exam */}
-      {clearing && (
-        <ConfirmDialog
-          idPrefix="clear-exam"
-          title={`Clear the exam of ${clearing.courseCode}?`}
-          description="The course goes back to having no exam in this schedule."
-          tone="danger"
-          confirmLabel="Clear"
-          busy={busy}
-          onCancel={() => setClearing(null)}
-          onConfirm={async () => {
-            const row = clearing;
-            setClearing(null);
-            await run(() => examScheduleService.clear(id, row.courseCode));
-          }}
-        />
       )}
 
       {/* Publish, turn voting on or off */}
@@ -553,38 +437,6 @@ export default function ExamScheduleDetails({ canEdit = false }) {
         />
       )}
 
-      {/* Keep or change an exam after voting */}
-      {deciding && (
-        <ConfirmDialog
-          idPrefix="decide-exam"
-          title={`Decide on the exam of ${deciding.row.courseCode}`}
-          description={`${deciding.row.requests} of ${deciding.row.registered} registered students asked for it to be moved. To change it, first move or swap the exam on the Courses tab, then record the change here.`}
-          tone="primary"
-          confirmLabel="Save Decision"
-          confirmDisabled={!deciding.decision || busy}
-          showClose
-          busy={busy}
-          onCancel={() => setDeciding(null)}
-          onConfirm={async () => {
-            const target = deciding;
-            const ok = await run(() => examScheduleService.decide(id, target.row.courseCode, { decision: target.decision, note: target.note }));
-            if (ok) setDeciding(null);
-          }}
-        >
-          <div className="confirm-dialog__group" role="radiogroup" aria-label="Decision">
-            {[['KEPT', 'Keep the exam where it is'], ['CHANGED', 'Change the exam (it has been moved)']].map(([value, label]) => (
-              <label key={value} className={`confirm-dialog__option${deciding.decision === value ? ' is-selected' : ''}`}>
-                <input type="radio" name="exam-decision" checked={deciding.decision === value} onChange={() => setDeciding((prev) => ({ ...prev, decision: value }))} />
-                <span><strong>{label}</strong></span>
-              </label>
-            ))}
-          </div>
-          <div className="confirm-dialog__group">
-            <label className="confirm-dialog__label" htmlFor="exam-decision-note">Note (optional)</label>
-            <textarea id="exam-decision-note" className="exams__dialog-note" value={deciding.note} maxLength={500} onChange={(e) => setDeciding((prev) => ({ ...prev, note: e.target.value }))} />
-          </div>
-        </ConfirmDialog>
-      )}
     </section>
   );
 }

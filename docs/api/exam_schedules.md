@@ -29,15 +29,18 @@ Staff get every schedule, students and advisors only those with a published vers
 Body `{ type, startDate, endDate }` for the active term. `201` with the schedule. `400` unknown type, dates not Saturday-Thursday, backwards, or outside the term; `404` no active term; `409` the term already has that schedule.
 
 ### `GET /:id` (any of the four roles) - Reqs. 162, 163, 164
-- Staff: the working copy: everything in the list item plus `locked`, `placements[]`, `courses[]` (the term's published offerings with `placed` and `registered`), `checks`, `draftPlacements[]`, `decisions[]`.
-- Advisor: `{ ...summary, version, placements, decisions, student }` of the latest published version; `?studentId=<student id>` narrows it to one of their own advisees (`403` for any other student).
-- Student: the same limited to their own registered courses, plus `votableCourses[]` and `myVote[]`.
+- Staff: the working copy: everything in the list item plus `locked`, `placements[]`, `courses[]` (the term's published offerings without HUMA courses and without the courses that have no exam of this type (`constants/examSlots.js` `NO_EXAM_COURSES`), each with `courseType`, `semesters`, `major`, `placed` and `registered`), `checks`, `sharedStudents[{ courses[2], students }]` (course pairs some students take both of), `draftPlacements[]`, `decisions[]`.
+- Advisor: `{ ...summary, version, placements, decisions, courses[{ courseCode, courseType, semesters }], student }` of the latest published version; `?studentId=<student id>` narrows it to one of their own advisees (`403` for any other student).
+- Student: the same limited to their own registered courses, plus `courses[{ courseCode, semesters }]`, `votableCourses[]` (without courses shared between semesters) and `myVote[]`.
 - `404` when it is not published yet (students and advisors).
 
 A placement: `{ courseCode, courseName, kind: 'MIDTERM' | 'FINAL' | 'MAKEUP', date, slot }`. `checks`: `{ ok, missing[], unknown[], clashes[{ date, slot, courses[2], students }] }`.
 
 ### `PUT /:id/placements` (COORDINATOR) - Reqs. 157, 158, 159
 Body `{ courseCode, date, slot }`: places or moves the exam. A final goes in `F2` or `F3` and takes its second-chance midterm (`F1` / `F4`) along. `400` course not offered, date outside the period or a Friday, wrong slot (a second-chance slot cannot be chosen directly); `409` the final version is published. Returns the working copy.
+
+### `POST /:id/suggest` (COORDINATOR) - Reqs. 157, 158
+No body. Places every course that has no exam in a default slot (never two courses with a shared student in one slot) and keeps what is already placed. Returns the working copy; a course with no clash-free slot stays in `checks.missing`. `409` the final version is published.
 
 ### `POST /:id/swap` (COORDINATOR) - Req. 159
 Body `{ courseA, courseB }`: the two courses exchange dates and slots. `400` either is not placed, or the same course twice.
@@ -55,13 +58,13 @@ Only on a published draft version, once. Notifies every active student, advisor,
 `409` unless voting is on. Closes it for good; notifies everyone (event `CLOSED`).
 
 ### `PUT /:id/vote` and `DELETE /:id/vote` (STUDENT) - Req. 168
-Body `{ courses: [courseCode] }`: the courses whose exam the student wants moved (an empty list withdraws the vote). Only own registered courses of the published draft version; `409` unless voting is on.
+Body `{ courses: [courseCode] }`: the courses whose exam the student wants moved (an empty list withdraws the vote). Only own registered courses of the published draft version; `409` unless voting is on. A course whose offering is open to groups of more than one semester is shared and is refused with `400`.
 
 ### `GET /:id/results` (COORDINATOR, ADMINISTRATOR) - Req. 173
-`{ voting, registeredStudents, voters, rows: [{ courseCode, courseName, date, slot, registered, requests, percent, decision, note, moved }] }`. Counts only.
+`{ voting, registeredStudents, voters, rows: [{ courseCode, courseName, semester, date, slot, registered, requests, percent, decision, note, moved }] }`. Counts only. Shared courses have no row.
 
 ### `PUT /:id/decisions/:courseCode` (COORDINATOR) - Req. 174
-Body `{ decision: 'KEPT' | 'CHANGED', note? }`. Only after voting is off and for a course with move requests. `CHANGED` needs the exam to have been moved since the draft version; `KEPT` needs it not to have been.
+Body `{ decision: 'KEPT' | 'CHANGED', note? }`. Only after voting is off and for a course with move requests. `CHANGED` needs the exam to have been moved since the draft version; `KEPT` needs it not to have been. No page calls this since the interface review.
 
 ### `POST /:id/publish-final` (COORDINATOR) - Reqs. 175, 176
 Needs a published draft version, voting not on, passing checks and (when set) a date not past the final submission date. Records a decision for voted courses without one, then publishes version 2 and notifies everyone (event `PUBLISHED`). The schedule is locked afterwards (`409` on any change).

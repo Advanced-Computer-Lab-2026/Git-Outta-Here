@@ -1,22 +1,13 @@
-import React, { useMemo } from 'react';
-import { formatExamDay, KIND_LABELS, slotsOf, byCode } from '../../utils/examFormat';
+import React from 'react';
+import { formatExamDay, KIND_LABELS, byCode } from '../../utils/examFormat';
 import '../schedule/adminSchedule.css';
 
 /**
- * The exam timetable: one row per exam date, one column per slot of the schedule, the same table look as the weekly
- * schedule. A booked cell shows the course code, its name and, on a Finals schedule, whether it is the final or the
- * second-chance midterm. `days` lists the rows to show (the whole period for the Coordinator); without it only the
- * dates that have an exam are shown.
+ * An exam grid: one row per exam date, one column per slot, the same table look as the Group Schedules grids. `items`
+ * are placed by their `date` and `slot`; `renderItem` draws a card and `renderAdd(date, slot)` may add an action under the
+ * cards of a cell (shown while the cell is hovered or focused).
  */
-export default function ExamTimetable({ type, placements = [], days = null, courseNames = null, ariaLabel = 'Exam timetable' }) {
-  const slots = slotsOf(type);
-  const rows = useMemo(() => {
-    const dates = days || [...new Set(placements.map((p) => p.date))].sort();
-    return dates;
-  }, [days, placements]);
-
-  if (!rows.length) return <p className="exams__empty">No exams are placed yet.</p>;
-
+export default function ExamTimetable({ type, slots, days, items = [], renderItem, renderAdd, ariaLabel = 'Exam timetable' }) {
   return (
     <div className="admin-schedule__table-scroll">
       <table className="admin-schedule__table exams__timetable" aria-label={ariaLabel}>
@@ -32,21 +23,25 @@ export default function ExamTimetable({ type, placements = [], days = null, cour
           </tr>
         </thead>
         <tbody>
-          {rows.map((date) => (
+          {days.map((date) => (
             <tr key={date}>
               <th scope="row" className="admin-schedule__day">{formatExamDay(date)}</th>
               {slots.map((slot) => {
-                const inCell = placements.filter((p) => p.date === date && p.slot === slot.key).sort((a, b) => byCode(a.courseCode, b.courseCode));
+                const inCell = items.filter((item) => item.date === date && item.slot === slot.key).sort((a, b) => byCode(a.courseCode, b.courseCode));
+                const add = renderAdd?.(date, slot) || null;
                 return (
                   <td key={slot.key} className={inCell.length ? 'is-booked' : undefined}>
-                    {inCell.map((p) => (
-                      <div className="admin-schedule__slot" key={`${p.courseCode}-${p.kind}`}>
-                        <strong>{p.courseCode}</strong>
-                        {(p.courseName || courseNames?.get?.(p.courseCode)) && (
-                          <span className="admin-schedule__slot-name">{p.courseName || courseNames.get(p.courseCode)}</span>
-                        )}
+                    {inCell.length > 0 && (
+                      <div className="admin-slot-schedule__stack">
+                        {inCell.map((item, index) => (
+                          <React.Fragment key={`${item.courseCode}-${item.kind}`}>
+                            {index > 0 && <div className="admin-slot-schedule__divider" aria-hidden="true" />}
+                            {renderItem(item)}
+                          </React.Fragment>
+                        ))}
                       </div>
-                    ))}
+                    )}
+                    {add}
                   </td>
                 );
               })}
