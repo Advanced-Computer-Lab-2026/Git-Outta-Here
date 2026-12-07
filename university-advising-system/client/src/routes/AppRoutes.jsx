@@ -70,6 +70,7 @@ import AdvisorSummerSchedulesPage from '../pages/advisor/AdvisorSummerSchedulesP
 import AdvisorOrdersPage from '../pages/advisor/OrdersPage';
 import AdvisorOrderDetailsPage from '../pages/advisor/OrderDetailsPage';
 import AdvisorFoodOrdersPage from '../pages/advisor/FoodOrdersPage';
+import AdvisorOutletMenuPage from '../pages/advisor/OutletMenuPage';
 
 // Coordinator Pages
 import CoordinatorDashboard from '../pages/coordinator/CoordinatorDashboard';
@@ -202,7 +203,8 @@ export default function AppRoutes() {
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
           <Route path="/advisor/mini-game" element={<AdvisorLayout><MiniGamePage /></AdvisorLayout>} />
           <Route path="/advisor/summer-schedules" element={<AdvisorLayout>{gate(<AdvisorSummerSchedulesPage />)}</AdvisorLayout>} />
-          <Route path="/advisor/food-orders" element={<AdvisorLayout><AdvisorFoodOrdersPage /></AdvisorLayout>} />
+          <Route path="/advisor/food-orders" element={<AdvisorLayout>{gate(<AdvisorFoodOrdersPage />)}</AdvisorLayout>} />
+          <Route path="/advisor/food-orders/outlets/:outletId/menu" element={<AdvisorLayout>{gate(<AdvisorOutletMenuPage />)}</AdvisorLayout>} />
         </Route>
 
         {/* Coordinator Routes */}
