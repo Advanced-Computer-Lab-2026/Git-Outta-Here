@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import StatusText from '../common/StatusText/StatusText';
 import ExamTimetable from './ExamTimetable';
+import PendingScheduleCard from '../schedule/PendingScheduleCard';
+import { VotingClosesText, useVotingEnd } from './VotingDeadline';
 import { SwapIcon, CheckIcon } from '../common/Icons/Icons';
 import { examScheduleService } from '../../services/examScheduleService';
 import { useToast } from '../../context/ToastContext';
@@ -15,8 +17,9 @@ import './exams.css';
 
 /**
  * Reqs. 162, 168, 169 — a student's published exams in the same grid the staff see, limited to their own registered
- * courses. While voting is on, a swap icon on an exam asks to move it; it then shows a check mark, and pressing that
- * withdraws the vote. A course shared between semesters has no icon, and the final version shows no vote marks. (Advisors have AdvisorExams.)
+ * courses. While voting is on, a swap icon on an exam asks to move it; it then shows a check mark, and hovering the
+ * exam offers Withdraw. A course shared between semesters has no icon. Once voting closes the draft is no longer shown,
+ * until the final version is published. (Advisors have AdvisorExams.)
  */
 export default function PublishedExams() {
   const { showError } = useToast();
@@ -53,6 +56,9 @@ export default function PublishedExams() {
 
   useEffect(() => { loadDetail(); }, [loadDetail]);
 
+  // At the voting deadline the draft goes away without a reload of the page.
+  useVotingEnd(detail?.votingEndsAt, () => { load(); loadDetail(); });
+
   if (error) {
     return (
       <div className="slot-request__state" role="alert">
@@ -65,7 +71,7 @@ export default function PublishedExams() {
   if (!schedules.length) {
     return (
       <section className="acct-page">
-        <article className="acct-card"><div className="acct-panel"><p className="exams__empty">No exam schedule has been published yet. It appears here as soon as the Coordinator publishes it.</p></div></article>
+        <PendingScheduleCard label="Exam schedule" title="No exam schedule yet" text="It appears here as soon as the Coordinator publishes it." />
       </section>
     );
   }
@@ -75,6 +81,7 @@ export default function PublishedExams() {
   const voted = new Set(current?.myVote || []);
   const votable = new Set(current?.votableCourses || []);
   const open = current?.voting === 'OPEN';
+  const awaitingFinal = Boolean(current?.awaitingFinal);
   const mainKind = activeType === 'FINAL' ? 'FINAL' : 'MIDTERM';
   const semesters = new Map((current?.courses || []).map((c) => [c.courseCode, c.semesters || []]));
   const changed = new Set((current?.decisions || []).filter((d) => d.decision === 'CHANGED').map((d) => d.courseCode));
@@ -93,31 +100,48 @@ export default function PublishedExams() {
     }
   };
 
-  // One control per course: on the midterm or final, not on its second-chance midterm.
-  const voteControl = (item) => {
-    if (item.kind !== mainKind || !votable.has(item.courseCode)) return null;
-    const chosen = voted.has(item.courseCode);
-    if (!open) {
-      // Once the final version is out the schedule is settled: no vote marks, as the Coordinator loses the x.
-      return chosen && summary.state !== 'FINAL_PUBLISHED' ? (
-        <span className="exams__vote-mark" title="You asked to move this exam" aria-label="You asked to move this exam"><CheckIcon /></span>
-      ) : null;
+  // One control per course: on the midterm or final, not on its second-chance midterm. After voting there is nothing to
+  // mark: the draft is gone, and the final version is settled.
+  const canVote = (item) => open && item.kind === mainKind && votable.has(item.courseCode);
+
+  // In the card's header: the swap icon asks to move the exam; once asked, a check mark says so.
+  const voteMark = (item) => {
+    if (!canVote(item)) return null;
+    if (voted.has(item.courseCode)) {
+      return <span className="exams__vote-mark" role="img" title="You asked to move this exam" aria-label="You asked to move this exam"><CheckIcon /></span>;
     }
-    const label = chosen ? `Withdraw your vote to move ${item.courseCode}` : `Ask to move ${item.courseCode} to another slot`;
+    const label = `Ask to move ${item.courseCode} to another slot`;
     return (
-      <button
-        type="button"
-        className={`icon-btn${chosen ? ' exams__vote-btn--on' : ''}`}
-        aria-pressed={chosen}
-        aria-label={label}
-        title={label}
-        disabled={saving}
-        onClick={() => toggleVote(item.courseCode)}
-      >
-        {chosen ? <CheckIcon /> : <SwapIcon />}
+      <button type="button" className="icon-btn" aria-label={label} title={label} disabled={saving} onClick={() => toggleVote(item.courseCode)}>
+        <SwapIcon />
       </button>
     );
   };
+
+  // Under an exam the student asked to move, shown on hover.
+  const withdrawButton = (item) => (canVote(item) && voted.has(item.courseCode) ? (
+    <button
+      type="button"
+      className="exams__add exams__withdraw"
+      aria-label={`Withdraw your vote to move ${item.courseCode}`}
+      disabled={saving}
+      onClick={() => toggleVote(item.courseCode)}
+    >
+      Withdraw
+    </button>
+  ) : null);
+
+  // Tabs only when there is a choice: with one schedule they would repeat the title.
+  const several = schedules.length > 1;
+  const closedTitle = 'Voting has closed';
+  const closedText = `The official ${TYPE_LABELS[activeType]} schedule appears here once it is published.`;
+  if (awaitingFinal && !several) {
+    return (
+      <section className="acct-page exams">
+        <PendingScheduleCard label="Exam schedule" title={closedTitle} text={closedText} />
+      </section>
+    );
+  }
 
   const renderExam = (item) => {
     const of = semesters.get(item.courseCode) || [];
@@ -125,11 +149,12 @@ export default function PublishedExams() {
       <div className={`admin-slot-schedule__card ${item.kind === 'MAKEUP' ? 'is-tutorial' : 'is-lecture'}`}>
         <div className="admin-slot-schedule__card-header">
           <strong className="admin-slot-schedule__card-title">{item.courseCode}</strong>
-          {voteControl(item)}
+          {voteMark(item)}
         </div>
         <span className="admin-slot-schedule__meta schedule-slots__slot-name">{item.courseName}</span>
         {of.length > 0 && <span className="admin-slot-schedule__meta">Semester {of.join(', ')}</span>}
         {changed.has(item.courseCode) && <span className="admin-slot-schedule__meta">Changed</span>}
+        {withdrawButton(item)}
       </div>
     );
   };
@@ -137,32 +162,42 @@ export default function PublishedExams() {
   return (
     <section className="acct-page exams">
       <article className="acct-card">
-        <div className="exams__head">
-          <div>
-            <h3 className="exams__title">{TYPE_LABELS[activeType]} · {summary.termName}</h3>
-            <p className="exams__meta">{formatPeriod(summary)}</p>
+        {!awaitingFinal && (
+          <div className="exams__head">
+            <div>
+              <h3 className="exams__title">{TYPE_LABELS[activeType]} · {summary.termName}</h3>
+              <p className="exams__meta">{formatPeriod(summary)}</p>
+            </div>
+            <StatusText tone={STATE_TONES[summary.state]}>{STATE_LABELS[summary.state]}</StatusText>
           </div>
-          <StatusText tone={STATE_TONES[summary.state]}>{STATE_LABELS[summary.state]}</StatusText>
-        </div>
+        )}
 
-        <div className="acct-tabs" role="tablist" aria-label="Exam schedules">
-          {schedules.map((s) => (
-            <button
-              key={s.type}
-              type="button"
-              role="tab"
-              aria-selected={activeType === s.type}
-              tabIndex={activeType === s.type ? 0 : -1}
-              className={`acct-tab${activeType === s.type ? ' is-active' : ''}`}
-              onClick={() => setType(s.type)}
-            >
-              {TYPE_LABELS[s.type]}
-            </button>
-          ))}
-        </div>
+        {several && (
+          <div className="acct-tabs" role="tablist" aria-label="Exam schedules">
+            {schedules.map((s) => (
+              <button
+                key={s.type}
+                type="button"
+                role="tab"
+                aria-selected={activeType === s.type}
+                tabIndex={activeType === s.type ? 0 : -1}
+                className={`acct-tab${activeType === s.type ? ' is-active' : ''}`}
+                onClick={() => setType(s.type)}
+              >
+                {TYPE_LABELS[s.type]}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="acct-panel exams__panel">
-          {!current ? <p className="exams__empty">Loading…</p> : !current.placements.length ? (
+          {open && current.votingEndsAt && <p className="exams__voting-text"><VotingClosesText endsAt={current.votingEndsAt} /></p>}
+          {!current ? <p className="exams__empty">Loading…</p> : awaitingFinal ? (
+            <div>
+              <h3 className="admin-schedule__calendar-title">{closedTitle}</h3>
+              <p className="pending-schedule-card__text">{closedText}</p>
+            </div>
+          ) : !current.placements.length ? (
             <p className="exams__empty">None of your registered courses has an exam in this schedule.</p>
           ) : (
             <ExamTimetable
