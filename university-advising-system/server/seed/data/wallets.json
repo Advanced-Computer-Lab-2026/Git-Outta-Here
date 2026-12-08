@@ -9,7 +9,7 @@
   {
     "studentId": "64-10002",
     "studentEmail": "sara.hassan@student.guc.edu.eg",
-    "balance": 3000,
+    "balance": 7000,
     "status": "ACTIVE",
     "transactions": [
       {
@@ -18,6 +18,12 @@
         "relatedRequest": "673c00000000000000000313",
         "resultingBalance": 3000,
         "date": "2026-03-12T14:00:00.000Z"
+      },
+      {
+        "amount": 4000,
+        "type": "refund",
+        "resultingBalance": 7000,
+        "date": "2026-12-08T10:00:00.000Z"
       }
     ]
   },
@@ -88,7 +94,7 @@
   {
     "studentId": "64-10010",
     "studentEmail": "dina.hatem@student.guc.edu.eg",
-    "balance": 3200,
+    "balance": 10000,
     "status": "ACTIVE",
     "transactions": [
       {
@@ -97,15 +103,28 @@
         "relatedRequest": "673c00000000000000000503",
         "daysAgo": 10,
         "resultingBalance": 3200
-      }
+      },
+      {
+    "amount": 6800,
+    "type": "refund",
+    "resultingBalance": 10000,
+    "date": "2026-12-08T10:00:00.000Z"
+  }
     ]
   },
   {
     "studentId": "64-10011",
     "studentEmail": "marwan.tamer@student.guc.edu.eg",
-    "balance": 0,
+    "balance": 6000,
     "status": "ACTIVE",
-    "transactions": []
+    "transactions": [
+      {
+      "amount": 6000,
+    "type": "refund",
+    "resultingBalance": 6000,
+    "date": "2026-12-08T10:00:00.000Z"
+      }
+    ]
   },
   {
     "studentId": "64-10100",
