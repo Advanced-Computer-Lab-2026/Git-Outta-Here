@@ -39,7 +39,7 @@
     "email": "hadwa.hassan@guc.edu.eg",
     "password": "Password123!",
     "role": "ADVISOR",
-    "status": "ACTIVE"
+    "status": "INACTIVE"
   },
   {
     "name": "Filius Flitwick",

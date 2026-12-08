@@ -1,7 +1,12 @@
 import api from './api';
 
 // Reqs. 156-177 — exam schedules (midterms and finals). Every call returns the `data` of the response.
-const unwrap = (response) => response.data?.data;
+// An open vote also gets `votingEndsAt`: its deadline on this computer's clock, from the time the server says is left.
+const stamp = (item) => (item && item.votingMsLeft != null ? { ...item, votingEndsAt: Date.now() + item.votingMsLeft } : item);
+const unwrap = (response) => {
+  const data = response.data?.data;
+  return Array.isArray(data) ? data.map(stamp) : stamp(data);
+};
 
 export const examScheduleService = {
   getSlots: async () => unwrap(await api.get('/exam-schedules/slots')),
@@ -13,14 +18,16 @@ export const examScheduleService = {
 
   // Coordinator: build the working copy.
   place: async (id, { courseCode, date, slot }) => unwrap(await api.put(`/exam-schedules/${id}/placements`, { courseCode, date, slot })),
+  swap: async (id, courseA, courseB) => unwrap(await api.post(`/exam-schedules/${id}/swap`, { courseA, courseB })),
   suggest: async (id) => unwrap(await api.post(`/exam-schedules/${id}/suggest`)),
   clear: async (id, courseCode) => unwrap(await api.delete(`/exam-schedules/${id}/placements/${encodeURIComponent(courseCode)}`)),
 
   // Coordinator: versions and voting.
-  publishDraft: async (id) => unwrap(await api.post(`/exam-schedules/${id}/publish-draft`)),
+  // With `durationMinutes`, voting starts in the same step.
+  publishDraft: async (id, durationMinutes) => unwrap(await api.post(`/exam-schedules/${id}/publish-draft`, { durationMinutes })),
   publishFinal: async (id) => unwrap(await api.post(`/exam-schedules/${id}/publish-final`)),
-  openVoting: async (id) => unwrap(await api.post(`/exam-schedules/${id}/voting/open`)),
-  closeVoting: async (id) => unwrap(await api.post(`/exam-schedules/${id}/voting/close`)),
+  // Voting closes by itself after `durationMinutes`.
+  openVoting: async (id, durationMinutes) => unwrap(await api.post(`/exam-schedules/${id}/voting/open`, { durationMinutes })),
 
   // Coordinator and Administrator: results.
   results: async (id) => unwrap(await api.get(`/exam-schedules/${id}/results`)),

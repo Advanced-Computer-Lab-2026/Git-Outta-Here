@@ -44,20 +44,65 @@
   gap: 16px;
 }
 
-/* The voting card: the switch and what it does, then the results. */
-.exams__voting {
-  display: flex;
-    align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
+/* The voting tab: what voting is doing, then the results. */
 .exams__voting-text {
   min-width: 0;
   margin: 0;
   color: #4b4739;
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* How long voting stays open, in the "Turn voting on?" dialog (which is drawn on the page body). */
+.exams__duration {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.exams__duration legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.exams__duration-fields {
+  display: flex;
+  gap: 16px;
+}
+
+.exams__duration label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b4739;
+  font-size: 14px;
+}
+
+.exams__duration input {
+  width: 72px;
+  padding: 8px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+}
+
+.exams__duration input:focus {
+  outline: none;
+  border-color: #6d5e0f;
+  box-shadow: 0 0 0 1px #6d5e0f;
+}
+
+.exams__duration p {
+  margin: 8px 0 0;
+  color: #7c7767;
+  font-size: 13px;
 }
 
 .exams__summary {
@@ -103,8 +148,15 @@
 }
 
 /* The publish switch is centred on the title line of the schedule's head. */
+/* The publish switch in the head, with what turning it on does beside it. */
 .exams__head .exams__publish {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* "Add CSEN 501" appears under a slot's exams while the slot is hovered or focused (always on touch screens). */
@@ -153,15 +205,47 @@
   border: 1.5px solid #6d5e0f;
 }
 
-/* The student's vote on an exam card: the swap icon, or a green check once asked. */
-.admin-slot-schedule__card-header .icon-btn.exams__vote-btn--on,
-.exams__vote-mark {
-  color: #43664e;
+/* Moving or swapping an exam: the icons of a card, Swap on the other cards and the Cancel link. */
+.exams__card-tools {
+  display: inline-flex;
+  gap: 4px;
 }
 
+.admin-slot-schedule__card-delete.exams__moving {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+  color: #6d5e0f;
+}
+
+/* Swap looks and appears like Move here (.exams__add), under the exam it trades places with. */
+.exams__swap {
+  margin-top: 8px;
+}
+
+.exams__cancel-move {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6d5e0f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exams__cancel-move:hover {
+  text-decoration: underline;
+}
+
+/* The student's vote on an exam card: the swap icon, or a green check once asked, with Withdraw (.exams__add) under
+   the exam while the slot is hovered. */
 .exams__vote-mark {
   display: inline-flex;
   padding: 0 8px;
+  color: #43664e;
+}
+
+.exams__withdraw {
+  margin-top: 8px;
 }
 
 /* Voting results: a bar graph of one semester, with arrows to the other semesters. */
