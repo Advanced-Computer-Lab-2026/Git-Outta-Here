@@ -1,4 +1,4 @@
-# Exam Schedules (Req. 156-177)
+# Exam Schedules (Req. 166-183)
 
 Contract: [`docs/api/exam_schedules.md`](../../api/exam_schedules.md). Requirements and workflow: [`docs/extra features/exam_schedules.md`](../../extra%20features/exam_schedules.md).
 
@@ -27,7 +27,7 @@ Contract: [`docs/api/exam_schedules.md`](../../api/exam_schedules.md). Requireme
 | `models/ExamSchedule.js` | term, type, period, the working-copy `placements`, the published `versions` (DRAFT version 1, FINAL version 2, each with a snapshot of the placements), `voting` (`NOT_STARTED` / `OPEN` / `CLOSED`, with `openedAt`, `closesAt`, `closedAt`) and `decisions`. Unique per term and type. |
 | `models/ExamVote.js` | one vote per student per schedule: the course codes to move. Unique per schedule and student. |
 | `models/ExamScheduleLog.js` | the history: action, course, before and after, version, note and the staff member (name, email, role) |
-| `models/AcademicTerm.js` | `examDates` (Req. 177), optional |
+| `models/AcademicTerm.js` | `examDates` (Req. 166), optional |
 
 ### 4. Terms
 `controllers/termController.js` reads `examDates` on create and update (`readExamDates`, `validateExamDates`): inside the term, in order, saved dates count too. Nothing changes for a request that does not send them.

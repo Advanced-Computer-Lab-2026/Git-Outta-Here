@@ -1,4 +1,4 @@
-# Exam Schedules Frontend (Req. 156-177)
+# Exam Schedules Frontend (Req. 166-183)
 
 Requirements and workflow: [`docs/extra features/exam_schedules.md`](../../extra%20features/exam_schedules.md). API: [`docs/api/exam_schedules.md`](../../api/exam_schedules.md).
 

@@ -31,7 +31,7 @@ Creates and maintains the academic terms (Winter, Spring, Summer) with their dat
 }
 ```
 
-`examDates` (Req. 177) is optional: the dates by which the Coordinator publishes the draft and the final version of the Midterms and of the Finals exam schedule (see [exam_schedules.md](exam_schedules.md)). Each is a date or `null` (no deadline). They must fall inside the term and be in the order midtermDraft, midtermFinal, finalsDraft, finalsFinal (a date sent alone is compared with the ones already saved), otherwise `400`. A request that does not send `examDates` leaves them as they are.
+`examDates` (Req. 166) is optional: the dates by which the Coordinator publishes the draft and the final version of the Midterms and of the Finals exam schedule (see [exam_schedules.md](exam_schedules.md)). Each is a date or `null` (no deadline). They must fall inside the term and be in the order midtermDraft, midtermFinal, finalsDraft, finalsFinal (a date sent alone is compared with the ones already saved), otherwise `400`. A request that does not send `examDates` leaves them as they are.
 A Summer term (`termType: "SUMMER"`, set from the name) also has:
 ```json
 {
