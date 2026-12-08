@@ -1,6 +1,7 @@
 // Requirements 156-177: exam schedules (midterms and finals): build, publish, vote, decide, history, notifications
 const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 const { hasExam } = require('../../../server/constants/examSlots');
+const { runExamVotingJobs } = require('../../../server/services/examVotingService');
 
 const BASE = '/api/exam-schedules';
 // The seed dates the terms from today, so every date below is worked out from the term itself.
@@ -294,10 +295,27 @@ describe('Req 167-173: voting', () => {
     expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[0]] })).status).toBe(409);
   });
 
+  test('TC-EX-67: voting needs a time from 2 minutes to 48 hours that ends before the final submission date', async () => {
+    const open = (body) => api.post(`${BASE}/${midterm}/voting/open`, coordinator, body);
+    for (const durationMinutes of [undefined, 1, 2881, 2.5, '60']) {
+      // eslint-disable-next-line no-await-in-loop
+      expect((await open({ durationMinutes })).status).toBe(400);
+    }
+    const past = `${addDays(ymd(term.termStart), 3)}T23:59:59.000Z`;
+    expect((await api.put(`/api/terms/${term._id}`, admin, { examDates: { midtermDraft: null, midtermFinal: past } })).status).toBe(200);
+    const late = await open({ durationMinutes: 60 });
+    expect(late.status).toBe(400);
+    expect(late.body.message).toMatch(/final submission date/);
+    expect((await api.put(`/api/terms/${term._id}`, admin, { examDates: { midtermFinal: null } })).status).toBe(200);
+    expect((await detail(midterm)).voting).toBe('NOT_STARTED');
+  });
+
   test('TC-EX-42: turning voting on tells every student (also one with no schedule), advisor, coordinator and administrator', async () => {
-    const res = await api.post(`${BASE}/${midterm}/voting/open`, coordinator);
+    const res = await api.post(`${BASE}/${midterm}/voting/open`, coordinator, { durationMinutes: 60 });
     expect(res.status).toBe(200);
     expect(res.body.data.voting).toBe('OPEN');
+    expect(res.body.data.votingMsLeft).toBeGreaterThan(59 * 60 * 1000);
+    expect(res.body.data.votingMsLeft).toBeLessThanOrEqual(60 * 60 * 1000);
     const ahmedUser = await model('User').findOne({ email: A.ahmed.email });
     const minaUser = await model('User').findOne({ email: A.advisorMina.email });
     const coordinatorUser = await model('User').findOne({ email: A.coordinator.email });
@@ -364,22 +382,45 @@ describe('Req 167-173: voting', () => {
     expect((await api.get(`${BASE}/${midterm}/results`, ahmedToken)).status).toBe(403);
   });
 
-  test('TC-EX-47: a decision waits until voting is off', async () => {
+  test('TC-EX-47: a decision waits until voting closes', async () => {
     expect((await api.put(`${BASE}/${midterm}/decisions/${encodeURIComponent(mine[0])}`, coordinator, { decision: 'KEPT' })).status).toBe(409);
     expect((await api.post(`${BASE}/${midterm}/publish-final`, coordinator)).status).toBe(409); // voting is still on
   });
 
-  test('TC-EX-48: turning voting off tells everyone, and it cannot be turned on again', async () => {
-    const res = await api.post(`${BASE}/${midterm}/voting/close`, coordinator);
-    expect(res.status).toBe(200);
-    expect(res.body.data.voting).toBe('CLOSED');
+  test('TC-EX-68: a running vote has no way to be closed early', async () => {
+    expect((await api.post(`${BASE}/${midterm}/voting/close`, coordinator)).status).toBe(404);
+    await runExamVotingJobs();
+    expect((await detail(midterm)).voting).toBe('OPEN');
+  });
+
+  test('TC-EX-48: voting closes at its deadline, tells everyone once, and cannot be turned on again', async () => {
+    await model('ExamSchedule').updateOne({ _id: midterm }, { $set: { 'voting.closesAt': new Date(Date.now() - 1000) } });
+    // The deadline holds even before the scheduled job runs.
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[1]] })).status).toBe(409);
+    await runExamVotingJobs();
+    expect((await detail(midterm)).voting).toBe('CLOSED');
     const ahmedUser = await model('User').findOne({ email: A.ahmed.email });
     const adminUser = await model('User').findOne({ email: A.admin.email });
     expect(await notificationsOf(ahmedUser._id, 'CLOSED')).toHaveLength(1);
     expect(await notificationsOf(adminUser._id, 'CLOSED')).toHaveLength(1);
-    expect((await api.post(`${BASE}/${midterm}/voting/open`, coordinator)).status).toBe(409);
-    expect((await api.post(`${BASE}/${midterm}/voting/close`, coordinator)).status).toBe(409);
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[1]] })).status).toBe(409);
+    expect((await api.post(`${BASE}/${midterm}/voting/open`, coordinator, { durationMinutes: 60 })).status).toBe(409);
+    const entry = await model('ExamScheduleLog').findOne({ schedule: midterm, action: 'VOTING_CLOSED' }).lean();
+    expect(entry.actor).toMatchObject({ fullName: 'System', role: 'SYSTEM' });
+  });
+
+  test('TC-EX-69: after voting closes a student sees no draft, while advisors and staff still do', async () => {
+    const student = (await api.get(`${BASE}/${midterm}`, ahmedToken)).body.data;
+    expect(student).toMatchObject({ awaitingFinal: true, placements: [], myVote: [], votableCourses: [] });
+    expect((await api.get(`${BASE}/${midterm}`, mina)).body.data.placements.length).toBeGreaterThan(0);
+    expect((await detail(midterm)).placements.length).toBeGreaterThan(0);
+  });
+
+  test('TC-EX-70: a vote opened without a deadline is given 48 hours', async () => {
+    await model('ExamSchedule').updateOne({ _id: midterm }, { $set: { 'voting.status': 'OPEN', 'voting.closesAt': null } });
+    const view = await detail(midterm);
+    expect(view.voting).toBe('OPEN');
+    expect(view.votingMsLeft).toBeGreaterThan(47 * 60 * 60 * 1000);
+    await model('ExamSchedule').updateOne({ _id: midterm }, { $set: { 'voting.status': 'CLOSED' } });
   });
 });
 
@@ -447,6 +488,21 @@ describe('Req 174, 175, 176: decisions and the final version', () => {
     const final = await api.post(`${BASE}/${finals}/publish-final`, coordinator);
     expect(final.status).toBe(200);
     expect(final.body.data.voting).toBe('NOT_STARTED');
+  });
+});
+
+describe('Req 161, 167: publishing the draft and starting voting in one step', () => {
+  test('TC-EX-72: a refused voting time publishes nothing; a valid one publishes and opens voting', async () => {
+    await model('ExamSchedule').updateOne({ _id: finals }, { $set: { versions: [], decisions: [], voting: { status: 'NOT_STARTED' } } });
+    const publish = (body) => api.post(`${BASE}/${finals}/publish-draft`, coordinator, body);
+    expect((await publish({ durationMinutes: 1 })).status).toBe(400);
+    expect(await detail(finals)).toMatchObject({ state: 'WORKING', voting: 'NOT_STARTED' });
+    const res = await publish({ durationMinutes: 30 });
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ state: 'DRAFT_PUBLISHED', voting: 'OPEN' });
+    expect(res.body.data.votingMsLeft).toBeGreaterThan(29 * 60 * 1000);
+    const actions = await model('ExamScheduleLog').find({ schedule: finals, action: 'VOTING_OPENED' }).lean();
+    expect(actions).toHaveLength(1);
   });
 });
 

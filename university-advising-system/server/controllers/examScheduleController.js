@@ -10,9 +10,9 @@ const User = require('../models/User');
 const ExamSchedule = require('../models/ExamSchedule');
 const ExamVote = require('../models/ExamVote');
 const ExamScheduleLog = require('../models/ExamScheduleLog');
-const notificationService = require('../services/notificationService');
 const templates = require('../services/notificationTemplates');
 const rules = require('../services/examScheduleRules');
+const examVoting = require('../services/examVotingService');
 const { EXAM_TYPES, MIDTERM_SLOTS, FINAL_SLOTS, primaryKind, hasExam } = require('../constants/examSlots');
 
 const norm = (code) => String(code || '').replace(/\s+/g, '').toUpperCase();
@@ -156,6 +156,11 @@ async function summarize(schedule, ctx) {
     endDate: schedule.endDate,
     state: stateOf(schedule),
     voting: schedule.voting?.status || 'NOT_STARTED',
+    // The deadline of an open or used vote. The time left comes from the server, so a wrong computer clock cannot move it.
+    votingClosesAt: schedule.voting?.closesAt || null,
+    votingMsLeft: schedule.voting?.status === 'OPEN' && schedule.voting.closesAt
+      ? Math.max(0, schedule.voting.closesAt.getTime() - Date.now())
+      : null,
     placedCourses: new Set(schedule.placements.filter((p) => p.kind === primaryKind(schedule.type)).map((p) => p.courseCode)).size,
     versions: schedule.versions.map((v) => ({ label: v.label, version: v.version, publishedAt: v.publishedAt })),
     deadlines: {
@@ -223,22 +228,6 @@ async function record(req, schedule, entry) {
   }
 }
 
-/** Reqs. 171, 172, 176 — every active student, advisor, coordinator and administrator, 50 at a time. */
-async function broadcast(payload) {
-  try {
-    const users = await User.find({ status: 'ACTIVE', role: { $in: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'] } })
-      .select('_id')
-      .lean();
-    const ids = users.map((u) => u._id);
-    for (let i = 0; i < ids.length; i += 50) {
-      // eslint-disable-next-line no-await-in-loop
-      await notificationService.notifyMany({ ...payload, userIds: ids.slice(i, i + 50) });
-    }
-  } catch (err) {
-    console.error('[exam schedules] Broadcast failed:', err.message);
-  }
-}
-
 // ── Helpers shared by the endpoints ──────────────────────────────────────────
 
 async function loadSchedule(req, res) {
@@ -246,7 +235,9 @@ async function loadSchedule(req, res) {
     errorResponse(res, 'Exam schedule not found', 404);
     return null;
   }
-  const schedule = await ExamSchedule.findById(req.params.id);
+  let schedule = await ExamSchedule.findById(req.params.id);
+  // A vote past its deadline is closed before anything reads it, so a late vote is refused to the second.
+  if (schedule && await examVoting.closeIfDue(schedule)) schedule = await ExamSchedule.findById(req.params.id);
   if (!schedule) {
     errorResponse(res, 'Exam schedule not found', 404);
     return null;
@@ -269,7 +260,12 @@ exports.getSlots = (req, res) => successResponse(res, { midterm: MIDTERM_SLOTS, 
 exports.list = async (req, res, next) => {
   try {
     const filter = isStaff(req.user.role) ? {} : { 'versions.0': { $exists: true } };
-    const schedules = await ExamSchedule.find(filter).sort({ createdAt: -1 });
+    let schedules = await ExamSchedule.find(filter).sort({ createdAt: -1 });
+    const due = schedules.filter((s) => examVoting.needsAttention(s));
+    if (due.length) {
+      await Promise.all(due.map((s) => examVoting.closeIfDue(s)));
+      schedules = await ExamSchedule.find(filter).sort({ createdAt: -1 });
+    }
     const list = await Promise.all(schedules.map(summarize));
     return successResponse(res, list, 'Exam schedules fetched');
   } catch (err) { return next(err); }
@@ -308,6 +304,13 @@ exports.getOne = async (req, res, next) => {
     const version = latestVersion(schedule);
     if (!version) return errorResponse(res, 'This exam schedule is not published yet', 404);
     const base = await summarize(schedule);
+    // Once voting has closed, students see no schedule until the final version: the draft is out of date by then.
+    if (req.user.role === 'STUDENT' && schedule.voting.status === 'CLOSED' && !finalVersion(schedule)) {
+      return successResponse(res, {
+        ...publishedView(schedule, base, []),
+        awaitingFinal: true, votableCourses: [], courses: [], myVote: [],
+      }, 'The final version is not published yet');
+    }
     const courses = await termCourses(schedule);
     const mainKind = primaryKind(schedule.type);
 
@@ -443,7 +446,25 @@ exports.clear = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 161 — publish the draft version for students and advisors to view.
+/** Why voting cannot start with this duration, or null. */
+async function votingProblem(schedule, durationMinutes, now) {
+  const finalDeadline = await deadlineFor(schedule, 'FINAL');
+  return rules.validateVotingDuration({ durationMinutes, now, finalDeadline });
+}
+
+/** Marks voting open until the duration is over (the caller saves the schedule). */
+function startVoting(schedule, durationMinutes, now) {
+  schedule.voting = { status: 'OPEN', openedAt: now, closesAt: new Date(now.getTime() + durationMinutes * 60 * 1000), closedAt: null };
+}
+
+/** Records that voting started and tells everyone. */
+async function announceVoting(req, schedule, durationMinutes) {
+  await record(req, schedule, { action: 'VOTING_OPENED', note: `For ${durationMinutes} minutes` });
+  await examVoting.broadcast(templates.examVotingOpened({ examType: schedule.type, term: schedule.termName, closesAt: schedule.voting.closesAt }));
+}
+
+// Reqs. 161, 167 — publish the draft version for students and advisors to view. With `durationMinutes` voting starts in
+// the same step: everything is checked first and one save does both, so it is never left half done.
 exports.publishDraft = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -453,43 +474,40 @@ exports.publishDraft = async (req, res, next) => {
     if (deadline && new Date() > deadline) return errorResponse(res, 'The draft submission date for this exam schedule has passed', 409);
     const view = await staffView(schedule);
     if (!view.checks.ok) return errorResponse(res, `The schedule cannot be published yet: ${rules.describeChecks(view.checks)}`, 409, view.checks);
+    const now = new Date();
+    const durationMinutes = req.body?.durationMinutes;
+    const withVoting = durationMinutes !== undefined;
+    if (withVoting) {
+      const problem = await votingProblem(schedule, durationMinutes, now);
+      if (problem) return errorResponse(res, problem, 400);
+    }
     schedule.versions.push({
       label: 'DRAFT', version: 1, publishedAt: new Date(), publishedBy: req.user.id,
       placements: schedule.placements.map((p) => ({ ...p.toObject() })),
     });
+    if (withVoting) startVoting(schedule, durationMinutes, now);
     await schedule.save();
     await record(req, schedule, { action: 'DRAFT_PUBLISHED', version: 1 });
-    return successResponse(res, await staffView(schedule), 'Draft version published');
+    if (withVoting) await announceVoting(req, schedule, durationMinutes);
+    return successResponse(res, await staffView(schedule), withVoting ? 'Draft version published and voting is on' : 'Draft version published');
   } catch (err) { return next(err); }
 };
 
-// Req. 167 — turn voting on, once, on a published draft version.
+// Req. 167 — turn voting on, once, on a published draft version, for 2 minutes to 48 hours.
 exports.openVoting = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
     if (!schedule || locked(res, schedule)) return undefined;
     if (!draftVersion(schedule)) return errorResponse(res, 'Publish the draft version before turning voting on', 409);
     if (schedule.voting.status !== 'NOT_STARTED') return errorResponse(res, 'Voting has already been used for this schedule', 409);
-    schedule.voting = { status: 'OPEN', openedAt: new Date(), closedAt: null };
+    const now = new Date();
+    const durationMinutes = req.body?.durationMinutes;
+    const problem = await votingProblem(schedule, durationMinutes, now);
+    if (problem) return errorResponse(res, problem, 400);
+    startVoting(schedule, durationMinutes, now);
     await schedule.save();
-    await record(req, schedule, { action: 'VOTING_OPENED' });
-    await broadcast(templates.examVotingOpened({ examType: schedule.type, term: schedule.termName }));
+    await announceVoting(req, schedule, durationMinutes);
     return successResponse(res, await staffView(schedule), 'Voting is on');
-  } catch (err) { return next(err); }
-};
-
-// Req. 170 — turn voting off for good.
-exports.closeVoting = async (req, res, next) => {
-  try {
-    const schedule = await loadSchedule(req, res);
-    if (!schedule) return undefined;
-    if (schedule.voting.status !== 'OPEN') return errorResponse(res, 'Voting is not on', 409);
-    schedule.voting.status = 'CLOSED';
-    schedule.voting.closedAt = new Date();
-    await schedule.save();
-    await record(req, schedule, { action: 'VOTING_CLOSED' });
-    await broadcast(templates.examVotingClosed({ examType: schedule.type, term: schedule.termName }));
-    return successResponse(res, await staffView(schedule), 'Voting is off');
   } catch (err) { return next(err); }
 };
 
@@ -573,12 +591,12 @@ exports.results = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 174 — keep or change a course that received move requests, after voting is off.
+// Req. 174 — keep or change a course that received move requests, after voting closes.
 exports.decide = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
     if (!schedule || locked(res, schedule)) return undefined;
-    if (schedule.voting.status !== 'CLOSED') return errorResponse(res, 'Decisions can be made only after voting is turned off', 409);
+    if (schedule.voting.status !== 'CLOSED') return errorResponse(res, 'Decisions can be made only after voting closes', 409);
     const { courseCode } = req.params;
     const { decision, note } = req.body || {};
     if (!['KEPT', 'CHANGED'].includes(decision)) return errorResponse(res, 'Choose Keep or Change', 400);
@@ -598,14 +616,14 @@ exports.decide = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 175 — publish the final version once voting is off (or was never turned on).
+// Req. 175 — publish the final version once voting has closed (or was never turned on).
 exports.publishFinal = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
     if (!schedule) return undefined;
     if (finalVersion(schedule)) return errorResponse(res, 'The final version is already published', 409);
     if (!draftVersion(schedule)) return errorResponse(res, 'Publish the draft version first', 409);
-    if (schedule.voting.status === 'OPEN') return errorResponse(res, 'Turn voting off before publishing the final version', 409);
+    if (schedule.voting.status === 'OPEN') return errorResponse(res, 'Wait until voting closes before publishing the final version', 409);
     const deadline = await deadlineFor(schedule, 'FINAL');
     if (deadline && new Date() > deadline) return errorResponse(res, 'The final submission date for this exam schedule has passed', 409);
     const view = await staffView(schedule);
@@ -626,7 +644,7 @@ exports.publishFinal = async (req, res, next) => {
     });
     await schedule.save();
     await record(req, schedule, { action: 'FINAL_PUBLISHED', version: 2 });
-    await broadcast(templates.examFinalPublished({ examType: schedule.type, term: schedule.termName }));
+    await examVoting.broadcast(templates.examFinalPublished({ examType: schedule.type, term: schedule.termName }));
     return successResponse(res, await staffView(schedule), 'Final version published');
   } catch (err) { return next(err); }
 };

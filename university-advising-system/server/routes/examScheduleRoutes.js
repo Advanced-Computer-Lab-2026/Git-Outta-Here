@@ -24,7 +24,6 @@ router.delete('/:id/placements/:courseCode', auth, coordinator, controller.clear
 
 router.post('/:id/publish-draft', auth, coordinator, controller.publishDraft); // Req. 161
 router.post('/:id/voting/open', auth, coordinator, controller.openVoting); // Reqs. 167, 171
-router.post('/:id/voting/close', auth, coordinator, controller.closeVoting); // Reqs. 170, 172
 router.put('/:id/vote', auth, role(['STUDENT']), controller.vote); // Req. 168
 router.delete('/:id/vote', auth, role(['STUDENT']), controller.withdrawVote); // Req. 168
 router.get('/:id/results', auth, staff, controller.results); // Req. 173

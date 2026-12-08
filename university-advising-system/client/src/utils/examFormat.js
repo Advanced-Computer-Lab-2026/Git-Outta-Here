@@ -52,6 +52,38 @@ export const VOTING_LABELS = { NOT_STARTED: 'Voting not started', OPEN: 'Voting 
 export const VOTING_SHORT_LABELS = { NOT_STARTED: 'Not started', OPEN: 'On', CLOSED: 'Closed' };
 export const VOTING_TONES = { NOT_STARTED: 'muted', OPEN: 'pending', CLOSED: 'muted' };
 
+/** "Wed 9 Dec, 2:30 PM": when voting closes, on the reader's clock. */
+export function formatVotingClose(value) {
+  const date = new Date(value);
+  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${day}, ${time}`;
+}
+
+/** "23 h 12 min left", and with seconds in the last ten minutes. */
+export function formatTimeLeft(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  if (seconds >= 3600) return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min left`;
+  if (seconds >= 600) return `${Math.floor(seconds / 60)} min left`;
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s left`;
+}
+
+/**
+ * The voting time typed as hours and minutes: { minutes } when it can be used, { error } when it cannot, and neither
+ * while both fields are empty. The server checks the same limits.
+ */
+export function readVotingDuration(hours, minutes, finalDeadline) {
+  if (hours === '' && minutes === '') return {};
+  if (!/^\d*$/.test(hours) || !/^\d*$/.test(minutes)) return { error: 'Enter whole numbers.' };
+  if (Number(minutes) > 59) return { error: 'Minutes go from 0 to 59.' };
+  const total = Number(hours) * 60 + Number(minutes);
+  if (total < 2 || total > 48 * 60) return { error: 'Enter between 2 minutes and 48 hours.' };
+  if (finalDeadline && Date.now() + total * 60 * 1000 >= new Date(finalDeadline).getTime()) {
+    return { error: `Voting must close before the final submission date, ${formatVotingClose(finalDeadline)}.` };
+  }
+  return { minutes: total };
+}
+
 /** The exams of one course in a list of placements: its main exam and, for finals, the second-chance midterm. */
 export function examsOfCourse(type, placements, courseCode) {
   const own = placements.filter((p) => p.courseCode === courseCode);

@@ -5,11 +5,12 @@ import './PendingScheduleCard.css';
 /**
  * The schedule card while there is no schedule to show (a draft that is hidden or not saved yet, reopened, or not
  * created): title, a short note and the same icons the schedule card has, at its top right, so they never disappear.
- * Used by the student's weekly schedule and the student details pages of the Administrator, Coordinator and Advisor.
+ * Used by the student's weekly schedule and exam schedule, and the student details pages of the Administrator,
+ * Coordinator and Advisor.
  */
-export default function PendingScheduleCard({ title, text, actions = null }) {
+export default function PendingScheduleCard({ title, text, actions = null, label = 'Weekly calendar' }) {
   return (
-    <section className="admin-schedule__calendar-card acct-schedule__card pending-schedule-card" aria-label="Weekly calendar">
+    <section className="admin-schedule__calendar-card acct-schedule__card pending-schedule-card" aria-label={label}>
       <div className="weekly-schedule__card-tools no-print">{actions}</div>
       <h3 className="admin-schedule__calendar-title">{title}</h3>
       <p className="pending-schedule-card__text">{text}</p>

@@ -39,10 +39,11 @@ const ExamScheduleSchema = new mongoose.Schema({
   // The working copy: only the Coordinator (and, read only, the Administrator) sees it.
   placements: { type: [PlacementSchema], default: [] },
   versions: { type: [VersionSchema], default: [] },
-  // Req. 167, 170 — a toggle: off, on once, then closed for good (no second vote).
+  // Req. 167, 170 — a toggle: off, on once until its deadline (closesAt), then closed for good (no second vote).
   voting: {
     status: { type: String, enum: ['NOT_STARTED', 'OPEN', 'CLOSED'], default: 'NOT_STARTED' },
     openedAt: { type: Date, default: null },
+    closesAt: { type: Date, default: null },
     closedAt: { type: Date, default: null },
   },
   decisions: { type: [DecisionSchema], default: [] },

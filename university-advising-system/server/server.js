@@ -47,6 +47,7 @@ const examScheduleRoutes = require('./routes/examScheduleRoutes');
 const meetingReminderService = require('./services/meetingReminderService');
 const advisingReminderService = require('./services/advisingReminderService');
 const summerSchedulerService = require('./services/summerSchedulerService');
+const examVotingService = require('./services/examVotingService');
 const advisorFeedbackRoutes = require('./routes/advisorFeedbackRoutes');
 const advisorFeedbackService = require('./services/advisorFeedbackService');
 const foodOrderRoutes = require('./routes/foodOrderRoutes');
@@ -143,6 +144,8 @@ if (config.NODE_ENV !== 'test') {
   summerSchedulerService.startScheduler();
   // Reqs. 151–153 — meeting reminders, expired change requests and calendar retries.
   meetingReminderService.startScheduler();
+  // Reqs. 170, 172 — exam voting closes at its deadline.
+  examVotingService.startScheduler();
   // Req. 160 — check every 6 hours whether flagged advisors improved after a meeting, and notify the Coordinators.
   const checkImprovements = () => advisorFeedbackService.evaluateImprovements().catch((err) => console.error('[advisor-feedback] Improvement check failed:', err.message));
   setTimeout(checkImprovements, 30 * 1000);
