@@ -13,6 +13,8 @@ const navigationGroups = [
     items: [
       { to: '/admin/users', label: 'Users', match: ['/admin/users', '/admin/user-accounts'] },
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
+      { to: '/admin/outlets', label: 'Outlets', match: ['/admin/outlets'] },
+
     ],
   },
   {
@@ -48,6 +50,7 @@ const parentRoutes = [
   ['/admin/offerings/', '/admin/offerings'],
   ['/offerings/', '/admin/offerings'],
   ['/admin/schedule/', '/admin/students'],
+  ['/admin/outlets/', '/admin/outlets'],
 ];
 
 const isActivityDetails = (pathname) => /^\/admin\/activity\/[^/]+$/.test(pathname);
@@ -95,6 +98,9 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/admin/activity') return 'Activity History';
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname.startsWith('/admin/students/')) return 'Student Details';
+  if (pathname === '/admin/outlets') return 'Outlets';
+  if (pathname === '/admin/outlets/new') return 'Create Outlet';
+  if (/^\/admin\/outlets\/[^/]+\/edit$/.test(pathname)) return 'Edit Outlet';
   return 'Administrator Portal';
 }
 

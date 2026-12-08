@@ -12,7 +12,7 @@ const UserSchema = new mongoose.Schema({
 
     // Determines what the user is allowed to do
 
-    role: { type: String, enum: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR',], required: true },
+    role: { type: String, enum: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR', 'CHEF'], required: true },
 
     // Account Setup
     setupToken: { type: String, select: false },

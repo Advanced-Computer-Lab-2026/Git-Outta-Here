@@ -38,6 +38,11 @@ const TYPE = Object.freeze({
   // Reqs. 171, 172, 176 — exam schedules: voting started, voting ended and the final schedule published, sent to
   // every active student, advisor, coordinator and administrator.
   EXAM_SCHEDULE: 'EXAM_SCHEDULE',
+  // Food ordering — chef receives "new order" / "cancelled by customer",
+  // customer receives status updates (accepted, preparing, ready, out, done, rejected).
+  // Delivered with `notify()` directly to the chef or to the ordering user.
+  // `[]` in TYPE_AUDIENCE guarantees `notifyStudent()` can never send one.
+  FOOD_ORDER: 'FOOD_ORDER',
   // Advisor-facing events (Req. 119). Delivered with `notifyAdvisor`, never
   // through the student `TYPE_AUDIENCE` gate.
   ADVISOR_ASSIGNED: 'ADVISOR_ASSIGNED',
@@ -81,6 +86,10 @@ const EVENT = Object.freeze({
   // Reqs. 171, 172, 176 — exam schedule events.
   CLOSED: 'CLOSED',
   PUBLISHED: 'PUBLISHED',
+   NEW_ORDER: 'NEW_ORDER',
+  PREPARING: 'PREPARING',
+  READY_FOR_PICKUP: 'READY_FOR_PICKUP',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
 });
 
 /**
@@ -118,6 +127,10 @@ const TYPE_AUDIENCE = Object.freeze({
   // to a student. Advisor delivery goes through `notifyAdvisor` and coordinator
   // delivery through `notifyCoordinators`, both of which bypass this map.
   [TYPE.ADVISOR_DEADLINE_REMINDER]: [],
+  // Food ordering — chef or advisor/staff recipients, never a student. The
+  // dispatch path uses `notify()` with an explicit userId; `[]` blocks a
+  // mistaken `notifyStudent` call.
+  [TYPE.FOOD_ORDER]: [],
 });
 
 module.exports = { TYPE, EVENT, TYPE_AUDIENCE };

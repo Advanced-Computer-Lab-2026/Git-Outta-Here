@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 234 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 269 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -383,6 +383,29 @@ Details: [-](#)
 | DELETE | `/api/meetings/:meetingId/change-requests` | any logged-in user | `withdrawChange` |
 | PUT | `/api/meetings/:meetingId/record` | ADVISOR, COORDINATOR | `record` |
 
+## `/api/advisor-feedback` (advisorFeedbackRoutes.js)
+
+Details: [-](#)
+
+| Method | Path | Roles | Handler |
+| :--- | :--- | :--- | :--- |
+| GET | `/api/advisor-feedback/mine` | STUDENT | `getMine` |
+| POST | `/api/advisor-feedback/ratings` | STUDENT | `submitRating` |
+| POST | `/api/advisor-feedback/feedback` | STUDENT | `submitFeedback` |
+| GET | `/api/advisor-feedback/dashboard` | COORDINATOR | `getDashboard` |
+| GET | `/api/advisor-feedback/feedback` | COORDINATOR | `listFeedback` |
+| PATCH | `/api/advisor-feedback/feedback/:id/reviewed` | COORDINATOR | `setReviewed` |
+| PATCH | `/api/advisor-feedback/feedback/:id/flagged` | COORDINATOR | `setFlagged` |
+| GET | `/api/advisor-feedback/advisors/:advisorId/history` | COORDINATOR | `getAdvisorHistory` |
+| GET | `/api/advisor-feedback/meetings` | COORDINATOR | `listMeetings` |
+| POST | `/api/advisor-feedback/meetings` | COORDINATOR | `scheduleMeeting` |
+| PATCH | `/api/advisor-feedback/meetings/:id/confirm-proposal` | COORDINATOR | `confirmProposal` |
+| PATCH | `/api/advisor-feedback/meetings/:id/reject-proposal` | COORDINATOR | `rejectProposal` |
+| PATCH | `/api/advisor-feedback/meetings/:id/outcome` | COORDINATOR | `recordOutcome` |
+| GET | `/api/advisor-feedback/meetings/mine` | ADVISOR, STUDENT | `myMeetings` |
+| PATCH | `/api/advisor-feedback/meetings/:id/accept` | ADVISOR, STUDENT | `acceptMeeting` |
+| PATCH | `/api/advisor-feedback/meetings/:id/propose` | ADVISOR, STUDENT | `proposeTime` |
+
 ## `/api/exam-schedules` (examScheduleRoutes.js)
 
 Details: [-](#)
@@ -421,4 +444,30 @@ Details: [templates.md](templates.md)
 | POST | `/api/templates/:id/unassign` | COORDINATOR | `unassignStudents` |
 | POST | `/api/templates/:id/move` | COORDINATOR | `moveStudent` |
 | DELETE | `/api/templates/:id/students/:studentId` | COORDINATOR | `removeStudent` |
+
+## `/api/food-orders` (foodOrderRoutes.js)
+
+Details: [-](#)
+
+| Method | Path | Roles | Handler |
+| :--- | :--- | :--- | :--- |
+| POST | `/api/food-orders/outlets` | ADMINISTRATOR | `createOutlet` |
+| GET | `/api/food-orders/outlets/all` | ADMINISTRATOR | `getAllOutletsAdmin` |
+| PATCH | `/api/food-orders/outlets/:id` | ADMINISTRATOR | `updateOutlet` |
+| DELETE | `/api/food-orders/outlets/:id` | ADMINISTRATOR | `deleteOutlet` |
+| GET | `/api/food-orders/chef/outlet` | CHEF | `getMyChefOutlet` |
+| POST | `/api/food-orders/chef/menu` | CHEF | `addMenuItem` |
+| PATCH | `/api/food-orders/chef/menu/:itemId` | CHEF | `updateMenuItem` |
+| DELETE | `/api/food-orders/chef/menu/:itemId` | CHEF | `deleteMenuItem` |
+| GET | `/api/food-orders/chef/orders` | CHEF | `getIncomingOrders` |
+| PATCH | `/api/food-orders/chef/orders/:id/status` | CHEF | `updateOrderStatus` |
+| GET | `/api/food-orders/outlets` | ADVISOR, COORDINATOR, ADMINISTRATOR | `getActiveOutletsAndMenus` |
+| GET | `/api/food-orders/outlets/:outletId/menu` | ADVISOR, COORDINATOR, ADMINISTRATOR | `getOutletMenuById` |
+| POST | `/api/food-orders` | ADVISOR, COORDINATOR, ADMINISTRATOR | `createOrder` |
+| POST | `/api/food-orders/:id/checkout` | ADVISOR, COORDINATOR, ADMINISTRATOR | `createOrderCheckoutSession` |
+| GET | `/api/food-orders/checkout/:sessionId/confirm` | ADVISOR, COORDINATOR, ADMINISTRATOR | `confirmOrderCheckoutSession` |
+| GET | `/api/food-orders/active` | ADVISOR, COORDINATOR, ADMINISTRATOR | `getActiveOrder` |
+| GET | `/api/food-orders/history` | ADVISOR, COORDINATOR, ADMINISTRATOR | `getOrderHistory` |
+| GET | `/api/food-orders/:id` | ADVISOR, COORDINATOR, ADMINISTRATOR | `getOrderById` |
+| POST | `/api/food-orders/:id/cancel` | ADVISOR, COORDINATOR, ADMINISTRATOR | `cancelOrder` |
 

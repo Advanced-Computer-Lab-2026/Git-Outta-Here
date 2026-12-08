@@ -25,6 +25,18 @@ const connectDB = async (retryCount = 0) => {
     } catch (indexError) {
       console.error(`Course slot index sync failed: ${indexError.message}`);
     }
+
+    // Mini Talabat (FoodOutlet & FoodOrder) index sync — safe no-op if models are not yet created
+    for (const modelName of ['FoodOutlet', 'FoodOrder']) {
+      try {
+        const FoodModel = require(`../models/${modelName}`);
+        await FoodModel.syncIndexes();
+      } catch (foodIndexError) {
+        if (foodIndexError.code !== 'MODULE_NOT_FOUND') {
+          console.error(`${modelName} index sync failed: ${foodIndexError.message}`);
+        }
+      }
+    }
   } catch (error) {
     console.error(`Database Connection Error: ${error.message}. Retrying in 2 seconds... (attempt ${retryCount + 1})`);
     setTimeout(() => connectDB(retryCount + 1), 2000);

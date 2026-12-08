@@ -514,6 +514,124 @@ const examFinalPublished = ({ examType, term }) =>
     `The final ${examTypeName(examType)} exam schedule of ${term} is published. Open Exams to see your exams.`,
     { examType, term });
 
+// ── Food ordering (chef + customer) ──────────────────────────────────────────
+
+const chefNewFoodOrder = ({
+  orderNumber,
+  customerName,
+  itemCount,
+  totalAmount,
+  fulfillmentType,
+  deliveryLocation,
+}) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.NEW_ORDER,
+    'New food order received',
+    `${customerName || 'A customer'} placed order ${orderNumber} · ` +
+      `${itemCount} item${itemCount === 1 ? '' : 's'} · ${money(totalAmount)} · ` +
+      `${String(fulfillmentType).toUpperCase() === 'DELIVERY' ? 'Delivery' : 'Pickup'}` +
+      `${deliveryLocation ? ` to ${deliveryLocation}` : ''}. ` +
+      `Open Live Orders to accept it.`,
+    {
+      orderNumber,
+      customerName: customerName || null,
+      itemCount,
+      totalAmount,
+      fulfillmentType,
+      deliveryLocation: deliveryLocation || null,
+    }
+  );
+
+const chefFoodOrderCancelled = ({ orderNumber, customerName, reason }) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.CANCELLED,
+    'Food order cancelled by the customer',
+    `Order ${orderNumber}${customerName ? ` placed by ${customerName}` : ''} ` +
+      `was cancelled before you accepted it.` +
+      `${reason ? ` Reason: ${reason}` : ''}`,
+    { orderNumber, customerName: customerName || null, reason: reason || null }
+  );
+
+const customerFoodOrderAccepted = ({ orderNumber, outletName }) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.ACCEPTED,
+    'Your food order was accepted',
+    `${outletName || 'The outlet'} accepted order ${orderNumber}. ` +
+      `You will be notified when it starts preparing with an estimated ready time.`,
+    { orderNumber, outletName: outletName || null }
+  );
+
+const customerFoodOrderPreparing = ({
+  orderNumber,
+  outletName,
+  estimatedMinutes,
+  estimatedReadyAt,
+}) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.PREPARING,
+    'Your food order is being prepared',
+    `${outletName || 'The outlet'} started preparing order ${orderNumber}. ` +
+      `Estimated ready time: ${estimatedMinutes} minute${estimatedMinutes === 1 ? '' : 's'}` +
+      `${
+        estimatedReadyAt
+          ? ` (around ${new Date(estimatedReadyAt).toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+            })})`
+          : ''
+      }.`,
+    {
+      orderNumber,
+      outletName: outletName || null,
+      estimatedMinutes,
+      estimatedReadyAt: estimatedReadyAt || null,
+    }
+  );
+
+const customerFoodOrderReadyForPickup = ({ orderNumber, outletName, deliveryLocation }) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.READY_FOR_PICKUP,
+    'Your food order is ready for pickup',
+    `Order ${orderNumber} at ${outletName || 'the outlet'} is ready for pickup` +
+      `${deliveryLocation ? ` at ${deliveryLocation}` : ''}.`,
+    { orderNumber, outletName: outletName || null, deliveryLocation: deliveryLocation || null }
+  );
+
+const customerFoodOrderOutForDelivery = ({ orderNumber, outletName, deliveryLocation }) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.OUT_FOR_DELIVERY,
+    'Your food order is out for delivery',
+    `Order ${orderNumber} from ${outletName || 'the outlet'} is on its way` +
+      `${deliveryLocation ? ` to ${deliveryLocation}` : ''}.`,
+    { orderNumber, outletName: outletName || null, deliveryLocation: deliveryLocation || null }
+  );
+
+const customerFoodOrderCompleted = ({ orderNumber, outletName }) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.COMPLETED,
+    'Your food order is complete',
+    `Order ${orderNumber} at ${outletName || 'the outlet'} was completed. Thank you.`,
+    { orderNumber, outletName: outletName || null }
+  );
+
+const customerFoodOrderRejected = ({ orderNumber, outletName, reason, refunded }) =>
+  build(
+    TYPE.FOOD_ORDER,
+    EVENT.REJECTED,
+    'Your food order was rejected',
+    `${outletName || 'The outlet'} could not fulfil order ${orderNumber}.` +
+      `${reason ? ` Reason: ${reason}.` : ''}` +
+      `${refunded ? ' The payment was refunded to your original payment method.' : ''}`,
+    { orderNumber, outletName: outletName || null, reason: reason || null, refunded: Boolean(refunded) }
+  );
+
 module.exports = {
   examVotingOpened,
   examVotingClosed,
@@ -573,4 +691,12 @@ module.exports = {
   exitExamApproved,
   exitExamRejected,
   probationWarning,
+  chefNewFoodOrder,
+  chefFoodOrderCancelled,
+  customerFoodOrderAccepted,
+  customerFoodOrderPreparing,
+  customerFoodOrderReadyForPickup,
+  customerFoodOrderOutForDelivery,
+  customerFoodOrderCompleted,
+  customerFoodOrderRejected,
 };
