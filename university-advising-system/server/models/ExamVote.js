@@ -1,4 +1,4 @@
-// Requirements: 168, 169, 173 — a student's vote on one exam schedule
+// Requirements: 178, 181 — a student's vote on one exam schedule
 
 const mongoose = require('mongoose');
 

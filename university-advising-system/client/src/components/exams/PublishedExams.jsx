@@ -16,7 +16,7 @@ import '../../pages/administrator/adminOfferings.css';
 import './exams.css';
 
 /**
- * Reqs. 162, 168, 169 — a student's published exams in the same grid the staff see, limited to their own registered
+ * Reqs. 175, 178 — a student's published exams in the same grid the staff see, limited to their own registered
  * courses. While voting is on, a swap icon on an exam asks to move it; it then shows a check mark, and hovering the
  * exam offers Withdraw. A course shared between semesters has no icon. Once voting closes the draft is no longer shown,
  * until the final version is published. (Advisors have AdvisorExams.)

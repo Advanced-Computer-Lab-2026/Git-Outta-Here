@@ -6,13 +6,14 @@ import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import ExamTimetable from './ExamTimetable';
 import VoteResultsChart from './VoteResultsChart';
 import { VotingClosesText, useVotingEnd } from './VotingDeadline';
-import { LightbulbIcon, SwapIcon } from '../common/Icons/Icons';
+import DatePicker from '../common/DatePicker/DatePicker';
+import { LightbulbIcon, PenIcon, SwapIcon } from '../common/Icons/Icons';
 import { examScheduleService } from '../../services/examScheduleService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
   TYPE_LABELS, STATE_LABELS, STATE_TONES, 
-  formatExamDate, formatPeriod, slotsOf, slotTime, examDays, formatVotingClose, readVotingDuration,
+  formatExamDate, formatPeriod, slotsOf, slotTime, examDays, formatVotingClose, readVotingDuration, shortPeriodWarning,
 } from '../../utils/examFormat';
 import '../common/ProfileView/AccountProfileView.css';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
@@ -25,7 +26,7 @@ const TABS = [['schedule', 'Schedule'], ['voting', 'Voting']];
 const COURSE_TYPES = [{ value: '', label: 'Core and elective' }, { value: 'core', label: 'Core' }, { value: 'elective', label: 'Elective' }];
 
 /**
- * Reqs. 156-175 — one exam schedule. The Coordinator builds it on one grid (pick a course, hover a slot to add it, × to
+ * Reqs. 166-182 — one exam schedule. The Coordinator builds it on one grid (pick a course, hover a slot to add it, × to
  * remove, the swap icon to move it or exchange it with another), publishes the draft and starts voting until a deadline,
  * publishes the final version and sees the results; the
  * Administrator sees the same, read only (`canEdit` is false: no course picker, add actions, switches or icons).
@@ -47,6 +48,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const [confirm, setConfirm] = useState(null); // 'start' | 'open' | 'final'
   const [duration, setDuration] = useState({ hours: '', minutes: '' }); // how long voting stays open
   const [issues, setIssues] = useState([]); // why a version cannot be published yet
+  const [period, setPeriod] = useState(null); // { startDate, endDate } while the exam period is being changed
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -132,13 +134,13 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     return list.length ? `Semester ${list.join(', ')}` : '';
   };
 
-  // The course some students share with `code` in this slot, or null when it can go there. `leaving` is a course that
-  // is about to give up that slot (in a swap).
-  const clashIn = (code, date, slot, leaving) => {
+  // The exam on this day that `code` cannot share it with, or null when the day is free for it. `leaving` is a course
+  // that is about to give up that day (in a swap).
+  const clashOn = (code, date, leaving) => {
     for (const placed of schedule.placements) {
-      if (placed.date !== date || placed.slot !== slot || placed.courseCode === code || placed.courseCode === leaving) continue;
-      const pair = (schedule.sharedStudents || []).find((p) => p.courses.includes(code) && p.courses.includes(placed.courseCode));
-      if (pair) return { code: placed.courseCode, students: pair.students };
+      if (placed.date !== date || placed.courseCode === code || placed.courseCode === leaving) continue;
+      const pair = (schedule.conflictPairs || []).find((p) => p.courses.includes(code) && p.courses.includes(placed.courseCode));
+      if (pair) return { ...pair, code: placed.courseCode };
     }
     return null;
   };
@@ -154,7 +156,10 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const swapWith = async (code) => {
     if (await run(() => examScheduleService.swap(id, moving, code))) setMoving('');
   };
-  const studentsTitle = (clash) => (clash ? `${clash.students} student${clash.students === 1 ? ' takes' : 's take'} both courses` : undefined);
+  const clashReason = (clash) => (clash.students
+    ? `${clash.students} student${clash.students === 1 ? ' takes' : 's take'} both courses`
+    : 'both are core courses of the same semester and major');
+  const clashTitle = (clash) => (clash ? `One exam a day: ${clashReason(clash)}` : undefined);
 
   // Fills every course that has no exam yet; the Coordinator then changes what they like.
   const unplaced = schedule.courses.filter((course) => !course.placed).length;
@@ -164,7 +169,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
       const next = await examScheduleService.suggest(id);
       setSchedule(next);
       const left = next.courses.filter((course) => !course.placed).map((course) => course.courseCode);
-      if (left.length) showError(`No slot without a clash for ${left.join(', ')}. Add ${left.length === 1 ? 'it' : 'them'} by hand.`, 'Some courses were not added');
+      if (left.length) showError(`No day without a clash for ${left.join(', ')}. Move other exams to free a day, then try again.`, 'Some courses were not added');
     } catch (err) {
       showError(err.response?.data?.message || 'A schedule could not be suggested. Try again in a moment.', 'Not saved');
     } finally {
@@ -182,14 +187,14 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     if (movingMain ? movingMain.date === date && movingMain.slot === target : mainOf(code)) return null;
     // While moving, a slot that already holds an exam offers Swap on it instead.
     if (movingMain && schedule.placements.some((p) => p.date === date && p.slot === slot.key && matchesFilters(p.courseCode))) return null;
-    const clash = clashIn(code, date, target);
+    const clash = clashOn(code, date);
     const action = movingMain ? 'Move' : 'Add';
     return (
       <button
         type="button"
         className="exams__add"
         disabled={busy || Boolean(clash)}
-        title={studentsTitle(clash)}
+        title={clashTitle(clash)}
         aria-label={`${action} ${code}, ${formatExamDate(date)}, ${slotTime(type, slot.key)}`}
         onClick={() => (movingMain ? moveTo(date, target) : place(date, target))}
       >
@@ -204,13 +209,13 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     const other = mainOf(item.courseCode);
     if (!movingMain || item.courseCode === moving || !other) return null;
     if (other.date === movingMain.date && other.slot === movingMain.slot) return null;
-    const clash = clashIn(moving, other.date, other.slot, item.courseCode) || clashIn(item.courseCode, movingMain.date, movingMain.slot, moving);
+    const clash = clashOn(moving, other.date, item.courseCode) || clashOn(item.courseCode, movingMain.date, moving);
     return (
       <button
         type="button"
         className="exams__add exams__swap"
         disabled={busy || Boolean(clash)}
-        title={studentsTitle(clash)}
+        title={clashTitle(clash)}
         aria-label={`Swap ${moving} with ${item.courseCode}`}
         onClick={() => swapWith(item.courseCode)}
       >
@@ -220,11 +225,11 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   };
 
   const renderPlaced = (item) => {
-    const clash = checks.clashes.find((c) => c.date === item.date && c.slot === item.slot && c.courses.includes(item.courseCode));
+    const clash = checks.clashes.find((c) => c.date === item.date && c.courses.includes(item.courseCode));
     return (
       <div
         className={`admin-slot-schedule__card ${item.kind === 'MAKEUP' ? 'is-tutorial' : 'is-lecture'}${clash ? ' exams__clash' : ''}${(movingMain ? moving : chosen?.courseCode) === item.courseCode ? ' exams__chosen' : ''}`}
-        title={clash ? `${clash.courses.join(' and ')} clash: ${clash.students} student${clash.students === 1 ? ' takes' : 's take'} both` : undefined}
+        title={clash ? `${clash.courses.join(' and ')} are on the same day: ${clashReason(clash)}` : undefined}
       >
         <div className="admin-slot-schedule__card-header">
           <strong className="admin-slot-schedule__card-title">{item.courseCode}</strong>
@@ -284,10 +289,40 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     const lines = [];
     if (checks.missing.length) lines.push(`${checks.missing.length} course${checks.missing.length === 1 ? ' has' : 's have'} no exam yet: ${some(checks.missing)}`);
     if (checks.unknown.length) lines.push(`Not part of this term's exam courses, remove: ${some(checks.unknown)}`);
-    checks.clashes.slice(0, 3).forEach((c) => lines.push(`${c.courses.join(' and ')} clash on ${formatExamDate(c.date)}, ${slotTime(type, c.slot)} (${c.students} student${c.students === 1 ? '' : 's'})`));
+    checks.clashes.slice(0, 3).forEach((c) => lines.push(`${c.courses.join(' and ')} are both on ${formatExamDate(c.date)}: ${clashReason(c)}`));
     const more = checks.clashes.length - 3;
     if (more > 0) lines.push(`${more} more clash${more === 1 ? '' : 'es'}, marked in red on the schedule`);
     setIssues(lines);
+  };
+
+  // ── Exam period ──────────────────────────────────────────────────────────────
+  // The dialog says why a period cannot be saved, and warns (without blocking) when it has too few days for the core
+  // courses. The server checks the same limits.
+  const periodDialog = (() => {
+    if (!period) return null;
+    const { startDate, endDate } = period;
+    const dayCount = endDate >= startDate ? examDays(startDate, endDate).length : 0;
+    const outside = [...new Set([...schedule.placements, ...(schedule.draftPlacements || [])]
+      .filter((p) => p.date < startDate || p.date > endDate)
+      .map((p) => p.courseCode))];
+    let problem = '';
+    if (endDate < startDate) problem = 'The last exam date must be on or after the first.';
+    else if ([startDate, endDate].some((date) => new Date(`${date}T00:00:00Z`).getUTCDay() === 5)) problem = 'Exam dates fall Saturday to Thursday, never on a Friday.';
+    else if (outside.length) {
+      const some = outside.length > 6 ? `${outside.slice(0, 6).join(', ')} and ${outside.length - 6} more` : outside.join(', ');
+      problem = `${some} ${outside.length === 1 ? 'has an exam' : 'have exams'} on days you are removing. Move ${outside.length === 1 ? 'it' : 'them'} first.`;
+    }
+    return {
+      dayCount,
+      problem,
+      warning: problem ? '' : shortPeriodWarning(dayCount, schedule.minimumDays),
+      unchanged: startDate === schedule.startDate && endDate === schedule.endDate,
+      min: schedule.termStart ? String(schedule.termStart).slice(0, 10) : undefined,
+      max: schedule.termEnd ? String(schedule.termEnd).slice(0, 10) : undefined,
+    };
+  })();
+  const savePeriod = async () => {
+    if (await run(() => examScheduleService.updatePeriod(id, period))) setPeriod(null);
   };
 
   // ── Voting tab ───────────────────────────────────────────────────────────────
@@ -333,7 +368,21 @@ export default function ExamScheduleDetails({ canEdit = false }) {
         <div className="exams__head">
           <div>
             <h3 className="exams__title">{TYPE_LABELS[type]} · {schedule.termName}</h3>
-            <p className="exams__meta">{formatPeriod(schedule)}</p>
+            <div className="exams__period">
+              <p className="exams__meta">{formatPeriod(schedule)}</p>
+              {canEdit && !schedule.locked && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title={voting === 'OPEN' ? 'The period cannot change while voting is open' : 'Edit exam period'}
+                  aria-label="Edit exam period"
+                  disabled={busy || voting === 'OPEN'}
+                  onClick={() => setPeriod({ startDate: schedule.startDate, endDate: schedule.endDate })}
+                >
+                  <PenIcon />
+                </button>
+              )}
+            </div>
           </div>
           {(canEdit ? schedule.state === 'FINAL_PUBLISHED' : schedule.state !== 'WORKING') && <StatusText tone={STATE_TONES[schedule.state]}>{STATE_LABELS[schedule.state]}</StatusText>}
           {canEdit && schedule.state !== 'FINAL_PUBLISHED' && (
@@ -472,6 +521,32 @@ export default function ExamScheduleDetails({ canEdit = false }) {
           <ul className="template-builder__issues" aria-label="What is missing">
             {issues.map((line) => <li key={line} className="template-builder__issue">{line}</li>)}
           </ul>
+        </ConfirmDialog>
+      )}
+
+      {periodDialog && (
+        <ConfirmDialog
+          idPrefix="exam-period"
+          title="Edit exam period"
+          tone="primary"
+          confirmLabel={busy ? 'Saving…' : 'Save'}
+          confirmDisabled={busy || periodDialog.unchanged || Boolean(periodDialog.problem)}
+          showClose
+          busy={busy}
+          error={periodDialog.problem}
+          onCancel={() => setPeriod(null)}
+          onConfirm={savePeriod}
+        >
+          <div className="exams__dates">
+            {[['startDate', 'First exam date', periodDialog.min], ['endDate', 'Last exam date', period.startDate]].map(([key, label, min]) => (
+              <div className="confirm-dialog__group" key={key}>
+                <span className="confirm-dialog__label">{label}</span>
+                <DatePicker closeOnClick ariaLabel={label} value={period[key]} min={min} max={periodDialog.max} clearable={false} onChange={(value) => setPeriod((prev) => ({ ...prev, [key]: value }))} />
+              </div>
+            ))}
+          </div>
+          <p className="exams__period-note">{periodDialog.dayCount} exam day{periodDialog.dayCount === 1 ? '' : 's'}</p>
+          {periodDialog.warning && <p className="exams__period-note exams__period-note--warning" role="status">{periodDialog.warning}</p>}
         </ConfirmDialog>
       )}
 

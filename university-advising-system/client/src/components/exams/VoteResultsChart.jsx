@@ -11,7 +11,7 @@ const chevronProps = {
 };
 
 /**
- * Req. 173 — the voting results as a bar graph, one semester at a time with ‹ and › to move between semesters (as in the
+ * Req. 181 — the voting results as a bar graph, one semester at a time with ‹ and › to move between semesters (as in the
  * group swap schedules). A bar per course: the percentage of its registered students who asked to move its exam. No names.
  */
 export default function VoteResultsChart({ rows }) {

@@ -1,4 +1,4 @@
-// Requirements 156-176: the pure rules of the exam schedules (slots, pairing, swaps, checks, results). No database.
+// Requirements 166-183: the pure rules of the exam schedules (slots, pairing, swaps, checks, results). No database.
 const path = require('path');
 
 const SERVER = path.resolve(__dirname, '..', '..', 'server');
@@ -13,7 +13,7 @@ const SUN = '2026-12-13';
 const FRI = '2026-12-18';
 const period = { startDate: SAT, endDate: '2026-12-24' };
 
-describe('Req 157, 158: the exam slots', () => {
+describe('Reqs 168, 169: the exam slots', () => {
   test('TC-EX-01: a midterm day has four 2-hour slots with a 30-minute break', () => {
     expect(slots.MIDTERM_SLOTS.map((s) => `${s.start}-${s.end}`)).toEqual(['08:30-10:30', '11:00-13:00', '13:30-15:30', '16:00-18:00']);
     expect(slots.MIDTERM_SLOTS.every((s) => s.hours === 2 && s.kind === 'MIDTERM')).toBe(true);
@@ -32,7 +32,7 @@ describe('Req 157, 158: the exam slots', () => {
   });
 });
 
-describe('Req 156: the period of a schedule', () => {
+describe('Req 167: the period of a schedule', () => {
   const term = { termStart: '2026-09-20T00:00:00Z', termEnd: '2027-01-20T00:00:00Z' };
 
   test('TC-EX-04: a period inside the term, Saturday to Thursday, is accepted', () => {
@@ -47,7 +47,25 @@ describe('Req 156: the period of a schedule', () => {
   });
 });
 
-describe('Req 157, 158: placing an exam', () => {
+describe('Req 167: changing the period', () => {
+  test('TC-EX-74: the courses with an exam outside a new period are named once', () => {
+    let list = rules.applyPlacement([], { type: 'FINAL', courseCode: 'A 1', courseName: '', date: SAT, slot: 'F2' });
+    list = rules.applyPlacement(list, { type: 'FINAL', courseCode: 'B 2', courseName: '', date: SUN, slot: 'F3' });
+    expect(rules.findOutsidePeriod(list, SUN, SUN)).toEqual(['A 1']);
+    expect(rules.findOutsidePeriod(list, SAT, SUN)).toEqual([]);
+  });
+});
+
+describe('Req 167: the fewest days a period needs', () => {
+  test('TC-EX-76: the largest set of core courses of one major and semester sets it, electives do not count', () => {
+    const course = (courseType, semester, major) => ({ courseType, semesters: [semester], major });
+    const courses = [course('core', 5, 'BOTH'), course('core', 5, 'DMET'), course('core', 5, 'CS'), course('core', 5, 'DMET'), course('elective', 5, 'DMET')];
+    expect(rules.minimumExamDays(courses)).toEqual({ days: 3, group: 'Semester 5 DMET' });
+    expect(rules.minimumExamDays([])).toEqual({ days: 0, group: '' });
+  });
+});
+
+describe('Reqs 168, 169: placing an exam', () => {
   test('TC-EX-06: a midterm goes in a midterm slot of a day inside the period', () => {
     const base = { type: 'MIDTERM', ...period };
     expect(rules.validatePlacementInput({ ...base, date: SUN, slot: 'M2' })).toBeNull();
@@ -85,7 +103,7 @@ describe('Req 157, 158: placing an exam', () => {
   });
 });
 
-describe('Req 159: swapping two exams', () => {
+describe('Req 171: swapping two exams', () => {
   test('TC-EX-11: two courses exchange their dates and slots', () => {
     let list = rules.applyPlacement([], { type: 'MIDTERM', courseCode: 'A 1', courseName: 'A', date: SAT, slot: 'M1' });
     list = rules.applyPlacement(list, { type: 'MIDTERM', courseCode: 'B 2', courseName: 'B', date: SUN, slot: 'M3' });
@@ -111,7 +129,7 @@ describe('Req 159: swapping two exams', () => {
   });
 });
 
-describe('Req 160: the automatic checks', () => {
+describe('Req 172: the automatic checks', () => {
   const courses = [{ courseCode: 'A 1' }, { courseCode: 'B 2' }, { courseCode: 'C 3' }];
 
   test('TC-EX-14: a course with no exam is missing, an exam of a course not offered is unknown', () => {
@@ -124,20 +142,21 @@ describe('Req 160: the automatic checks', () => {
     expect(rules.describeChecks(checks)).toMatch(/no exam yet/);
   });
 
-  test('TC-EX-15: a student registered in two courses with the same date and slot is a clash', () => {
+  test('TC-EX-15: a student registered in two courses with exams on the same day is a clash, whatever the slots', () => {
     let list = rules.applyPlacement([], { type: 'MIDTERM', courseCode: 'A 1', courseName: '', date: SAT, slot: 'M1' });
     list = rules.applyPlacement(list, { type: 'MIDTERM', courseCode: 'B 2', courseName: '', date: SAT, slot: 'M1' });
-    list = rules.applyPlacement(list, { type: 'MIDTERM', courseCode: 'C 3', courseName: '', date: SAT, slot: 'M2' });
+    list = rules.applyPlacement(list, { type: 'MIDTERM', courseCode: 'C 3', courseName: '', date: SUN, slot: 'M2' });
+    list = rules.applyPlacement(list, { type: 'MIDTERM', courseCode: 'B 2', courseName: '', date: SAT, slot: 'M3' });
     const registered = new Map([['A 1', new Set(['s1', 's2'])], ['B 2', new Set(['s2', 's3'])], ['C 3', new Set(['s1', 's2'])]]);
-    const clashes = rules.findClashes(list, registered);
-    expect(clashes).toEqual([{ date: SAT, slot: 'M1', courses: ['A 1', 'B 2'], students: 1 }]);
+    const clashes = rules.findClashes(list, rules.findConflictPairs(courses, registered));
+    expect(clashes).toEqual([{ date: SAT, courses: ['A 1', 'B 2'], students: 1, sameSemester: false }]);
   });
 
-  test('TC-EX-16: two courses in one slot with no student in common is not a clash', () => {
+  test('TC-EX-16: two courses on one day with no student in common is not a clash', () => {
     let list = rules.applyPlacement([], { type: 'MIDTERM', courseCode: 'A 1', courseName: '', date: SAT, slot: 'M1' });
     list = rules.applyPlacement(list, { type: 'MIDTERM', courseCode: 'B 2', courseName: '', date: SAT, slot: 'M1' });
     const registered = new Map([['A 1', new Set(['s1'])], ['B 2', new Set(['s2'])]]);
-    expect(rules.findClashes(list, registered)).toEqual([]);
+    expect(rules.findClashes(list, rules.findConflictPairs(courses, registered))).toEqual([]);
   });
 
   test('TC-EX-17: a complete schedule with no clash passes', () => {
@@ -147,7 +166,7 @@ describe('Req 160: the automatic checks', () => {
   });
 });
 
-describe('Req 173, 174: the voting results', () => {
+describe('Reqs 181, 182: the voting results', () => {
   test('TC-EX-18: counts and percentages per course, and the decision state', () => {
     let draft = rules.applyPlacement([], { type: 'MIDTERM', courseCode: 'A 1', courseName: 'Alpha', date: SAT, slot: 'M1' });
     draft = rules.applyPlacement(draft, { type: 'MIDTERM', courseCode: 'B 2', courseName: 'Beta', date: SAT, slot: 'M2' });
@@ -167,14 +186,26 @@ describe('Req 173, 174: the voting results', () => {
   });
 });
 
-describe('Req 160: courses that share students', () => {
-  test('TC-EX-60: every pair with a student in both courses is listed with the count', () => {
-    const registered = new Map([['A 1', new Set(['s1', 's2'])], ['B 1', new Set(['s2'])], ['C 1', new Set(['s3'])], ['D 1', new Set()]]);
-    expect(rules.findSharedStudents(registered)).toEqual([{ courses: ['A 1', 'B 1'], students: 1 }]);
+describe('Req 172: courses that cannot share a day', () => {
+  const course = (courseCode, courseType, semester, major = 'BOTH') => ({ courseCode, courseType, semesters: [semester], major });
+
+  test('TC-EX-60: every pair with a student in both courses is listed with the count, electives too', () => {
+    const courses = [course('A 1', 'elective', 7), course('B 1', 'elective', 7), course('C 1', 'elective', 7)];
+    const registered = new Map([['A 1', new Set(['s1', 's2'])], ['B 1', new Set(['s2'])], ['C 1', new Set(['s3'])]]);
+    expect(rules.findConflictPairs(courses, registered)).toEqual([{ courses: ['A 1', 'B 1'], students: 1, sameSemester: false }]);
+  });
+
+  test('TC-EX-73: core courses of the same semester and major cannot share a day even with no registrations', () => {
+    const courses = [
+      course('A 1', 'core', 5, 'CS'), course('B 1', 'core', 5), course('C 1', 'core', 5, 'DMET'),
+      course('D 1', 'core', 3, 'CS'), course('E 1', 'elective', 5, 'CS'),
+    ];
+    // A (CS) and C (DMET) are different majors, D is another semester, E is an elective.
+    expect(rules.findConflictPairs(courses).map((pair) => pair.courses.join('+'))).toEqual(['A 1+B 1', 'B 1+C 1']);
   });
 });
 
-describe('Req 157, 158: courses without an exam, and the suggested schedule', () => {
+describe('Req 170, 172: courses without an exam, and the suggested schedule', () => {
   test('TC-EX-61: some courses have no exam of a type', () => {
     expect(slots.hasExam('DMET 706', 'MIDTERM', 'Winter 2026')).toBe(false);
     expect(slots.hasExam('CSEN 706', 'FINAL', 'Spring 2027')).toBe(false);
@@ -190,28 +221,28 @@ describe('Req 157, 158: courses without an exam, and the suggested schedule', ()
   test('TC-EX-62: every unplaced course gets a place, same-semester courses on different days, placed ones stay', () => {
     const courses = [course('A 1', 1), course('B 1', 1), course('C 3', 3)];
     const placements = [{ courseCode: 'A 1', kind: 'MIDTERM', date: SAT, slot: 'M1' }];
-    const out = rules.suggestPlacements({ type: 'MIDTERM', startDate: SAT, endDate: SUN, courses, placements, sharedStudents: [] });
+    const out = rules.suggestPlacements({ type: 'MIDTERM', startDate: SAT, endDate: SUN, courses, placements, conflictPairs: rules.findConflictPairs(courses) });
     expect(out.map((p) => p.courseCode).sort()).toEqual(['B 1', 'C 3']);
     expect(out.find((p) => p.courseCode === 'B 1').date).toBe(SUN);
   });
 
-  test('TC-EX-63: courses with a student in both never share a slot, and one with no free slot is left out', () => {
+  test('TC-EX-63: courses with a student in both never share a day, and one with no free day is left out', () => {
     const courses = ['A', 'B', 'C'].map((code, i) => course(code, i + 1));
-    const sharedStudents = [{ courses: ['A', 'B'], students: 1 }, { courses: ['A', 'C'], students: 1 }, { courses: ['B', 'C'], students: 1 }];
-    const out = rules.suggestPlacements({ type: 'FINAL', startDate: SAT, endDate: SAT, courses, placements: [], sharedStudents });
+    const conflictPairs = [{ courses: ['A', 'B'], students: 1 }, { courses: ['A', 'C'], students: 1 }, { courses: ['B', 'C'], students: 1 }];
+    const out = rules.suggestPlacements({ type: 'FINAL', startDate: SAT, endDate: SUN, courses, placements: [], conflictPairs });
     expect(out).toHaveLength(2);
-    expect(new Set(out.map((p) => p.slot))).toEqual(new Set(['F2', 'F3']));
+    expect(new Set(out.map((p) => p.date))).toEqual(new Set([SAT, SUN]));
   });
 });
 
-describe('Req 168: courses shared between semesters', () => {
+describe('Req 178: courses shared between semesters', () => {
   test('TC-EX-65: the semesters of a course come from its eligible groups', () => {
     expect(rules.groupSemesters([{ major: 'CS', semester: 5 }, { major: 'DMET', semester: 5 }])).toEqual([5]);
     expect(rules.groupSemesters([{ major: 'DMET', semester: 5 }, { major: 'CS', semester: 7 }])).toEqual([5, 7]);
   });
 });
 
-describe('Req 167: how long voting stays open', () => {
+describe('Req 173: how long voting stays open', () => {
   test('TC-EX-71: from 2 minutes to 48 hours, ending before the final submission date', () => {
     const now = new Date('2026-12-01T10:00:00Z');
     const check = (durationMinutes, finalDeadline) => rules.validateVotingDuration({ durationMinutes, now, finalDeadline });
@@ -224,7 +255,7 @@ describe('Req 167: how long voting stays open', () => {
   });
 });
 
-describe('Req 171, 172, 176: the notification copy', () => {
+describe('Reqs 179, 180, 183: the notification copy', () => {
   test('TC-EX-19: voting start, voting end and the final schedule have their own wording', () => {
     const opened = templates.examVotingOpened({ examType: 'MIDTERM', term: 'Winter 2026', closesAt: new Date('2026-12-09T12:30:00Z') });
     expect(opened.message).toContain('until 9 Dec 2026, 14:30 (Cairo time)');

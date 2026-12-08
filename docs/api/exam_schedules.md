@@ -25,26 +25,32 @@ The midterm and final exam schedules: built by the Coordinator, published as a d
 ### `GET /` (any of the four roles) - Reqs. 167, 175, 176, 177
 Staff get every schedule, students and advisors only those with a published version. Each item: `_id`, `termName`, `type` (`MIDTERM` | `FINAL`), `startDate`, `endDate`, `state` (`WORKING` | `DRAFT_PUBLISHED` | `FINAL_PUBLISHED`), `voting` (`NOT_STARTED` | `OPEN` | `CLOSED`), `votingClosesAt` (the deadline, or `null`), `votingMsLeft` (milliseconds left while open, else `null`), `placedCourses`, `versions[]`, `deadlines { draft, final }`.
 
+### `GET /minimum-days` (COORDINATOR) - Req. 167
+For the active term: `{ MIDTERM: { days, group }, FINAL: { days, group } }`, the size of the largest set of core courses of one major and semester (each needs its own day). The create and edit dialogs warn when a period is shorter; nothing is refused. `404` no active term.
+
 ### `POST /` (COORDINATOR) - Req. 167
 Body `{ type, startDate, endDate }` for the active term. `201` with the schedule. `400` unknown type, dates not Saturday-Thursday, backwards, or outside the term; `404` no active term; `409` the term already has that schedule.
 
+### `PUT /:id/period` (COORDINATOR) - Req. 167
+Body `{ startDate, endDate }`: changes the exam period. `400` dates missing, not Saturday-Thursday, backwards or outside the term; `409` the final version is published, voting is open, or an exam of the working copy or published draft would fall outside (the message names the courses). Records `PERIOD_CHANGED`. Returns the working copy.
+
 ### `GET /:id` (any of the four roles) - Reqs. 175, 176, 177
-- Staff: the working copy: everything in the list item plus `locked`, `placements[]`, `courses[]` (the term's published offerings without HUMA courses and without the courses that have no exam of this type (`constants/examSlots.js` `NO_EXAM_COURSES`), each with `courseType`, `semesters`, `major`, `placed` and `registered`), `checks`, `sharedStudents[{ courses[2], students }]` (course pairs some students take both of), `draftPlacements[]`, `decisions[]`.
+- Staff: the working copy: everything in the list item plus `locked`, `placements[]`, `courses[]` (the term's published offerings without HUMA courses and without the courses that have no exam of this type (`constants/examSlots.js` `NO_EXAM_COURSES`), each with `courseType`, `semesters`, `major`, `placed` and `registered`), `termStart`, `termEnd`, `minimumDays { days, group }`, `checks`, `conflictPairs[{ courses[2], students, sameSemester }]` (course pairs that cannot share a day: students registered in both, or both core courses of the same semester and major), `draftPlacements[]`, `decisions[]`.
 - Advisor: `{ ...summary, version, placements, decisions, courses[{ courseCode, courseType, semesters }], student }` of the latest published version; `?studentId=<student id>` narrows it to one of their own advisees (`403` for any other student).
 - Student: the same limited to their own registered courses, plus `courses[{ courseCode, semesters }]`, `votableCourses[]` (without courses shared between semesters) and `myVote[]`.
 - Student, once voting has closed and before the final version: no draft. The summary and `version` with `awaitingFinal: true` and empty `placements`, `courses`, `votableCourses`, `myVote` and `decisions`. Advisors and staff still see the draft.
 - `404` when it is not published yet (students and advisors).
 
-A placement: `{ courseCode, courseName, kind: 'MIDTERM' | 'FINAL' | 'MAKEUP', date, slot }`. `checks`: `{ ok, missing[], unknown[], clashes[{ date, slot, courses[2], students }] }`.
+A placement: `{ courseCode, courseName, kind: 'MIDTERM' | 'FINAL' | 'MAKEUP', date, slot }`. `checks`: `{ ok, missing[], unknown[], clashes[{ date, courses[2], students, sameSemester }] }` (a conflict pair with both exams on `date`).
 
 ### `PUT /:id/placements` (COORDINATOR) - Reqs. 168, 169, 171
-Body `{ courseCode, date, slot }`: places or moves the exam. A final goes in `F2` or `F3` and takes its second-chance midterm (`F1` / `F4`) along. `400` course not offered, date outside the period or a Friday, wrong slot (a second-chance slot cannot be chosen directly); `409` the final version is published. Returns the working copy.
+Body `{ courseCode, date, slot }`: places or moves the exam. A final goes in `F2` or `F3` and takes its second-chance midterm (`F1` / `F4`) along. `400` course not offered, date outside the period or a Friday, wrong slot (a second-chance slot cannot be chosen directly); `409` the final version is published, or the day would give the course a clash (one exam a day; the message names the other course). Returns the working copy.
 
 ### `POST /:id/suggest` (COORDINATOR) - Req. 170
-No body. Places every course that has no exam in a default slot (never two courses with a shared student in one slot) and keeps what is already placed. Returns the working copy; a course with no clash-free slot stays in `checks.missing`. `409` the final version is published.
+No body. Places every course that has no exam in a default slot (never two courses of a conflict pair on one day) and keeps what is already placed. Returns the working copy; a course with no clash-free day stays in `checks.missing`. `409` the final version is published.
 
 ### `POST /:id/swap` (COORDINATOR) - Req. 171
-Body `{ courseA, courseB }`: the two courses exchange dates and slots. `400` either is not placed, or the same course twice.
+Body `{ courseA, courseB }`: the two courses exchange dates and slots. `400` either is not placed, or the same course twice; `409` the swap would give either course a clash.
 
 ### `DELETE /:id/placements/:courseCode` (COORDINATOR) - Req. 171
 Clears the course's exam. `404` when it has none.
@@ -73,7 +79,7 @@ Body `{ decision: 'KEPT' | 'CHANGED', note? }`. Only after voting has closed and
 Needs a published draft version, voting not open, passing checks and (when set) a date not past the final submission date. Records a decision for voted courses without one, then publishes version 2 and notifies everyone (event `PUBLISHED`). The schedule is locked afterwards (`409` on any change).
 
 ### `GET /history` (COORDINATOR, ADMINISTRATOR) - not a numbered requirement
-Query: `schedule`, `action` (`CREATED`, `PLACED`, `MOVED`, `SWAPPED`, `CLEARED`, `DRAFT_PUBLISHED`, `FINAL_PUBLISHED`, `VOTING_OPENED`, `VOTING_CLOSED`, `DECISION`), `from`, `to`, `q` (course code, staff name or email). Newest first, at most 500.
+Query: `schedule`, `action` (`CREATED`, `PERIOD_CHANGED`, `PLACED`, `MOVED`, `SWAPPED`, `CLEARED`, `DRAFT_PUBLISHED`, `FINAL_PUBLISHED`, `VOTING_OPENED`, `VOTING_CLOSED`, `DECISION`), `from`, `to`, `q` (course code, staff name or email). Newest first, at most 500.
 
 ## Exam dates of a term - Req. 166
 `PUT/POST /api/terms` accept an optional `examDates: { midtermDraft, midtermFinal, finalsDraft, finalsFinal }` (dates or `null`). They must fall inside the term and be in that order (a date sent alone is compared with the ones already saved). See `docs/api/terms.md`.

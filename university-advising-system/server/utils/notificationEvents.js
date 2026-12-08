@@ -35,7 +35,7 @@ const TYPE = Object.freeze({
   SUMMER_PAYMENT: 'SUMMER_PAYMENT',
   // Reqs. 150–154 — office hour and coordinator meetings.
   MEETING: 'MEETING',
-  // Reqs. 171, 172, 176 — exam schedules: voting started, voting ended and the final schedule published, sent to
+  // Reqs. 179, 180, 183 — exam schedules: voting started, voting ended and the final schedule published, sent to
   // every active student, advisor, coordinator and administrator.
   EXAM_SCHEDULE: 'EXAM_SCHEDULE',
   // Food ordering — chef receives "new order" / "cancelled by customer",
@@ -83,7 +83,7 @@ const EVENT = Object.freeze({
   CHANGE_REQUESTED: 'CHANGE_REQUESTED',
   DECLINED: 'DECLINED',
   FOLLOW_UP: 'FOLLOW_UP',
-  // Reqs. 171, 172, 176 — exam schedule events.
+  // Reqs. 179, 180, 183 — exam schedule events.
   CLOSED: 'CLOSED',
   PUBLISHED: 'PUBLISHED',
    NEW_ORDER: 'NEW_ORDER',
@@ -120,7 +120,7 @@ const TYPE_AUDIENCE = Object.freeze({
   [TYPE.ADVISOR_ASSIGNED]: [],
   [TYPE.PROBATION_WARNING]: ['ADVISING'],
   [TYPE.MEETING]: ['ADVISING'],
-  // Reqs. 171, 172, 176 — every student, normal or advising, hears about the exam schedule.
+  // Reqs. 179, 180, 183 — every student, normal or advising, hears about the exam schedule.
   [TYPE.EXAM_SCHEDULE]: ['NORMAL', 'ADVISING'],
   // Req. 121 — advisor/coordinator-only type: an empty audience guarantees that
   // even an accidental `notifyStudent` call cannot deliver a deadline reminder

@@ -1,4 +1,4 @@
-// Requirements: 156–176 — exam schedules: build, publish, vote, decide
+// Requirements: 166–183 — exam schedules: build, publish, vote, decide
 
 const { successResponse, errorResponse } = require('../utils/response');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -39,7 +39,7 @@ async function findActiveTerm() {
 }
 
 /**
- * Req. 156 — the courses a schedule can hold: the published offerings of its term, without HUMA courses and without the
+ * Req. 167 — the courses a schedule can hold: the published offerings of its term, without HUMA courses and without the
  * courses that have no exam of this type (constants/examSlots.js).
  */
 async function termCourses({ term: termId, type, termName }) {
@@ -81,7 +81,7 @@ async function loadContext(schedule) {
   const [courses, processed, term] = await Promise.all([
     termCourses(schedule),
     ProcessedSchedule.find({ term: schedule.termName, scheduleStatus: 'Processed' }).select('student slots.courseCode').lean(),
-    AcademicTerm.findById(schedule.term).select('examDates').lean(),
+    AcademicTerm.findById(schedule.term).select('examDates termStart termEnd').lean(),
   ]);
   return { courses, processed, term };
 }
@@ -125,7 +125,7 @@ const DEADLINE_KEYS = {
   FINAL: { DRAFT: 'finalsDraft', FINAL: 'finalsFinal' },
 };
 
-/** Req. 176+ — the date by which a version must be published, or null when the term sets none. */
+/** Req. 166 — the date by which a version must be published, or null when the term sets none. */
 async function deadlineFor(schedule, label) {
   const term = await AcademicTerm.findById(schedule.term).select('examDates').lean();
   const value = term?.examDates?.[DEADLINE_KEYS[schedule.type][label]];
@@ -181,6 +181,10 @@ async function staffView(schedule, knownContext) {
   return {
     ...(await summarize(schedule, ctx)),
     locked: Boolean(finalVersion(schedule)),
+    // The limits of the exam period, for the dialog that changes it.
+    termStart: ctx.term?.termStart || null,
+    termEnd: ctx.term?.termEnd || null,
+    minimumDays: rules.minimumExamDays(courses),
     placements: schedule.placements,
     courses: courses.map((c) => ({
       ...c,
@@ -188,8 +192,8 @@ async function staffView(schedule, knownContext) {
       registered: registered.get(c.courseCode)?.size || 0,
     })),
     checks,
-    // The course pairs some students take both of, so the page can show which slots would clash.
-    sharedStudents: rules.findSharedStudents(registered),
+    // The course pairs that cannot share a day, so the page can show which days would clash.
+    conflictPairs: rules.findConflictPairs(courses, registered),
     draftPlacements: draft ? draft.placements : [],
     decisions: schedule.decisions,
   };
@@ -256,7 +260,7 @@ const locked = (res, schedule) => {
 /** The slot definitions, so the pages never hard-code the times. */
 exports.getSlots = (req, res) => successResponse(res, { midterm: MIDTERM_SLOTS, final: FINAL_SLOTS }, 'Exam slots');
 
-// Reqs. 156, 162, 163, 164 — the schedules: all of them for staff, only the published ones for students and advisors.
+// Reqs. 167, 175, 176, 177 — the schedules: all of them for staff, only the published ones for students and advisors.
 exports.list = async (req, res, next) => {
   try {
     const filter = isStaff(req.user.role) ? {} : { 'versions.0': { $exists: true } };
@@ -271,7 +275,19 @@ exports.list = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 156 — create the Midterms or Finals schedule of the active term.
+// Req. 167 — the fewest exam days each schedule of the active term needs, so a short period is warned about on creation.
+exports.minimumDays = async (req, res, next) => {
+  try {
+    const term = await findActiveTerm();
+    if (!term) return errorResponse(res, 'There is no active academic term', 404);
+    const entries = await Promise.all(EXAM_TYPES.map(async (type) => [
+      type, rules.minimumExamDays(await termCourses({ term: term._id, type, termName: term.name })),
+    ]));
+    return successResponse(res, Object.fromEntries(entries), 'Minimum exam days fetched');
+  } catch (err) { return next(err); }
+};
+
+// Req. 167 — create the Midterms or Finals schedule of the active term.
 exports.create = async (req, res, next) => {
   try {
     const { type, startDate, endDate } = req.body || {};
@@ -294,7 +310,32 @@ exports.create = async (req, res, next) => {
   }
 };
 
-// Reqs. 162, 163, 164 — one schedule, as the viewer's role is allowed to see it.
+// Req. 167 — change the first and last exam date, until the final version and never while voting is on.
+exports.updatePeriod = async (req, res, next) => {
+  try {
+    const schedule = await loadSchedule(req, res);
+    if (!schedule || locked(res, schedule)) return undefined;
+    if (schedule.voting.status === 'OPEN') return errorResponse(res, 'The exam period cannot change while voting is open', 409);
+    const { startDate, endDate } = req.body || {};
+    const ctx = await loadContext(schedule);
+    const periodError = rules.validateSchedulePeriod({ startDate, endDate, termStart: ctx.term?.termStart, termEnd: ctx.term?.termEnd });
+    if (periodError) return errorResponse(res, periodError, 400);
+    // The published draft counts too: students and advisors still see its exams.
+    const outside = rules.findOutsidePeriod([...schedule.placements, ...(draftVersion(schedule)?.placements || [])], startDate, endDate);
+    if (outside.length) {
+      return errorResponse(res, `${outside.join(', ')} ${outside.length === 1 ? 'has an exam' : 'have exams'} on days outside this period`, 409);
+    }
+    if (startDate === schedule.startDate && endDate === schedule.endDate) return successResponse(res, await staffView(schedule, ctx), 'Nothing changed');
+    const note = `${schedule.startDate} to ${schedule.endDate} changed to ${startDate} to ${endDate}`;
+    schedule.startDate = startDate;
+    schedule.endDate = endDate;
+    await schedule.save();
+    await record(req, schedule, { action: 'PERIOD_CHANGED', note });
+    return successResponse(res, await staffView(schedule, ctx), 'Exam period changed');
+  } catch (err) { return next(err); }
+};
+
+// Reqs. 175, 176, 177 — one schedule, as the viewer's role is allowed to see it.
 exports.getOne = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -353,7 +394,18 @@ exports.getOne = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Reqs. 157, 158, 159 — place or move one course's exam.
+/** Why these courses cannot be where `placements` puts them (one exam a day), or null. */
+function dayClash(ctx, placements, codes) {
+  const pairs = rules.findConflictPairs(ctx.courses, registeredFrom(ctx.processed, ctx.courses));
+  const clashes = rules.findClashes(placements, pairs);
+  for (const code of codes) {
+    const clash = clashes.find((c) => c.courses.includes(code));
+    if (clash) return rules.describeClash(clash, code);
+  }
+  return null;
+}
+
+// Reqs. 168, 169, 171 — place or move one course's exam.
 exports.place = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -366,7 +418,10 @@ exports.place = async (req, res, next) => {
     if (problem) return errorResponse(res, problem, 400);
 
     const before = rules.mainPlacement(schedule.type, schedule.placements, courseCode);
-    schedule.placements = rules.applyPlacement(schedule.placements, { type: schedule.type, courseCode, courseName: course.courseName, date, slot });
+    const placements = rules.applyPlacement(schedule.placements, { type: schedule.type, courseCode, courseName: course.courseName, date, slot });
+    const clash = dayClash(ctx, placements, [courseCode]);
+    if (clash) return errorResponse(res, clash, 409);
+    schedule.placements = placements;
     await schedule.save();
     const [, view] = await Promise.all([
       record(req, schedule, {
@@ -381,7 +436,7 @@ exports.place = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Reqs. 157, 158 — fill a suggested place for every course that has none. What is already placed stays where it is.
+// Req. 170 — fill a suggested place for every course that has none. What is already placed stays where it is.
 exports.suggest = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -393,7 +448,7 @@ exports.suggest = async (req, res, next) => {
       endDate: schedule.endDate,
       courses: ctx.courses,
       placements: schedule.placements,
-      sharedStudents: rules.findSharedStudents(registeredFrom(ctx.processed, ctx.courses)),
+      conflictPairs: rules.findConflictPairs(ctx.courses, registeredFrom(ctx.processed, ctx.courses)),
     });
     if (!suggested.length) return successResponse(res, await staffView(schedule, ctx), 'There was nothing to add');
     let placements = schedule.placements;
@@ -407,7 +462,7 @@ exports.suggest = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 159 — two courses exchange their dates and slots.
+// Req. 171 — two courses exchange their dates and slots.
 exports.swap = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -417,8 +472,11 @@ exports.swap = async (req, res, next) => {
     const second = rules.mainPlacement(schedule.type, schedule.placements, courseB);
     const result = rules.swapPlacements(schedule.type, schedule.placements, courseA, courseB);
     if (result.error) return errorResponse(res, result.error, 400);
+    const ctx = await loadContext(schedule);
+    const clash = dayClash(ctx, result.placements, [courseA, courseB]);
+    if (clash) return errorResponse(res, clash, 409);
     schedule.placements = result.placements;
-    const [, ctx] = await Promise.all([schedule.save(), loadContext(schedule)]);
+    await schedule.save();
     const [, , view] = await Promise.all([
       record(req, schedule, { action: 'SWAPPED', courseCode: courseA, before: { date: first.date, slot: first.slot }, after: { date: second.date, slot: second.slot }, note: `Swapped with ${courseB}` }),
       record(req, schedule, { action: 'SWAPPED', courseCode: courseB, before: { date: second.date, slot: second.slot }, after: { date: first.date, slot: first.slot }, note: `Swapped with ${courseA}` }),
@@ -428,7 +486,7 @@ exports.swap = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 159 — clear a course's exam.
+// Req. 171 — clear a course's exam.
 exports.clear = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -463,7 +521,7 @@ async function announceVoting(req, schedule, durationMinutes) {
   await examVoting.broadcast(templates.examVotingOpened({ examType: schedule.type, term: schedule.termName, closesAt: schedule.voting.closesAt }));
 }
 
-// Reqs. 161, 167 — publish the draft version for students and advisors to view. With `durationMinutes` voting starts in
+// Req. 173 — publish the draft version for students and advisors to view. With `durationMinutes` voting starts in
 // the same step: everything is checked first and one save does both, so it is never left half done.
 exports.publishDraft = async (req, res, next) => {
   try {
@@ -493,7 +551,7 @@ exports.publishDraft = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 167 — turn voting on, once, on a published draft version, for 2 minutes to 48 hours.
+// Req. 173 — turn voting on, once, on a published draft version, for 2 minutes to 48 hours.
 exports.openVoting = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -511,7 +569,7 @@ exports.openVoting = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 168 — a student's vote: the courses whose exam they want moved.
+// Req. 178 — a student's vote: the courses whose exam they want moved.
 exports.vote = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -542,7 +600,7 @@ exports.vote = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 168 — withdraw the vote while voting is on.
+// Req. 178 — withdraw the vote while voting is on.
 exports.withdrawVote = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -555,7 +613,7 @@ exports.withdrawVote = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 173 — the voting results (counts only; individual votes are never shown).
+// Req. 181 — the voting results (counts only; individual votes are never shown).
 exports.results = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -591,7 +649,7 @@ exports.results = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 174 — keep or change a course that received move requests, after voting closes.
+// Req. 182 — keep or change a course that received move requests, after voting closes.
 exports.decide = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -616,7 +674,7 @@ exports.decide = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 175 — publish the final version once voting has closed (or was never turned on).
+// Req. 182 — publish the final version once voting has closed (or was never turned on).
 exports.publishFinal = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -649,7 +707,7 @@ exports.publishFinal = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Reqs. 165, 166 — the recorded history, with filters and a search.
+// Exam schedule history (not a numbered requirement) — the recorded history, with filters and a search.
 exports.history = async (req, res, next) => {
   try {
     const { schedule, action, from, to, q } = req.query;

@@ -495,7 +495,7 @@ const meetingFollowUps = ({ name, when, count }) =>
   build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
     `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
 
-// ── Exam schedules (Reqs. 171, 172, 176) ──────────────────────────────────────
+// ── Exam schedules (Reqs. 179, 180, 183) ──────────────────────────────────────
 
 const examTypeName = (examType) => (examType === 'FINAL' ? 'Finals' : 'Midterms');
 

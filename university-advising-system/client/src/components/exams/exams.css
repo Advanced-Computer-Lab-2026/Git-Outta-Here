@@ -38,6 +38,30 @@
   font-size: 14px;
 }
 
+/* The exam period under the title, with its edit icon. */
+.exams__period {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.exams__period .exams__meta {
+  margin: 0;
+}
+
+/* Under the two dates of the "Edit exam period" dialog (which is drawn on the page body). */
+p.exams__period-note {
+  margin: 0 0 8px;
+  color: #7c7767;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+p.exams__period-note--warning {
+  color: #93000a;
+}
+
 .exams__panel {
   display: flex;
   flex-direction: column;
@@ -395,13 +419,10 @@
   }
 }
 
-/* The create dialog never scrolls: a calendar opens under its date field, inside the dialog, which grows to hold it.
-   It stays centred; less padding around it leaves room for the grown dialog on short screens. */
-.confirm-dialog__backdrop:has(#create-exam-schedule-title) {
-  padding-block: 8px;
-}
-
-.confirm-dialog:has(#create-exam-schedule-title) {
+/* The create and edit-period dialogs let the calendar of a date field float over them, past their edges, so opening it
+   does not change their size. */
+.confirm-dialog:has(#create-exam-schedule-title),
+.confirm-dialog:has(#exam-period-title) {
   max-height: none;
   overflow: visible;
 }
@@ -414,8 +435,6 @@
 }
 
 .exams__dates .date-picker__popup {
-  position: static;
-  margin-top: 4px;
   padding: 8px 12px;
   box-shadow: none;
 }
@@ -424,12 +443,13 @@
   height: 28px;
 }
 
-/* The calendar of the last date ends at its field's right edge, so it stays inside the dialog. */
+/* The calendar of the last date ends at its field's right edge. */
 .exams__dates > :last-child .date-picker__popup {
-  margin-left: calc(100% - 288px);
+  right: 0;
+  left: auto;
 }
 
-/* Short screens: a tighter calendar, so the grown dialog still fits. */
+/* Short screens: a tighter calendar, so it stays on the screen. */
 @media (max-height: 700px) {
   .exams__dates .date-picker__day {
     height: 24px;

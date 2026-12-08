@@ -18,7 +18,7 @@ Contract: [`docs/api/exam_schedules.md`](../../api/exam_schedules.md). Requireme
 | File | What it holds |
 | :--- | :--- |
 | `constants/examSlots.js` | The midterm slots `M1`-`M4`, the finals slots `F1`-`F4` and their pairing (`F2` with `F1`, `F3` with `F4`), `slotsFor`, `slotByKey`, `primaryKind`, `NO_EXAM_COURSES` and `hasExam` (courses without an exam) |
-| `services/examScheduleRules.js` | Pure functions, no database: `validateSchedulePeriod`, `validatePlacementInput`, `placementsFor`, `applyPlacement`, `clearPlacement`, `swapPlacements`, `findMissing`, `findUnknown`, `findClashes`, `findSharedStudents`, `suggestPlacements`, `runChecks`, `describeChecks`, `buildResults`, `groupSemesters`, `validateVotingDuration` |
+| `services/examScheduleRules.js` | Pure functions, no database: `validateSchedulePeriod`, `findOutsidePeriod`, `minimumExamDays`, `validatePlacementInput`, `placementsFor`, `applyPlacement`, `clearPlacement`, `swapPlacements`, `findMissing`, `findUnknown`, `findClashes`, `findConflictPairs`, `describeClash`, `suggestPlacements`, `runChecks`, `describeChecks`, `buildResults`, `groupSemesters`, `validateVotingDuration` |
 | `services/examVotingService.js` | `broadcast` (a notification to every active student, advisor, coordinator and administrator, 50 at a time), `closeIfDue` (closes an overdue vote once, with its history entry and notification), `runExamVotingJobs` and the 30-second scheduler started by `server.js` |
 
 ### 3. Models

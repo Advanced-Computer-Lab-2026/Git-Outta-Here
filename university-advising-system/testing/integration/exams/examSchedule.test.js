@@ -1,4 +1,4 @@
-// Requirements 156-177: exam schedules (midterms and finals): build, publish, vote, decide, history, notifications
+// Requirements 166-183: exam schedules (midterms and finals): build, publish, vote, decide, history, notifications
 const { ACCOUNTS: A, model, api, connect, disconnect, tokenFor } = require('../../helpers');
 const { hasExam } = require('../../../server/constants/examSlots');
 const { runExamVotingJobs } = require('../../../server/services/examVotingService');
@@ -20,29 +20,27 @@ let coordinator; let admin; let mina; let mariam; let ahmedToken; let outsiderTo
 let humaCodes;
 let term; let ahmed; let mine; let midterm; let finals; let courseCodes;
 
-/** One distinct (date, slot) per course, so a complete schedule has no clash. */
-function seats(slotKeys, count, from = START) {
-  const list = [];
-  const day = new Date(`${from}T00:00:00Z`);
-  while (list.length < count) {
-    if (day.getUTCDay() !== 5) slotKeys.forEach((slot) => list.push({ date: day.toISOString().slice(0, 10), slot }));
-    day.setUTCDate(day.getUTCDate() + 1);
-  }
-  return list.slice(0, count);
-}
-
 const place = (id, courseCode, date, slot, token = coordinator) => api.put(`${BASE}/${id}/placements`, token, { courseCode, date, slot });
 const detail = async (id, token = coordinator) => (await api.get(`${BASE}/${id}`, token)).body.data;
 const notificationsOf = (userId, event) => model('Notification').find({ userId, type: 'EXAM_SCHEDULE', 'metadata.event': event }).lean();
 
-async function placeAll(id, slotKeys, from = START) {
-  const view = await detail(id);
-  const where = seats(slotKeys, view.courses.length, from);
-  for (let i = 0; i < view.courses.length; i += 1) {
-    // eslint-disable-next-line no-await-in-loop
-    const res = await place(id, view.courses[i].courseCode, where[i].date, where[i].slot);
-    if (res.status !== 200) throw new Error(`Could not place ${view.courses[i].courseCode}: ${res.body.message}`);
+/** Empties the working copy and fills it with the suggested schedule, which never has a clash. */
+async function placeAll(id) {
+  await model('ExamSchedule').updateOne({ _id: id }, { $set: { placements: [] } });
+  const res = await api.post(`${BASE}/${id}/suggest`, coordinator, {});
+  if (res.status !== 200 || !res.body.data.checks.ok) throw new Error(`Could not fill the schedule: ${res.body.message}`);
+}
+
+/** The first day of the period, other than its own, on which a placed course can go without a clash. */
+function freeDay(view, code) {
+  const others = new Set(view.conflictPairs.filter((p) => p.courses.includes(code)).flatMap((p) => p.courses));
+  others.delete(code);
+  const current = view.placements.find((p) => p.courseCode === code).date;
+  for (let date = START; date <= END; date = addDays(date, 1)) {
+    const isFriday = new Date(`${date}T00:00:00Z`).getUTCDay() === 5;
+    if (!isFriday && date !== current && !view.placements.some((p) => p.date === date && others.has(p.courseCode))) return date;
   }
+  throw new Error(`No free day for ${code}`);
 }
 
 beforeAll(async () => {
@@ -64,7 +62,7 @@ beforeAll(async () => {
   BEFORE_TERM = addDays(ymd(term.termStart), -20);
   AFTER_TERM = addDays(termLast, 40);
   ahmed = await model('Student').findOne({ studentId: A.ahmed.studentId });
-  // A student with no processed schedule this term: still told about the exam schedule (Req. 171).
+  // A student with no processed schedule this term: still told about the exam schedule (Req. 179).
   const processed = await model('ProcessedSchedule').distinct('student', { term: 'Winter 2026', scheduleStatus: 'Processed' });
   const outsider = await model('Student').findOne({ _id: { $nin: processed }, enrollmentStatus: 'ACTIVE' });
   outsiderUser = await model('User').findById(outsider.user);
@@ -82,7 +80,7 @@ beforeAll(async () => {
 });
 afterAll(disconnect);
 
-describe('Req 156: creating a schedule', () => {
+describe('Req 167: creating a schedule', () => {
   test('TC-EX-21: the slot definitions are available to every role', async () => {
     const res = await api.get(`${BASE}/slots`, ahmedToken);
     expect(res.status).toBe(200);
@@ -97,6 +95,14 @@ describe('Req 156: creating a schedule', () => {
       expect(res.status).toBe(403);
     }
     expect((await api.post(BASE, null, { type: 'MIDTERM', startDate: START, endDate: END })).status).toBe(401);
+  });
+
+  test('TC-EX-77: the Coordinator reads the fewest exam days of each schedule', async () => {
+    expect((await api.get(`${BASE}/minimum-days`, admin)).status).toBe(403);
+    const res = await api.get(`${BASE}/minimum-days`, coordinator);
+    expect(res.status).toBe(200);
+    expect(res.body.data.MIDTERM).toMatchObject({ days: expect.any(Number), group: expect.stringMatching(/^Semester /) });
+    expect(res.body.data.FINAL.days).toBeGreaterThan(0);
   });
 
   test('TC-EX-23: a Friday, a period outside the term and an unknown type are refused', async () => {
@@ -121,11 +127,33 @@ describe('Req 156: creating a schedule', () => {
     expect(view.courses.map((c) => c.courseCode).sort()).toEqual([...courseCodes].sort());
     expect(view.courses.every((c) => c.placed === false)).toBe(true);
     expect(view.courses.every((c) => ['core', 'elective'].includes(c.courseType))).toBe(true);
-    expect(Array.isArray(view.sharedStudents)).toBe(true);
+    expect(Array.isArray(view.conflictPairs)).toBe(true);
   });
 });
 
-describe('Req 157, 158, 159: placing, moving, swapping and clearing', () => {
+describe('Req 167: changing the exam period', () => {
+  const change = (startDate, endDate, token = coordinator) => api.put(`${BASE}/${midterm}/period`, token, { startDate, endDate });
+
+  test('TC-EX-75: only the Coordinator changes it, inside the term, never over an exam, and it is recorded', async () => {
+    expect((await change(START, DAY3, admin)).status).toBe(403);
+    expect((await change(FRIDAY, END)).status).toBe(400);
+    expect((await change(START, AFTER_TERM)).status).toBe(400);
+    const res = await change(START, DAY3);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ startDate: START, endDate: DAY3 });
+    await place(midterm, mine[0], DAY3, 'M1');
+    const refused = await change(START, DAY2);
+    expect(refused.status).toBe(409);
+    expect(refused.body.message).toContain(mine[0]);
+    expect((await change(START, END)).status).toBe(200);
+    expect(await model('ExamScheduleLog').countDocuments({ schedule: midterm, action: 'PERIOD_CHANGED' })).toBe(2);
+    // Leave the schedule and its history as the next tests expect them.
+    await model('ExamSchedule').updateOne({ _id: midterm }, { $set: { placements: [] } });
+    await model('ExamScheduleLog').deleteMany({ schedule: midterm, courseCode: mine[0] });
+  });
+});
+
+describe('Reqs 168, 169, 171: placing, moving, swapping and clearing', () => {
   test('TC-EX-64: only the Coordinator asks for a suggested schedule, which fills every course without a clash', async () => {
     expect((await api.post(`${BASE}/${midterm}/suggest`, admin, {})).status).toBe(403);
     const res = await api.post(`${BASE}/${midterm}/suggest`, coordinator, {});
@@ -205,7 +233,7 @@ describe('Req 157, 158, 159: placing, moving, swapping and clearing', () => {
   });
 });
 
-describe('Req 160, 161: checks and the draft version', () => {
+describe('Reqs 172, 173: checks and the draft version', () => {
   test('TC-EX-32: an incomplete schedule cannot be published, and nothing is visible to students or advisors', async () => {
     const res = await api.post(`${BASE}/${midterm}/publish-draft`, coordinator);
     expect(res.status).toBe(409);
@@ -216,18 +244,21 @@ describe('Req 160, 161: checks and the draft version', () => {
     expect((await api.get(BASE, mina)).body.data).toEqual([]);
   });
 
-  test('TC-EX-33: a clash between exams of the same student is reported and blocks publishing', async () => {
-    await placeAll(midterm, ['M1', 'M2', 'M3', 'M4']);
-    if (mine.length > 1) {
-      await place(midterm, mine[0], START, 'M1');
-      await place(midterm, mine[1], START, 'M1');
-      const view = await detail(midterm);
-      expect(view.checks.clashes).toEqual([expect.objectContaining({ date: START, slot: 'M1', students: expect.any(Number) })]);
-      const res = await api.post(`${BASE}/${midterm}/publish-draft`, coordinator);
-      expect(res.status).toBe(409);
-      expect(res.body.message).toMatch(/clash/);
-      await placeAll(midterm, ['M1', 'M2', 'M3', 'M4']); // one seat each again
-    }
+  test('TC-EX-33: two exams of the same student cannot go on one day, and a clash already there blocks publishing', async () => {
+    await placeAll(midterm);
+    const [a, b] = mine;
+    const view = await detail(midterm);
+    const { date } = view.placements.find((p) => p.courseCode === a);
+    const refused = await place(midterm, b, date, 'M4');
+    expect(refused.status).toBe(409);
+    expect(refused.body.message).toMatch(/same day/);
+    // A clash can still appear when students register after the exams were placed.
+    await model('ExamSchedule').updateOne({ _id: midterm, 'placements.courseCode': b }, { $set: { 'placements.$.date': date } });
+    expect((await detail(midterm)).checks.clashes).toEqual(expect.arrayContaining([expect.objectContaining({ date, students: expect.any(Number) })]));
+    const res = await api.post(`${BASE}/${midterm}/publish-draft`, coordinator);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/clash/);
+    await placeAll(midterm);
   });
 
   test('TC-EX-34: the draft submission date of the term blocks publishing after it', async () => {
@@ -247,7 +278,7 @@ describe('Req 160, 161: checks and the draft version', () => {
   });
 });
 
-describe('Req 162, 163, 164: who sees what', () => {
+describe('Reqs 175, 176, 177: who sees what', () => {
   test('TC-EX-36: a student sees only the exams of their own registered courses, labelled Draft version', async () => {
     const res = await api.get(`${BASE}/${midterm}`, ahmedToken);
     expect(res.status).toBe(200);
@@ -286,7 +317,7 @@ describe('Req 162, 163, 164: who sees what', () => {
   });
 });
 
-describe('Req 167-173: voting', () => {
+describe('Req 173, 174, 178-181: voting', () => {
   test('TC-EX-40: voting cannot be turned on before the draft version is published', async () => {
     expect((await api.post(`${BASE}/${finals}/voting/open`, coordinator)).status).toBe(409);
   });
@@ -333,6 +364,8 @@ describe('Req 167-173: voting', () => {
   test('TC-EX-43: voting is on once only, and a schedule has its own voting', async () => {
     expect((await api.post(`${BASE}/${midterm}/voting/open`, coordinator)).status).toBe(409);
     expect((await detail(finals)).voting).toBe('NOT_STARTED');
+    // The exam period is fixed while voting is on.
+    expect((await api.put(`${BASE}/${midterm}/period`, coordinator, { startDate: START, endDate: END })).status).toBe(409);
   });
 
   test('TC-EX-44: a student votes on their own courses, changes the vote and withdraws it', async () => {
@@ -424,15 +457,14 @@ describe('Req 167-173: voting', () => {
   });
 });
 
-describe('Req 174, 175, 176: decisions and the final version', () => {
+describe('Reqs 182, 183: decisions and the final version', () => {
   test('TC-EX-49: a change is recorded only after the exam is moved, a keep only while it is not', async () => {
     const code = mine[0];
     const path = `${BASE}/${midterm}/decisions/${encodeURIComponent(code)}`;
     expect((await api.put(path, coordinator, { decision: 'CHANGED' })).status).toBe(409); // not moved yet
     expect((await api.put(path, coordinator, { decision: 'MAYBE' })).status).toBe(400);
     const view = await detail(midterm);
-    const free = seats(['M1', 'M2', 'M3', 'M4'], courseCodes.length + 4).slice(courseCodes.length);
-    await place(midterm, code, free[0].date, free[0].slot);
+    expect((await place(midterm, code, freeDay(view, code), 'M4')).status).toBe(200);
     expect((await api.put(path, coordinator, { decision: 'KEPT' })).status).toBe(409); // it was moved
     const changed = await api.put(path, coordinator, { decision: 'CHANGED', note: 'Moved to Sunday' });
     expect(changed.status).toBe(200);
@@ -475,10 +507,11 @@ describe('Req 174, 175, 176: decisions and the final version', () => {
     expect((await api.post(`${BASE}/${midterm}/swap`, coordinator, { courseA: mine[0], courseB: mine[1] })).status).toBe(409);
     expect((await api.del(`${BASE}/${midterm}/placements/${encodeURIComponent(mine[0])}`, coordinator)).status).toBe(409);
     expect((await api.post(`${BASE}/${midterm}/publish-final`, coordinator)).status).toBe(409);
+    expect((await api.put(`${BASE}/${midterm}/period`, coordinator, { startDate: START, endDate: END })).status).toBe(409);
   });
 
   test('TC-EX-54: the final version can be published without any voting', async () => {
-    await placeAll(finals, ['F2', 'F3'], FINALS_START);
+    await placeAll(finals);
     const draft = await api.post(`${BASE}/${finals}/publish-draft`, coordinator);
     expect(draft.status).toBe(200);
     const view = draft.body.data;
@@ -491,7 +524,7 @@ describe('Req 174, 175, 176: decisions and the final version', () => {
   });
 });
 
-describe('Req 161, 167: publishing the draft and starting voting in one step', () => {
+describe('Req 173: publishing the draft and starting voting in one step', () => {
   test('TC-EX-72: a refused voting time publishes nothing; a valid one publishes and opens voting', async () => {
     await model('ExamSchedule').updateOne({ _id: finals }, { $set: { versions: [], decisions: [], voting: { status: 'NOT_STARTED' } } });
     const publish = (body) => api.post(`${BASE}/${finals}/publish-draft`, coordinator, body);
@@ -506,7 +539,7 @@ describe('Req 161, 167: publishing the draft and starting voting in one step', (
   });
 });
 
-describe('Req 165, 166: the history', () => {
+describe('Exam schedule history', () => {
   test('TC-EX-55: the Coordinator and the Administrator read every recorded change, others do not', async () => {
     for (const token of [coordinator, admin]) {
       // eslint-disable-next-line no-await-in-loop
@@ -535,7 +568,7 @@ describe('Req 165, 166: the history', () => {
   });
 });
 
-describe('Req 177: the exam dates of a term', () => {
+describe('Req 166: the exam dates of a term', () => {
   test('TC-EX-57: the dates are saved, kept in order and inside the term', async () => {
     const put = (examDates) => api.put(`/api/terms/${term._id}`, admin, { examDates });
     const at = (days) => `${addDays(ymd(term.termStart), days)}T23:59:59.000Z`;
