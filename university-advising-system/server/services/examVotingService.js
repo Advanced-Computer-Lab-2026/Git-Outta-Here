@@ -1,4 +1,4 @@
-// Requirements: 167, 170, 171, 172 — exam voting closes by itself at the deadline the Coordinator set
+// Requirements: 173, 174, 179, 180 — exam voting closes by itself at the deadline the Coordinator set
 
 const ExamSchedule = require('../models/ExamSchedule');
 const ExamScheduleLog = require('../models/ExamScheduleLog');
@@ -9,7 +9,7 @@ const { VOTING_MAX_MINUTES } = require('./examScheduleRules');
 
 const INTERVAL_MS = 30 * 1000;
 
-/** Reqs. 171, 172, 176 — every active student, advisor, coordinator and administrator, 50 at a time. */
+/** Reqs. 179, 180, 183 — every active student, advisor, coordinator and administrator, 50 at a time. */
 async function broadcast(payload) {
   try {
     const users = await User.find({ status: 'ACTIVE', role: { $in: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'] } })

@@ -1,4 +1,4 @@
-// Requirements: 156–176 — exam schedules (midterms and finals), their published versions, voting and decisions
+// Requirements: 166–183 — exam schedules (midterms and finals), their published versions, voting and decisions
 
 const mongoose = require('mongoose');
 const { EXAM_TYPES, PLACEMENT_KINDS } = require('../constants/examSlots');
@@ -39,7 +39,7 @@ const ExamScheduleSchema = new mongoose.Schema({
   // The working copy: only the Coordinator (and, read only, the Administrator) sees it.
   placements: { type: [PlacementSchema], default: [] },
   versions: { type: [VersionSchema], default: [] },
-  // Req. 167, 170 — a toggle: off, on once until its deadline (closesAt), then closed for good (no second vote).
+  // Reqs. 173, 174 — a toggle: off, on once until its deadline (closesAt), then closed for good (no second vote).
   voting: {
     status: { type: String, enum: ['NOT_STARTED', 'OPEN', 'CLOSED'], default: 'NOT_STARTED' },
     openedAt: { type: Date, default: null },

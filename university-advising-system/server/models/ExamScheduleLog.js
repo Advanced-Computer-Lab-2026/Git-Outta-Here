@@ -1,4 +1,4 @@
-// Requirements: 165, 166 — the automatically recorded history of every change to an exam schedule
+// Requirements: none — the automatically recorded history of every change to an exam schedule
 
 const mongoose = require('mongoose');
 
@@ -8,7 +8,7 @@ const PlaceSchema = new mongoose.Schema({
 }, { _id: false });
 
 const ACTIONS = [
-  'CREATED', 'PLACED', 'MOVED', 'SWAPPED', 'CLEARED',
+  'CREATED', 'PERIOD_CHANGED', 'PLACED', 'MOVED', 'SWAPPED', 'CLEARED',
   'DRAFT_PUBLISHED', 'FINAL_PUBLISHED', 'VOTING_OPENED', 'VOTING_CLOSED', 'DECISION',
 ];
 

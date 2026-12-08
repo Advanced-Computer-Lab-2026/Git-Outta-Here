@@ -1,4 +1,4 @@
-// Reqs. 156-177 — wording and small helpers shared by the exam schedule pages
+// Reqs. 166-183 — wording and small helpers shared by the exam schedule pages
 
 export const TYPE_LABELS = { MIDTERM: 'Midterms', FINAL: 'Finals' };
 export const KIND_LABELS = { MIDTERM: 'Midterm', FINAL: 'Final', MAKEUP: 'Second-chance midterm' };
@@ -92,6 +92,12 @@ export function examsOfCourse(type, placements, courseCode) {
 }
 
 export const byCode = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
+
+/** The warning for a period with fewer days than `minimum` ({ days, group }), or ''. It does not block saving. */
+export function shortPeriodWarning(dayCount, minimum) {
+  if (!minimum || !dayCount || dayCount >= minimum.days) return '';
+  return `${minimum.group} has ${minimum.days} core courses, so you need at least ${minimum.days} exam days.`;
+}
 
 /** Every day of an exam period on which there can be an exam: from the first date to the last, never a Friday. */
 export function examDays(startDate, endDate) {

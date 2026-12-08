@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 269 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 271 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -414,9 +414,11 @@ Details: [-](#)
 | :--- | :--- | :--- | :--- |
 | GET | `/api/exam-schedules/slots` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getSlots` |
 | GET | `/api/exam-schedules/history` | COORDINATOR, ADMINISTRATOR | `history` |
+| GET | `/api/exam-schedules/minimum-days` | COORDINATOR | `minimumDays` |
 | GET | `/api/exam-schedules` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `list` |
 | POST | `/api/exam-schedules` | COORDINATOR | `create` |
 | GET | `/api/exam-schedules/:id` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getOne` |
+| PUT | `/api/exam-schedules/:id/period` | COORDINATOR | `updatePeriod` |
 | PUT | `/api/exam-schedules/:id/placements` | COORDINATOR | `place` |
 | POST | `/api/exam-schedules/:id/suggest` | COORDINATOR | `suggest` |
 | POST | `/api/exam-schedules/:id/swap` | COORDINATOR | `swap` |

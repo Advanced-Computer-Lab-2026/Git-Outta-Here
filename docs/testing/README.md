@@ -62,7 +62,7 @@ Sheets: Test Cases (with test data, automation status and file), Test Accounts, 
 | `integration/history` | Reqs 122-126: pending-work data, schedule activity history |
 | `integration/security` | X-01/X-02: route-by-role matrix (`rbac.test.js`) |
 | `integration/summer` | Reqs 129-148: Summer settings, voting, publishing, registration, payment, requests, finalization, and the seeded voting list in graduation plans (`unit/summerSeating.test.js` covers group choice) |
-| `integration/exams` | Reqs 166-183: exam schedules (create, place, move, swap, clear, finals pairing, checks, versions, who sees what, voting, notifications, decisions, history, term exam dates); `unit/examScheduleRules.test.js` covers the pure rules (slots, pairing, swaps, checks, results, notification copy) |
+| `integration/exams` | Reqs 166-183: exam schedules (create, place, move, swap, clear, finals pairing, one exam a day, checks, versions, who sees what, swap voting, notifications, decisions, history, term exam dates); `unit/examScheduleRules.test.js` covers the pure rules (slots, pairing, swaps, checks, swap voting and results, notification copy) |
 | `integration/crosscutting` | DB-01..DB-07 (seed content), X-01..X-10 |
 | `integration/misc` | remaining single cases |
 | `unit` | pure logic and PDF/email rendering, plus the standalone scripts that used to live in `tests/` |

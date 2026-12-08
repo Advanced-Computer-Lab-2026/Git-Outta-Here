@@ -495,18 +495,18 @@ const meetingFollowUps = ({ name, when, count }) =>
   build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
     `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
 
-// ── Exam schedules (Reqs. 171, 172, 176) ──────────────────────────────────────
+// ── Exam schedules (Reqs. 179, 180, 183) ──────────────────────────────────────
 
 const examTypeName = (examType) => (examType === 'FINAL' ? 'Finals' : 'Midterms');
 
 const examVotingOpened = ({ examType, term, closesAt }) =>
   build(TYPE.EXAM_SCHEDULE, EVENT.OPEN, `${examTypeName(examType)} exam voting has started`,
-    `Voting on the ${examTypeName(examType)} exam schedule of ${term} is open${closesAt ? ` until ${dateTime(closesAt)} (Cairo time)` : ''}. Students can open Exams to choose the exams they want moved.`,
+    `Voting on the ${examTypeName(examType)} exam schedule of ${term} is open${closesAt ? ` until ${dateTime(closesAt)} (Cairo time)` : ''}. Students can open Exams to choose the exams they want to swap.`,
     { examType, term });
 
 const examVotingClosed = ({ examType, term }) =>
   build(TYPE.EXAM_SCHEDULE, EVENT.CLOSED, `${examTypeName(examType)} exam voting has ended`,
-    `Voting on the ${examTypeName(examType)} exam schedule of ${term} is closed. The Coordinator now decides which exams to move, then publishes the final schedule.`,
+    `Voting on the ${examTypeName(examType)} exam schedule of ${term} is closed. The Coordinator now decides which exams to change, then publishes the final schedule.`,
     { examType, term });
 
 const examFinalPublished = ({ examType, term }) =>

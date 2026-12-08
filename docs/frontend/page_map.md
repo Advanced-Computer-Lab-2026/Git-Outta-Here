@@ -161,7 +161,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/requests/exit-exams/:requestId` | Coordinator | `CoordinatorExitExamRequestDetailsPage` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `StatusText`, `ToastContainer` | `coordinatorService` |
 | `/coordinator/mini-game` | Coordinator | `MiniGamePage` | `CoordinatorLayout` | `InteractiveLoadingScreen`, `MiniGamePage` | – |
 | `/coordinator/exam-schedules` | Coordinator | `ExamSchedulesList` | `CoordinatorLayout` | `ConfirmDialog`, `DatePicker`, `Dropdown`, `Icons`, `StatusText`, `Table`, `ToastContainer` | `examScheduleService`, `termService` |
-| `/coordinator/exam-schedules/:id` | Coordinator | `ExamScheduleDetails` (`canEdit`) | `CoordinatorLayout` | `ConfirmDialog`, `Dropdown`, `ExamTimetable`, `Icons`, `StatusText`, `VoteResultsChart`, `VotingDeadline`, `ToastContainer` | `examScheduleService` |
+| `/coordinator/exam-schedules/:id` | Coordinator | `ExamScheduleDetails` (`canEdit`) | `CoordinatorLayout` | `ConfirmDialog`, `Dropdown`, `ExamTimetable`, `Icons`, `StatusText`, `VoteResultsTable`, `VotingDeadline`, `ToastContainer` | `examScheduleService` |
 | `/coordinator/summer-finalize` | Coordinator | `SummerFinalizePage` | `CoordinatorLayout` | `ConfirmDialog`, `DeadlineNotice`, `Loading`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `summerService` |
 
 ## Administrator
@@ -178,7 +178,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/admin/terms/new` | Administrator | `TermsPage` | `AdminLayout` | `DatePicker`, `Dropdown`, `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `SummerSettingsCard`, `Table`, `TermForm`, `TimePicker`, `ToastContainer` | `authService`, `authStorage`, `termService` |
 | `/admin/terms/:id/edit` | Administrator | `TermsPage` | `AdminLayout` | `DatePicker`, `Dropdown`, `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `SummerSettingsCard`, `Table`, `TermForm`, `TimePicker`, `ToastContainer` | `authService`, `authStorage`, `termService` |
 | `/admin/exam-schedules` | Administrator | `ExamSchedulesList` | `AdminLayout` | `StatusText`, `Table` | `examScheduleService` |
-| `/admin/exam-schedules/:id` | Administrator | `ExamScheduleDetails` (read only) | `AdminLayout` | `Dropdown`, `ExamTimetable`, `StatusText`, `VoteResultsChart`, `VotingDeadline` | `examScheduleService` |
+| `/admin/exam-schedules/:id` | Administrator | `ExamScheduleDetails` (read only) | `AdminLayout` | `Dropdown`, `ExamTimetable`, `StatusText`, `VoteResultsTable`, `VotingDeadline` | `examScheduleService` |
 | `/admin/terms` | Administrator | `TermsPage` | `AdminLayout` | `DatePicker`, `Dropdown`, `Filter`, `Icons`, `Message`, `MessageSlot`, `SearchBar`, `SummerSettingsCard`, `Table`, `TermForm`, `TimePicker`, `ToastContainer` | `authService`, `authStorage`, `termService` |
 | `/admin/academic-terms` | Administrator | Redirects to `/admin/terms` | – | – | – |
 | `/admin/courses/new` | Administrator | `AdminCoursesPage` | `AdminLayout` | `ConfirmDialog`, `Dropdown`, `Filter`, `ImportIconButton`, `Message`, `MessageSlot`, `Modal`, `SearchBar`, `Table`, `ToastContainer`, `TransferIcons` | `api`, `authService`, `authStorage`, `courseService` |

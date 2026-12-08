@@ -183,7 +183,7 @@ university-advising-system/client/
 │   │   │   ├── ExamTimetable.jsx                   # Dates by slots grid, with an add action per cell
 │   │   │   ├── AdvisorExams.jsx                    # The published schedule as a read-only grid for advisors, with an advising-student filter
 │   │   │   ├── PublishedExams.jsx                  # A student's published exams as a grid, with the swap-icon vote
-│   │   │   ├── VoteResultsChart.jsx                # Voting results as a bar graph, one semester at a time
+│   │   │   ├── VoteResultsTable.jsx                # Voting results: the requested exam swaps as a table
 │   │   │   ├── VotingDeadline.jsx                  # When voting closes, the time left, and the reload at the deadline
 │   │   │   └── exams.css                           # Styles: exams
 │   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)

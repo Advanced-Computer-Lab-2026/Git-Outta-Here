@@ -42,7 +42,7 @@ export const STUDENT_ROUTES = {
   MEETING: '/student/office-hours?tab=meetings',
   // Reqs. 160, 161 — a meeting the Coordinator scheduled about advisor feedback.
   COORDINATOR_MEETING: '/student/meetings',
-  // Reqs. 171, 172, 176 — exam schedule notices open the exam schedule (and the vote).
+  // Reqs. 179, 180, 183 — exam schedule notices open the exam schedule (and the vote).
   EXAM_SCHEDULE: '/student/exams',
 };
 

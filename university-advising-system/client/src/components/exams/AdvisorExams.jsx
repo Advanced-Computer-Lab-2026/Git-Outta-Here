@@ -18,7 +18,7 @@ import './exams.css';
 const COURSE_TYPES = [{ value: '', label: 'Core and elective' }, { value: 'core', label: 'Core' }, { value: 'elective', label: 'Elective' }];
 
 /**
- * Req. 163 — the published exam schedule for an advisor, laid out like the Administrator's schedule page: the same head,
+ * Req. 176 — the published exam schedule for an advisor, laid out like the Administrator's schedule page: the same head,
  * filters and grid, read only. Only the latest published version is shown; it can be narrowed to one advising student.
  */
 export default function AdvisorExams() {

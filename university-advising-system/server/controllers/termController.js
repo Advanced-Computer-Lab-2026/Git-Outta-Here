@@ -1,4 +1,4 @@
-// Requirements: 16, 17, 129, 177 — academic terms
+// Requirements: 16, 17, 129, 166 — academic terms
 
 const { successResponse, errorResponse } = require('../utils/response');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -82,7 +82,7 @@ function validateTermDates(t) {
   return null;
 }
 
-// Req. 177 — the submission dates of the exam schedules, in the order they fall: the Midterms draft and final version,
+// Req. 166 — the submission dates of the exam schedules, in the order they fall: the Midterms draft and final version,
 // then the Finals draft and final version. Each is optional; the ones given must be real dates inside the term and in order.
 const EXAM_DATE_KEYS = ['midtermDraft', 'midtermFinal', 'finalsDraft', 'finalsFinal'];
 const EXAM_DATE_LABELS = {
