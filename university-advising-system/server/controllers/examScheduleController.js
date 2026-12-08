@@ -70,7 +70,7 @@ async function termCourses({ term: termId, type, termName }) {
       courseType: row.courseType || '',
       semesters: row.semesters || [],
       major: row.major || 'BOTH',
-      // A course open to more than one semester cannot be asked to move (rules.groupSemesters).
+      // A course open to more than one semester cannot be asked to swap (rules.groupSemesters).
       groupSemesters: rules.groupSemesters(row.groups),
     }))
     .sort((a, b) => a.courseCode.localeCompare(b.courseCode, undefined, { numeric: true }));
@@ -117,6 +117,18 @@ async function studentCourseCodes(studentId, termName, courses) {
 
 // The courses open to more than one semester: their exams are not up for a vote.
 const sharedCodes = (courses) => new Set(courses.filter((c) => c.groupSemesters.length > 1).map((c) => c.courseCode));
+
+/** Req. 178 — the swaps a student of `mine` courses may ask for, judged on the published draft. */
+async function studentSwaps(schedule, courses, mine) {
+  const registered = await registeredByCourse(schedule.termName, courses);
+  const fixed = sharedCodes(courses);
+  return rules.allowedSwaps({
+    type: schedule.type,
+    placements: draftVersion(schedule).placements,
+    codes: mine.filter((code) => !fixed.has(code)),
+    conflictPairs: rules.findConflictPairs(courses, registered),
+  });
+}
 
 // ── Terms' exam dates ─────────────────────────────────────────────────────────
 
@@ -349,7 +361,7 @@ exports.getOne = async (req, res, next) => {
     if (req.user.role === 'STUDENT' && schedule.voting.status === 'CLOSED' && !finalVersion(schedule)) {
       return successResponse(res, {
         ...publishedView(schedule, base, []),
-        awaitingFinal: true, votableCourses: [], courses: [], myVote: [],
+        awaitingFinal: true, allowedSwaps: [], courses: [], mySwaps: [],
       }, 'The final version is not published yet');
     }
     const courses = await termCourses(schedule);
@@ -376,20 +388,19 @@ exports.getOne = async (req, res, next) => {
       }, 'Exam schedule fetched');
     }
 
-    // A student sees the exams of their own registered courses only, and their own vote.
+    // A student sees the exams of their own registered courses only, the swaps they may ask for and their own vote.
     const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
     if (!student) return errorResponse(res, 'Student profile not found', 403);
     const mine = await studentCourseCodes(student._id, schedule.termName, courses);
     const mineSet = new Set(mine);
     const placements = version.placements.filter((p) => mineSet.has(p.courseCode));
-    const fixed = sharedCodes(courses);
-    const votable = [...new Set(version.placements.filter((p) => p.kind === mainKind && mineSet.has(p.courseCode) && !fixed.has(p.courseCode)).map((p) => p.courseCode))];
+    const allowed = schedule.voting.status === 'OPEN' ? await studentSwaps(schedule, courses, mine) : [];
     const vote = await ExamVote.findOne({ schedule: schedule._id, student: student._id }).lean();
     return successResponse(res, {
       ...publishedView(schedule, base, placements),
-      votableCourses: votable,
+      allowedSwaps: allowed,
       courses: courses.filter((c) => mineSet.has(c.courseCode)).map(({ courseCode, semesters }) => ({ courseCode, semesters })),
-      myVote: vote ? vote.courses : [],
+      mySwaps: vote?.swaps || [],
     }, 'Exam schedule fetched');
   } catch (err) { return next(err); }
 };
@@ -569,7 +580,7 @@ exports.openVoting = async (req, res, next) => {
   } catch (err) { return next(err); }
 };
 
-// Req. 178 — a student's vote: the courses whose exam they want moved.
+// Req. 178 — a student's vote: the pairs of their exams they want exchanged.
 exports.vote = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
@@ -577,26 +588,27 @@ exports.vote = async (req, res, next) => {
     if (schedule.voting.status !== 'OPEN') return errorResponse(res, 'Voting is not open for this schedule', 409);
     const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
     if (!student) return errorResponse(res, 'Student profile not found', 403);
-    const version = draftVersion(schedule);
-    const courses = await termCourses(schedule);
-    const mine = new Set(await studentCourseCodes(student._id, schedule.termName, courses));
-    const mainKind = primaryKind(schedule.type);
-    const allowed = new Set(version.placements.filter((p) => p.kind === mainKind && mine.has(p.courseCode)).map((p) => p.courseCode));
-    const chosen = [...new Set(Array.isArray(req.body?.courses) ? req.body.courses : [])];
-    const shared = chosen.filter((code) => sharedCodes(courses).has(code));
-    if (shared.length) return errorResponse(res, `${shared.join(', ')} is shared between semesters, so it cannot be asked to move`, 400);
-    const bad = chosen.filter((code) => !allowed.has(code));
-    if (bad.length) return errorResponse(res, `You can only vote on your own registered courses of this schedule (${bad.join(', ')})`, 400);
-    if (!chosen.length) {
+    const input = req.body?.swaps;
+    if (!Array.isArray(input)) return errorResponse(res, 'Send the swaps you want', 400);
+    if (!input.length) {
       await ExamVote.deleteOne({ schedule: schedule._id, student: student._id });
-      return successResponse(res, { courses: [] }, 'Vote withdrawn');
+      return successResponse(res, { swaps: [] }, 'Vote withdrawn');
     }
+    const courses = await termCourses(schedule);
+    const mine = await studentCourseCodes(student._id, schedule.termName, courses);
+    const chosen = [...new Set(input.flatMap((swap) => [swap?.courseA, swap?.courseB]).filter((code) => typeof code === 'string'))];
+    const shared = chosen.filter((code) => sharedCodes(courses).has(code));
+    if (shared.length) return errorResponse(res, `${shared.join(', ')} is shared between semesters, so it cannot be swapped`, 400);
+    const bad = chosen.filter((code) => !mine.includes(code));
+    if (bad.length) return errorResponse(res, `You can only vote on your own registered courses of this schedule (${bad.join(', ')})`, 400);
+    const result = rules.readSwaps(input, await studentSwaps(schedule, courses, mine));
+    if (result.error) return errorResponse(res, result.error, 400);
     await ExamVote.findOneAndUpdate(
       { schedule: schedule._id, student: student._id },
-      { $set: { courses: chosen } },
+      { $set: { swaps: result.swaps } },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
-    return successResponse(res, { courses: chosen }, 'Vote saved');
+    return successResponse(res, { swaps: result.swaps }, 'Vote saved');
   } catch (err) { return next(err); }
 };
 
@@ -609,35 +621,34 @@ exports.withdrawVote = async (req, res, next) => {
     const student = await Student.findOne({ user: req.user.id }).select('_id').lean();
     if (!student) return errorResponse(res, 'Student profile not found', 403);
     await ExamVote.deleteOne({ schedule: schedule._id, student: student._id });
-    return successResponse(res, { courses: [] }, 'Vote withdrawn');
+    return successResponse(res, { swaps: [] }, 'Vote withdrawn');
   } catch (err) { return next(err); }
 };
 
-// Req. 181 — the voting results (counts only; individual votes are never shown).
+// Req. 181 — the voting results: the requested swaps with their counts (individual votes are never shown).
 exports.results = async (req, res, next) => {
   try {
     const schedule = await loadSchedule(req, res);
     if (!schedule) return undefined;
     const courses = await termCourses(schedule);
     const registered = await registeredByCourse(schedule.termName, courses);
-    const registeredCounts = new Map([...registered].map(([code, set]) => [code, set.size]));
-    const votes = await ExamVote.find({ schedule: schedule._id }).lean();
-    const requests = new Map();
-    votes.forEach((v) => v.courses.forEach((code) => requests.set(code, (requests.get(code) || 0) + 1)));
+    const votes = (await ExamVote.find({ schedule: schedule._id }).lean()).filter((v) => v.swaps?.length);
     const draft = draftVersion(schedule);
+    const fixed = sharedCodes(courses);
     const byCourse = new Map(courses.map((c) => [c.courseCode, c]));
-    const allRows = rules.buildResults({
+    const rows = rules.buildSwapResults({
       type: schedule.type,
       placements: schedule.placements,
-      requestsByCourse: requests,
-      registeredByCourse: registeredCounts,
-      decisions: schedule.decisions,
       draftPlacements: draft ? draft.placements : [],
-    });
-    // Only the courses that can be voted on, each with the one semester it is open to.
-    const rows = allRows
-      .filter((row) => !sharedCodes(courses).has(row.courseCode))
-      .map((row) => ({ ...row, semester: byCourse.get(row.courseCode)?.groupSemesters[0] ?? null }));
+      // A course that is no longer open to a vote takes its pairs out of the results.
+      swaps: votes.flatMap((v) => v.swaps)
+        .filter((swap) => [swap.courseA, swap.courseB].every((code) => byCourse.has(code) && !fixed.has(code))),
+      registeredByCourse: registered,
+      conflictPairs: rules.findConflictPairs(courses, registered),
+    }).map((row) => ({
+      ...row,
+      semesters: rules.groupSemesters([row.courseA, row.courseB].flatMap((exam) => byCourse.get(exam.courseCode).groupSemesters.map((semester) => ({ semester })))),
+    }));
     const everyone = new Set();
     registered.forEach((set) => set.forEach((id) => everyone.add(id)));
     return successResponse(res, {
@@ -658,8 +669,8 @@ exports.decide = async (req, res, next) => {
     const { courseCode } = req.params;
     const { decision, note } = req.body || {};
     if (!['KEPT', 'CHANGED'].includes(decision)) return errorResponse(res, 'Choose Keep or Change', 400);
-    const votes = await ExamVote.find({ schedule: schedule._id, courses: courseCode }).select('_id').lean();
-    if (!votes.length) return errorResponse(res, 'This course received no move requests', 400);
+    const requested = await ExamVote.exists({ schedule: schedule._id, $or: [{ 'swaps.courseA': courseCode }, { 'swaps.courseB': courseCode }] });
+    if (!requested) return errorResponse(res, 'This course received no swap requests', 400);
     const draft = draftVersion(schedule);
     const moved = rules.placeKey(schedule.type, schedule.placements, courseCode) !== rules.placeKey(schedule.type, draft.placements, courseCode);
     if (decision === 'CHANGED' && !moved) return errorResponse(res, 'Move this exam or swap it with another course first, then record the change', 409);
@@ -687,9 +698,9 @@ exports.publishFinal = async (req, res, next) => {
     const view = await staffView(schedule);
     if (!view.checks.ok) return errorResponse(res, `The schedule cannot be published yet: ${rules.describeChecks(view.checks)}`, 409, view.checks);
 
-    // A course with move requests and no recorded decision is kept, or changed when it was moved.
+    // A course with swap requests and no recorded decision is kept, or changed when it was moved.
     const votes = await ExamVote.find({ schedule: schedule._id }).lean();
-    const requested = new Set(votes.flatMap((v) => v.courses));
+    const requested = new Set(votes.flatMap((v) => (v.swaps || []).flatMap((swap) => [swap.courseA, swap.courseB])));
     const draft = draftVersion(schedule);
     requested.forEach((code) => {
       if (schedule.decisions.some((d) => d.courseCode === code)) return;

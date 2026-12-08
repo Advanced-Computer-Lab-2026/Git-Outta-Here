@@ -37,8 +37,8 @@ Body `{ startDate, endDate }`: changes the exam period. `400` dates missing, not
 ### `GET /:id` (any of the four roles) - Reqs. 175, 176, 177
 - Staff: the working copy: everything in the list item plus `locked`, `placements[]`, `courses[]` (the term's published offerings without HUMA courses and without the courses that have no exam of this type (`constants/examSlots.js` `NO_EXAM_COURSES`), each with `courseType`, `semesters`, `major`, `placed` and `registered`), `termStart`, `termEnd`, `minimumDays { days, group }`, `checks`, `conflictPairs[{ courses[2], students, sameSemester }]` (course pairs that cannot share a day: students registered in both, or both core courses of the same semester and major), `draftPlacements[]`, `decisions[]`.
 - Advisor: `{ ...summary, version, placements, decisions, courses[{ courseCode, courseType, semesters }], student }` of the latest published version; `?studentId=<student id>` narrows it to one of their own advisees (`403` for any other student).
-- Student: the same limited to their own registered courses, plus `courses[{ courseCode, semesters }]`, `votableCourses[]` (without courses shared between semesters) and `myVote[]`.
-- Student, once voting has closed and before the final version: no draft. The summary and `version` with `awaitingFinal: true` and empty `placements`, `courses`, `votableCourses`, `myVote` and `decisions`. Advisors and staff still see the draft.
+- Student: the same limited to their own registered courses, plus `courses[{ courseCode, semesters }]`, `allowedSwaps[[courseA, courseB]]` (empty unless voting is open) and `mySwaps[{ courseA, courseB }]`.
+- Student, once voting has closed and before the final version: no draft. The summary and `version` with `awaitingFinal: true` and empty `placements`, `courses`, `allowedSwaps`, `mySwaps` and `decisions`. Advisors and staff still see the draft.
 - `404` when it is not published yet (students and advisors).
 
 A placement: `{ courseCode, courseName, kind: 'MIDTERM' | 'FINAL' | 'MAKEUP', date, slot }`. `checks`: `{ ok, missing[], unknown[], clashes[{ date, courses[2], students, sameSemester }] }` (a conflict pair with both exams on `date`).
@@ -67,16 +67,16 @@ Body `{ durationMinutes }`: a whole number from `2` to `2880` (48 hours). Only o
 Voting closes by itself at `closesAt`; it cannot be closed early, extended or reopened. A job checks every 30 seconds, and any request that reads a schedule closes an overdue vote first, so a late vote gets `409`. Closing happens once, records `VOTING_CLOSED` (actor `System`) and notifies everyone (event `CLOSED`). A vote left open without a deadline (opened before deadlines existed) is given 48 hours from the first time the server sees it.
 
 ### `PUT /:id/vote` and `DELETE /:id/vote` (STUDENT) - Req. 178
-Body `{ courses: [courseCode] }`: the courses whose exam the student wants moved (an empty list withdraws the vote). Only own registered courses of the published draft version; `409` unless voting is on. A course whose offering is open to groups of more than one semester is shared and is refused with `400`.
+Body `{ swaps: [{ courseA, courseB }] }`: every pair of exams the student wants exchanged; it replaces the earlier vote, and an empty list withdraws it. Response `{ swaps }`, each pair in course code order. `409` unless voting is on. `400` when `swaps` is not a list; a course is not one of the student's registered courses, or is shared between semesters (its offering is open to groups of more than one semester); the two courses are the same; a course is in two swaps; or the swap is not in `allowedSwaps` (the exams share a slot, or exchanging them in the published draft would give someone two exams on one day). Votes saved before swap voting have no pairs and are ignored.
 
 ### `GET /:id/results` (COORDINATOR, ADMINISTRATOR) - Req. 181
-`{ voting, registeredStudents, voters, rows: [{ courseCode, courseName, semester, date, slot, registered, requests, percent, decision, note, moved }] }`. Counts only. Shared courses have no row.
+`{ voting, registeredStudents, voters, rows: [{ courseA, courseB, requests, eligible, percent, semesters[], state, reason }] }`, one row per requested pair, most requested first. `courseA` and `courseB` are `{ courseCode, courseName, date, slot }` as in the working copy; `eligible` counts the students registered in both. `state` is `OPEN` (both still where the draft has them), `SWAPPED` (they have exchanged their draft places) or `UNAVAILABLE` (one was moved elsewhere, or the swap would now clash; `reason` says which). Counts only. Pairs with a shared course are left out. Applying a row uses `POST /:id/swap`.
 
 ### `PUT /:id/decisions/:courseCode` (COORDINATOR) - Req. 182
-Body `{ decision: 'KEPT' | 'CHANGED', note? }`. Only after voting has closed and for a course with move requests. `CHANGED` needs the exam to have been moved since the draft version; `KEPT` needs it not to have been. No page calls this since the interface review.
+Body `{ decision: 'KEPT' | 'CHANGED', note? }`. Only after voting has closed and for a course in a requested swap. `CHANGED` needs the exam to have been moved since the draft version; `KEPT` needs it not to have been. No page calls this since the interface review.
 
 ### `POST /:id/publish-final` (COORDINATOR) - Reqs. 182, 183
-Needs a published draft version, voting not open, passing checks and (when set) a date not past the final submission date. Records a decision for voted courses without one, then publishes version 2 and notifies everyone (event `PUBLISHED`). The schedule is locked afterwards (`409` on any change).
+Needs a published draft version, voting not open, passing checks and (when set) a date not past the final submission date. Records a decision for the courses of requested swaps without one, then publishes version 2 and notifies everyone (event `PUBLISHED`). The schedule is locked afterwards (`409` on any change).
 
 ### `GET /history` (COORDINATOR, ADMINISTRATOR) - not a numbered requirement
 Query: `schedule`, `action` (`CREATED`, `PERIOD_CHANGED`, `PLACED`, `MOVED`, `SWAPPED`, `CLEARED`, `DRAFT_PUBLISHED`, `FINAL_PUBLISHED`, `VOTING_OPENED`, `VOTING_CLOSED`, `DECISION`), `from`, `to`, `q` (course code, staff name or email). Newest first, at most 500.

@@ -35,7 +35,8 @@ export const examScheduleService = {
   results: async (id) => unwrap(await api.get(`/exam-schedules/${id}/results`)),
 
   // Student: the vote.
-  vote: async (id, courses) => unwrap(await api.put(`/exam-schedules/${id}/vote`, { courses })),
+  // `swaps`: [{ courseA, courseB }], every pair the student asks for; an empty list withdraws the vote.
+  vote: async (id, swaps) => unwrap(await api.put(`/exam-schedules/${id}/vote`, { swaps })),
 };
 
 export default examScheduleService;

@@ -4,7 +4,7 @@ import StatusText from '../common/StatusText/StatusText';
 import Dropdown from '../common/Dropdown/Dropdown';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import ExamTimetable from './ExamTimetable';
-import VoteResultsChart from './VoteResultsChart';
+import VoteResultsTable from './VoteResultsTable';
 import { VotingClosesText, useVotingEnd } from './VotingDeadline';
 import DatePicker from '../common/DatePicker/DatePicker';
 import { LightbulbIcon, PenIcon, SwapIcon } from '../common/Icons/Icons';
@@ -72,7 +72,8 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     }
   }, [id]);
 
-  useEffect(() => { if (tab === 'voting') loadResults(); }, [tab, loadResults, schedule?.voting, schedule?.state]);
+  // Read again after every change: a swap changes what each requested pair can still do.
+  useEffect(() => { if (tab === 'voting') loadResults(); }, [tab, loadResults, schedule]);
   useVotingEnd(schedule?.votingEndsAt, load);
   useEffect(() => {
     if (!moving) return undefined;
@@ -330,11 +331,11 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const votingText = {
     OPEN: (
       <>
-        Voting is on. Students can ask for the exams of their registered courses to be moved.
+        Voting is on. Students can ask to swap the exams of their registered courses.
         {schedule.votingEndsAt && <> <VotingClosesText endsAt={schedule.votingEndsAt} /></>}
       </>
     ),
-    CLOSED: `Voting closed${closedAt}. Move the exams you want to change on the Schedule tab, then publish the final version.`,
+    CLOSED: `Voting closed${closedAt}.${canEdit && !schedule.locked ? ' Apply the swaps you want below or move exams on the Schedule tab, then publish the final version.' : ''}`,
   }[voting];
 
   const length = readVotingDuration(duration.hours, duration.minutes, schedule.deadlines?.final);
@@ -498,9 +499,16 @@ export default function ExamScheduleDetails({ canEdit = false }) {
             <>
               <p className="exams__voting-text">{votingText || 'There are no results yet. They appear here once voting is on.'}</p>
               {voting !== 'NOT_STARTED' && (
-                (results?.rows.length
-                  ? <VoteResultsChart rows={results.rows} />
-                  : <p className="exams__empty">{results ? 'No course can be voted on in this schedule.' : 'Loading results…'}</p>)
+                (results ? (
+                  <VoteResultsTable
+                    type={type}
+                    rows={results.rows}
+                    voting={voting}
+                    canApply={!locked && voting === 'CLOSED'}
+                    busy={busy}
+                    onSwap={(courseA, courseB) => run(() => examScheduleService.swap(id, courseA, courseB))}
+                  />
+                ) : <p className="exams__empty">Loading results…</p>)
               )}
             </>
           )}

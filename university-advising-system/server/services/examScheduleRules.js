@@ -241,28 +241,105 @@ function describeChecks(checks) {
   return parts.join('; ');
 }
 
-/** Req. 181 — the voting result of each course: students, requests and the percentage of registered students. */
-function buildResults({ type, placements, requestsByCourse, registeredByCourse, decisions = [], draftPlacements = [] }) {
-  const decisionOf = new Map(decisions.map((d) => [d.courseCode, d]));
-  const courses = [...new Set(placements.filter((p) => p.kind === primaryKind(type)).map((p) => p.courseCode))].sort();
-  return courses.map((courseCode) => {
-    const requests = requestsByCourse.get(courseCode) || 0;
-    const registered = registeredByCourse.get(courseCode) || 0;
-    const decision = decisionOf.get(courseCode);
-    const current = mainPlacement(type, placements, courseCode);
-    return {
-      courseCode,
-      courseName: current?.courseName || '',
-      date: current?.date || null,
-      slot: current?.slot || null,
-      registered,
-      requests,
-      percent: registered ? Math.round((requests / registered) * 1000) / 10 : 0,
-      decision: decision ? decision.decision : 'PENDING',
-      note: decision?.note || '',
-      moved: placeKey(type, placements, courseCode) !== placeKey(type, draftPlacements, courseCode),
-    };
+// A swap is one pair whichever course is named first.
+const sortPair = (a, b) => [a, b].sort((x, y) => String(x).localeCompare(String(y), undefined, { numeric: true }));
+const pairKey = (a, b) => sortPair(a, b).join('|');
+
+/** The first clash these two courses would be in once their exams are exchanged, or null. */
+function swapClash(type, placements, a, b, conflictPairs) {
+  const result = swapPlacements(type, placements, a, b);
+  if (result.error) return null;
+  return findClashes(result.placements, conflictPairs).find((clash) => clash.courses.includes(a) || clash.courses.includes(b)) || null;
+}
+
+/**
+ * Req. 178 — the swaps a student can ask for: every two of `codes` (their own courses open to a vote) whose exams are
+ * placed in different slots and can be exchanged without breaking the one-exam-a-day rule for anyone.
+ */
+function allowedSwaps({ type, placements, codes, conflictPairs }) {
+  const allowed = [];
+  const sorted = [...codes].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  sorted.forEach((a, index) => {
+    sorted.slice(index + 1).forEach((b) => {
+      const first = placeKey(type, placements, a);
+      const second = placeKey(type, placements, b);
+      if (first && second && first !== second && !swapClash(type, placements, a, b, conflictPairs)) allowed.push([a, b]);
+    });
   });
+  return allowed;
+}
+
+/**
+ * Req. 178 — a student's chosen swaps as they are stored, or why they are refused. Each course is in at most one swap,
+ * and every swap is one of `allowed`. `input` is [{ courseA, courseB }].
+ */
+function readSwaps(input, allowed) {
+  const keys = new Set(allowed.map(([a, b]) => pairKey(a, b)));
+  const used = new Set();
+  const swaps = [];
+  for (const item of Array.isArray(input) ? input : []) {
+    const { courseA, courseB } = item || {};
+    if (typeof courseA !== 'string' || typeof courseB !== 'string' || courseA === courseB) {
+      return { error: 'A swap needs two different courses' };
+    }
+    const [a, b] = sortPair(courseA, courseB);
+    const repeated = [a, b].find((code) => used.has(code));
+    if (repeated) return { error: `${repeated} is already in another of your swaps` };
+    if (!keys.has(pairKey(a, b))) return { error: `${a} and ${b} cannot be swapped: some students would have two exams on one day` };
+    used.add(a).add(b);
+    swaps.push({ courseA: a, courseB: b });
+  }
+  return { swaps };
+}
+
+/**
+ * Req. 181 — what the working copy has done with a requested swap: SWAPPED (the two have exchanged their draft places),
+ * OPEN (both are still where the draft has them and can be exchanged) or UNAVAILABLE with the reason.
+ */
+function swapState({ type, placements, draftPlacements, courseA, courseB, conflictPairs }) {
+  const now = (code) => placeKey(type, placements, code);
+  const before = (code) => placeKey(type, draftPlacements, code);
+  if (now(courseA) && now(courseB) && now(courseA) === before(courseB) && now(courseB) === before(courseA)) {
+    return { state: 'SWAPPED', reason: '' };
+  }
+  const moved = [courseA, courseB].filter((code) => !now(code) || now(code) !== before(code));
+  if (moved.length) {
+    return { state: 'UNAVAILABLE', reason: `${moved.join(' and ')} ${moved.length === 1 ? 'was' : 'were'} moved after the vote's draft` };
+  }
+  const clash = swapClash(type, placements, courseA, courseB, conflictPairs);
+  if (clash) return { state: 'UNAVAILABLE', reason: describeClash(clash, clash.courses.includes(courseA) ? courseA : courseB) };
+  return { state: 'OPEN', reason: '' };
+}
+
+/**
+ * Req. 181 — one row for every pair at least one student asked to swap, the most requested first. `eligible` counts the
+ * students registered in both courses, the only ones who could ask. `registeredByCourse` is a Map of code -> Set of ids.
+ */
+function buildSwapResults({ type, placements, draftPlacements = [], swaps, registeredByCourse, conflictPairs = [] }) {
+  const counts = new Map();
+  swaps.forEach(({ courseA, courseB }) => {
+    const key = pairKey(courseA, courseB);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  const exam = (courseCode) => {
+    const current = mainPlacement(type, placements, courseCode);
+    const draft = mainPlacement(type, draftPlacements, courseCode);
+    return { courseCode, courseName: (current || draft)?.courseName || '', date: current?.date || null, slot: current?.slot || null };
+  };
+  return [...counts].map(([key, requests]) => {
+    const [courseA, courseB] = key.split('|');
+    const second = registeredByCourse.get(courseB) || new Set();
+    const eligible = [...(registeredByCourse.get(courseA) || [])].filter((id) => second.has(id)).length;
+    return {
+      courseA: exam(courseA),
+      courseB: exam(courseB),
+      requests,
+      eligible,
+      percent: eligible ? Math.min(100, Math.round((requests / eligible) * 100)) : 0,
+      ...swapState({ type, placements, draftPlacements, courseA, courseB, conflictPairs }),
+    };
+  }).sort((a, b) => b.requests - a.requests || b.percent - a.percent
+    || a.courseA.courseCode.localeCompare(b.courseA.courseCode, undefined, { numeric: true }));
 }
 
 // Req. 173 — how long voting may stay open.
@@ -308,7 +385,10 @@ module.exports = {
   groupSemesters,
   runChecks,
   describeChecks,
-  buildResults,
+  allowedSwaps,
+  readSwaps,
+  swapState,
+  buildSwapResults,
   VOTING_STATES,
   VOTING_MIN_MINUTES,
   VOTING_MAX_MINUTES,

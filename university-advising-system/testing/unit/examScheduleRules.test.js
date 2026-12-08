@@ -166,23 +166,44 @@ describe('Req 172: the automatic checks', () => {
   });
 });
 
-describe('Reqs 181, 182: the voting results', () => {
-  test('TC-EX-18: counts and percentages per course, and the decision state', () => {
-    let draft = rules.applyPlacement([], { type: 'MIDTERM', courseCode: 'A 1', courseName: 'Alpha', date: SAT, slot: 'M1' });
-    draft = rules.applyPlacement(draft, { type: 'MIDTERM', courseCode: 'B 2', courseName: 'Beta', date: SAT, slot: 'M2' });
-    const working = rules.applyPlacement(draft, { type: 'MIDTERM', courseCode: 'A 1', courseName: 'Alpha', date: SUN, slot: 'M1' });
-    const rows = rules.buildResults({
-      type: 'MIDTERM',
-      placements: working,
-      draftPlacements: draft,
-      requestsByCourse: new Map([['A 1', 3], ['B 2', 1]]),
-      registeredByCourse: new Map([['A 1', 10], ['B 2', 0]]),
-      decisions: [{ courseCode: 'B 2', decision: 'KEPT', note: 'Fine as is' }],
-    });
-    expect(rows).toEqual([
-      expect.objectContaining({ courseCode: 'A 1', requests: 3, registered: 10, percent: 30, decision: 'PENDING', moved: true }),
-      expect.objectContaining({ courseCode: 'B 2', requests: 1, registered: 0, percent: 0, decision: 'KEPT', note: 'Fine as is', moved: false }),
+describe('Reqs 178, 181: swap voting', () => {
+  const at = (list, courseCode, date, slot) => rules.applyPlacement(list, { type: 'MIDTERM', courseCode, courseName: courseCode, date, slot });
+  // A on Saturday, B on Sunday, C on Saturday in another slot.
+  const draft = at(at(at([], 'A 1', SAT, 'M1'), 'B 2', SUN, 'M2'), 'C 3', SAT, 'M3');
+
+  test('TC-EX-78: a swap is offered only when it keeps one exam a day for everyone', () => {
+    const codes = ['C 3', 'A 1', 'B 2'];
+    expect(rules.allowedSwaps({ type: 'MIDTERM', placements: draft, codes, conflictPairs: [] }))
+      .toEqual([['A 1', 'B 2'], ['A 1', 'C 3'], ['B 2', 'C 3']]);
+    // B and C share students: B cannot take A's Saturday, where C is.
+    const conflictPairs = [{ courses: ['B 2', 'C 3'], students: 1 }];
+    expect(rules.allowedSwaps({ type: 'MIDTERM', placements: draft, codes, conflictPairs }))
+      .toEqual([['A 1', 'C 3'], ['B 2', 'C 3']]);
+  });
+
+  test('TC-EX-79: the chosen swaps are stored in code order, each course once, allowed pairs only', () => {
+    const allowed = [['A 1', 'B 2'], ['A 1', 'C 3']];
+    expect(rules.readSwaps([{ courseA: 'B 2', courseB: 'A 1' }], allowed)).toEqual({ swaps: [{ courseA: 'A 1', courseB: 'B 2' }] });
+    expect(rules.readSwaps([{ courseA: 'A 1', courseB: 'A 1' }], allowed).error).toMatch(/two different courses/);
+    expect(rules.readSwaps([{ courseA: 'B 2', courseB: 'C 3' }], allowed).error).toMatch(/cannot be swapped/);
+    expect(rules.readSwaps([{ courseA: 'A 1', courseB: 'B 2' }, { courseA: 'A 1', courseB: 'C 3' }], allowed).error).toMatch(/already in another/);
+  });
+
+  test('TC-EX-18: one row per requested pair, most requested first, counted against the students in both courses', () => {
+    const registeredByCourse = new Map([['A 1', new Set(['s1', 's2', 's3'])], ['B 2', new Set(['s1', 's2'])], ['C 3', new Set(['s3'])]]);
+    const swaps = [{ courseA: 'A 1', courseB: 'C 3' }, { courseA: 'A 1', courseB: 'B 2' }, { courseA: 'B 2', courseB: 'A 1' }];
+    const rows = rules.buildSwapResults({ type: 'MIDTERM', placements: draft, draftPlacements: draft, swaps, registeredByCourse });
+    expect(rows.map((r) => [r.courseA.courseCode, r.courseB.courseCode, r.requests, r.eligible, r.percent, r.state])).toEqual([
+      ['A 1', 'B 2', 2, 2, 100, 'OPEN'],
+      ['A 1', 'C 3', 1, 1, 100, 'OPEN'],
     ]);
+  });
+
+  test('TC-EX-80: an applied swap reads SWAPPED and blocks the other pairs of its courses', () => {
+    const working = rules.swapPlacements('MIDTERM', draft, 'A 1', 'B 2').placements;
+    const state = (courseA, courseB) => rules.swapState({ type: 'MIDTERM', placements: working, draftPlacements: draft, courseA, courseB, conflictPairs: [] });
+    expect(state('A 1', 'B 2')).toEqual({ state: 'SWAPPED', reason: '' });
+    expect(state('A 1', 'C 3')).toMatchObject({ state: 'UNAVAILABLE', reason: expect.stringContaining('A 1') });
   });
 });
 

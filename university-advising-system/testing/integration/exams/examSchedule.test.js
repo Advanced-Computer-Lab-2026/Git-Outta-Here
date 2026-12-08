@@ -19,6 +19,7 @@ const prevDay = (text, weekday) => { let d = text; while (new Date(`${d}T00:00:0
 let coordinator; let admin; let mina; let mariam; let ahmedToken; let outsiderToken; let outsiderUser;
 let humaCodes;
 let term; let ahmed; let mine; let midterm; let finals; let courseCodes;
+let swap; // the swap Ahmed asks for: { courseA, courseB }
 
 const place = (id, courseCode, date, slot, token = coordinator) => api.put(`${BASE}/${id}/placements`, token, { courseCode, date, slot });
 const detail = async (id, token = coordinator) => (await api.get(`${BASE}/${id}`, token)).body.data;
@@ -323,7 +324,7 @@ describe('Req 173, 174, 178-181: voting', () => {
   });
 
   test('TC-EX-41: a student cannot vote before voting is on', async () => {
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[0]] })).status).toBe(409);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { swaps: [] })).status).toBe(409);
   });
 
   test('TC-EX-67: voting needs a time from 2 minutes to 48 hours that ends before the final submission date', async () => {
@@ -368,47 +369,57 @@ describe('Req 173, 174, 178-181: voting', () => {
     expect((await api.put(`${BASE}/${midterm}/period`, coordinator, { startDate: START, endDate: END })).status).toBe(409);
   });
 
-  test('TC-EX-44: a student votes on their own courses, changes the vote and withdraws it', async () => {
-    const first = await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[0], mine[1]] });
+  test('TC-EX-44: a student votes to swap two of their exams, sees the vote and withdraws it', async () => {
+    const view = await detail(midterm, ahmedToken);
+    expect(view.allowedSwaps.length).toBeGreaterThan(0);
+    const [courseA, courseB] = view.allowedSwaps[0];
+    swap = { courseA, courseB };
+    // Named in either order, it is stored as one pair.
+    const first = await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { swaps: [{ courseA: courseB, courseB: courseA }] });
     expect(first.status).toBe(200);
-    expect((await api.get(`${BASE}/${midterm}`, ahmedToken)).body.data.myVote.sort()).toEqual([mine[0], mine[1]].sort());
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[0]] })).status).toBe(200);
+    expect((await detail(midterm, ahmedToken)).mySwaps).toEqual([swap]);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { swaps: [swap] })).status).toBe(200);
     expect(await model('ExamVote').countDocuments({ schedule: midterm, student: ahmed._id })).toBe(1);
     expect((await api.del(`${BASE}/${midterm}/vote`, ahmedToken)).status).toBe(200);
     expect(await model('ExamVote').countDocuments({ schedule: midterm, student: ahmed._id })).toBe(0);
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[0]] })).status).toBe(200);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { swaps: [swap] })).status).toBe(200);
   });
 
-  test('TC-EX-45: a vote on a course the student is not registered in, or by anyone else, is refused', async () => {
+  test('TC-EX-45: a swap with a course the student is not registered in, a repeated course, or by anyone else, is refused', async () => {
     const stranger = courseCodes.find((c) => !mine.includes(c));
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [stranger] })).status).toBe(400);
-    expect((await api.put(`${BASE}/${midterm}/vote`, mina, { courses: [mine[0]] })).status).toBe(403);
-    expect((await api.put(`${BASE}/${midterm}/vote`, coordinator, { courses: [mine[0]] })).status).toBe(403);
+    const vote = (swaps, token = ahmedToken) => api.put(`${BASE}/${midterm}/vote`, token, { swaps });
+    expect((await vote([{ courseA: mine[0], courseB: stranger }])).status).toBe(400);
+    expect((await vote([{ courseA: mine[0], courseB: mine[0] }])).status).toBe(400);
+    expect((await vote([swap, swap])).status).toBe(400);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, {})).status).toBe(400);
+    expect((await vote([swap], mina)).status).toBe(403);
+    expect((await vote([swap], coordinator)).status).toBe(403);
+    expect((await detail(midterm, ahmedToken)).mySwaps).toEqual([swap]);
   });
 
-  test('TC-EX-66: a course shared between semesters is not up for a vote and is not in the results', async () => {
+  test('TC-EX-66: a course shared between semesters cannot be swapped and its pairs are not in the results', async () => {
     const shared = await model('CourseOffering').find({ term: term._id, publicationStatus: 'published' }).populate('course', 'courseCode courseType').lean();
-    const code = mine[2] || mine[1];
+    const code = swap.courseA;
     const target = shared.find((o) => o.course.courseCode === code);
     await model('CourseOffering').updateOne({ _id: target._id }, { $set: { eligibleGroups: [{ major: 'DMET', semester: 5 }, { major: 'CS', semester: 7 }] } });
-    const view = (await api.get(`${BASE}/${midterm}`, ahmedToken)).body.data;
-    expect(view.votableCourses).not.toContain(code);
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [code] })).status).toBe(400);
-    const rows = (await api.get(`${BASE}/${midterm}/results`, coordinator)).body.data.rows;
-    expect(rows.map((r) => r.courseCode)).not.toContain(code);
-    expect(rows.every((r) => Number.isInteger(r.semester))).toBe(true);
+    expect((await detail(midterm, ahmedToken)).allowedSwaps.flat()).not.toContain(code);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { swaps: [swap] })).status).toBe(400);
+    expect((await api.get(`${BASE}/${midterm}/results`, coordinator)).body.data.rows).toEqual([]);
     await model('CourseOffering').updateOne({ _id: target._id }, { $set: { eligibleGroups: target.eligibleGroups } });
   });
 
-  test('TC-EX-46: the results are counts only, for the Coordinator and the Administrator', async () => {
+  test('TC-EX-46: the results are the requested pairs with counts only, for the Coordinator and the Administrator', async () => {
     for (const token of [coordinator, admin]) {
       // eslint-disable-next-line no-await-in-loop
       const res = await api.get(`${BASE}/${midterm}/results`, token);
       expect(res.status).toBe(200);
-      const row = res.body.data.rows.find((r) => r.courseCode === mine[0]);
-      expect(row).toMatchObject({ requests: 1, decision: 'PENDING' });
-      expect(row.registered).toBeGreaterThanOrEqual(1);
+      expect(res.body.data.voters).toBe(1);
+      expect(res.body.data.rows).toHaveLength(1);
+      const [row] = res.body.data.rows;
+      expect(row).toMatchObject({ courseA: { courseCode: swap.courseA }, courseB: { courseCode: swap.courseB }, requests: 1, state: 'OPEN' });
+      expect(row.eligible).toBeGreaterThanOrEqual(1);
       expect(row.percent).toBeGreaterThan(0);
+      expect(row.semesters.every(Number.isInteger)).toBe(true);
       expect(JSON.stringify(res.body)).not.toMatch(new RegExp(String(ahmed._id)));
     }
     expect((await api.get(`${BASE}/${midterm}/results`, mina)).status).toBe(403);
@@ -416,7 +427,7 @@ describe('Req 173, 174, 178-181: voting', () => {
   });
 
   test('TC-EX-47: a decision waits until voting closes', async () => {
-    expect((await api.put(`${BASE}/${midterm}/decisions/${encodeURIComponent(mine[0])}`, coordinator, { decision: 'KEPT' })).status).toBe(409);
+    expect((await api.put(`${BASE}/${midterm}/decisions/${encodeURIComponent(swap.courseA)}`, coordinator, { decision: 'KEPT' })).status).toBe(409);
     expect((await api.post(`${BASE}/${midterm}/publish-final`, coordinator)).status).toBe(409); // voting is still on
   });
 
@@ -429,7 +440,7 @@ describe('Req 173, 174, 178-181: voting', () => {
   test('TC-EX-48: voting closes at its deadline, tells everyone once, and cannot be turned on again', async () => {
     await model('ExamSchedule').updateOne({ _id: midterm }, { $set: { 'voting.closesAt': new Date(Date.now() - 1000) } });
     // The deadline holds even before the scheduled job runs.
-    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { courses: [mine[1]] })).status).toBe(409);
+    expect((await api.put(`${BASE}/${midterm}/vote`, ahmedToken, { swaps: [swap] })).status).toBe(409);
     await runExamVotingJobs();
     expect((await detail(midterm)).voting).toBe('CLOSED');
     const ahmedUser = await model('User').findOne({ email: A.ahmed.email });
@@ -443,7 +454,7 @@ describe('Req 173, 174, 178-181: voting', () => {
 
   test('TC-EX-69: after voting closes a student sees no draft, while advisors and staff still do', async () => {
     const student = (await api.get(`${BASE}/${midterm}`, ahmedToken)).body.data;
-    expect(student).toMatchObject({ awaitingFinal: true, placements: [], myVote: [], votableCourses: [] });
+    expect(student).toMatchObject({ awaitingFinal: true, placements: [], mySwaps: [], allowedSwaps: [] });
     expect((await api.get(`${BASE}/${midterm}`, mina)).body.data.placements.length).toBeGreaterThan(0);
     expect((await detail(midterm)).placements.length).toBeGreaterThan(0);
   });
@@ -459,7 +470,7 @@ describe('Req 173, 174, 178-181: voting', () => {
 
 describe('Reqs 182, 183: decisions and the final version', () => {
   test('TC-EX-49: a change is recorded only after the exam is moved, a keep only while it is not', async () => {
-    const code = mine[0];
+    const code = swap.courseA;
     const path = `${BASE}/${midterm}/decisions/${encodeURIComponent(code)}`;
     expect((await api.put(path, coordinator, { decision: 'CHANGED' })).status).toBe(409); // not moved yet
     expect((await api.put(path, coordinator, { decision: 'MAYBE' })).status).toBe(400);
@@ -472,8 +483,8 @@ describe('Reqs 182, 183: decisions and the final version', () => {
     expect(view.placements.length).toBeGreaterThan(0);
   });
 
-  test('TC-EX-50: a course with no move requests needs no decision', async () => {
-    const other = courseCodes.find((c) => c !== mine[0]);
+  test('TC-EX-50: a course with no swap requests needs no decision', async () => {
+    const other = courseCodes.find((c) => c !== swap.courseA && c !== swap.courseB);
     expect((await api.put(`${BASE}/${midterm}/decisions/${encodeURIComponent(other)}`, coordinator, { decision: 'KEPT' })).status).toBe(400);
   });
 
@@ -493,9 +504,10 @@ describe('Reqs 182, 183: decisions and the final version', () => {
     expect(res.body.data.versions.map((v) => v.label)).toEqual(['DRAFT', 'FINAL']);
     const seen = (await api.get(`${BASE}/${midterm}`, ahmedToken)).body.data;
     expect(seen.version).toMatchObject({ label: 'FINAL', version: 2 });
-    expect(seen.decisions).toEqual([{ courseCode: mine[0], decision: 'CHANGED' }]);
-    const moved = seen.placements.find((p) => p.courseCode === mine[0]);
-    const draftOne = res.body.data.draftPlacements.find((p) => p.courseCode === mine[0]);
+    expect(seen.decisions).toEqual(expect.arrayContaining([{ courseCode: swap.courseA, decision: 'CHANGED' }, { courseCode: swap.courseB, decision: 'KEPT' }]));
+    expect(seen.decisions).toHaveLength(2);
+    const moved = seen.placements.find((p) => p.courseCode === swap.courseA);
+    const draftOne = res.body.data.draftPlacements.find((p) => p.courseCode === swap.courseA);
     expect(`${moved.date} ${moved.slot}`).not.toBe(`${draftOne.date} ${draftOne.slot}`);
     const ahmedUser = await model('User').findOne({ email: A.ahmed.email });
     expect(await notificationsOf(ahmedUser._id, 'PUBLISHED')).toHaveLength(1);

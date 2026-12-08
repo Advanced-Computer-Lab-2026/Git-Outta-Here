@@ -68,6 +68,11 @@ p.exams__period-note--warning {
   gap: 16px;
 }
 
+/* Without tabs the head already leaves its own space, so the panel adds none on top of it. */
+.exams__head + .exams__panel.exams__panel--student {
+  padding-top: 0;
+}
+
 /* The voting tab: what voting is doing, then the results. */
 .exams__voting-text {
   min-width: 0;
@@ -75,6 +80,13 @@ p.exams__period-note--warning {
   color: #4b4739;
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* The student's lines above the grid while voting is on (closing time, how to swap) read as one note. */
+.exams__voting-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 /* How long voting stays open, in the "Turn voting on?" dialog (which is drawn on the page body). */
@@ -246,6 +258,15 @@ p.exams__period-note--warning {
   margin-top: 8px;
 }
 
+/* The student's Swap and Withdraw: the dashed line of the Coordinator's Swap, with the card showing through. */
+.exams__add.exams__add--clear {
+  background: transparent;
+}
+
+.exams__add.exams__add--clear:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
 .exams__cancel-move {
   padding: 0;
   border: 0;
@@ -260,8 +281,8 @@ p.exams__period-note--warning {
   text-decoration: underline;
 }
 
-/* The student's vote on an exam card: the swap icon, or a green check once asked, with Withdraw (.exams__add) under
-   the exam while the slot is hovered. */
+/* The student's vote on an exam card: the swap icon, or a green check once the exam is in a swap, with Swap or Withdraw
+   (.exams__add) under the exam while the slot is hovered. */
 .exams__vote-mark {
   display: inline-flex;
   padding: 0 8px;
@@ -270,153 +291,6 @@ p.exams__period-note--warning {
 
 .exams__withdraw {
   margin-top: 8px;
-}
-
-/* Voting results: a bar graph of one semester, with arrows to the other semesters. */
-.exams__graph {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.exams__graph-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.exams__graph-arrow:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-.exams__graph-scroll {
-  overflow-x: auto;
-  min-width: 0;
-}
-
-/* 264px = 240px of plot under 24px for the value of a full bar and the arrow of the axis. */
-.exams__plot {
-  display: flex;
-  align-items: flex-start;
-}
-
-.exams__y-axis {
-  position: relative;
-  box-sizing: border-box;
-  flex: 0 0 48px;
-  height: 264px;
-  border-right: 1.5px solid #1e1b13;
-}
-
-.exams__y-axis::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: -5px;
-  border: 4px solid transparent;
-  border-top: 0;
-  border-bottom: 8px solid #1e1b13;
-}
-
-.exams__tick {
-  position: absolute;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #7c7767;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  transform: translateY(50%);
-}
-
-.exams__tick::after {
-  content: '';
-  width: 6px;
-  border-top: 1.5px solid #1e1b13;
-}
-
-.exams__columns {
-  position: relative;
-  display: flex;
-  flex: 1 0 auto;
-  margin: 0;
-  padding: 0 16px 0 0;
-  list-style: none;
-}
-
-/* The horizontal axis and its arrow. */
-.exams__columns::before {
-  content: '';
-  position: absolute;
-  top: 263px;
-  right: 6px;
-  left: -1.5px;
-  border-top: 1.5px solid #1e1b13;
-}
-
-.exams__columns::after {
-  content: '';
-  position: absolute;
-  top: 259.5px;
-  right: 0;
-  border: 4px solid transparent;
-  border-right: 0;
-  border-left: 8px solid #1e1b13;
-}
-
-.exams__column {
-  display: flex;
-  flex: 1 0 88px;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.exams__column-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  width: 100%;
-  height: 264px;
-  padding-bottom: 1px;
-}
-
-.exams__column-value {
-  margin-bottom: 4px;
-  color: #1e1b13;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.exams__column-bar {
-  flex-shrink: 0;
-  width: 32px;
-  border-radius: 4px 4px 0 0;
-  background: #6d5e0f;
-}
-
-.exams__column:hover .exams__column-area {
-  background: #faf3e5;
-}
-
-.exams__column-code {
-  margin-top: 8px;
-  color: #1e1b13;
-  font-size: 12px;
-}
-
-@media (max-width: 600px) {
-  .exams__graph-body {
-    gap: 4px;
-  }
 }
 
 /* The create and edit-period dialogs let the calendar of a date field float over them, past their edges, so opening it
@@ -467,4 +341,24 @@ p.exams__period-note--warning {
   .exams .filter-bar {
     flex-wrap: wrap;
   }
+}
+
+/* Voting results: the requested swaps, filtered by semester. */
+.exams__results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.exams__results-filter {
+  max-width: 240px;
+}
+
+.exams__result-when {
+  display: block;
+  margin-top: 4px;
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 400;
 }
