@@ -3804,7 +3804,7 @@
   {
     "offeringId": "6abfc102c872370a0ea11902",
     "termId": "6abf8000c872370a0ea11703",
-    "type": "tutorial",
+    "type": "lab",
     "groupNumber": 1,
     "day": "Monday",
     "startTime": "11:45",
@@ -3844,7 +3844,7 @@
   {
     "offeringId": "6abfc103c872370a0ea11903",
     "termId": "6abf8000c872370a0ea11703",
-    "type": "tutorial",
+    "type": "lab",
     "groupNumber": 1,
     "day": "Thursday",
     "startTime": "08:15",
