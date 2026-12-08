@@ -142,9 +142,19 @@ export default function SummerFinalizePage() {
         <p className="summer-finalize__note">
           Finalizing cancels every published course with fewer paid students than its minimum and refunds them to their wallets.
         </p>
-        <button
+                <button
           type="button"
-          className="btn btn--primary"
+          className="btn"
+          style={{
+            border: '1px solid #6d5e0f', // The olive/gold border
+            background: '#ffffff',      // White background
+            color: '#6d5e0f',           // Gold text
+            fontWeight: '600',
+            borderRadius: '6px',
+            padding: '8px 16px',        // Slightly bigger padding for this primary action
+            cursor: (!term.registrationClosed || Boolean(term.finalizedAt)) ? 'not-allowed' : 'pointer',
+            opacity: (!term.registrationClosed || Boolean(term.finalizedAt)) ? 0.6 : 1
+          }}
           disabled={!term.registrationClosed || Boolean(term.finalizedAt)}
           onClick={() => { setDialogError(''); setConfirming(true); }}
         >
