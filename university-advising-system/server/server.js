@@ -47,6 +47,7 @@ const examScheduleRoutes = require('./routes/examScheduleRoutes');
 const meetingReminderService = require('./services/meetingReminderService');
 const advisingReminderService = require('./services/advisingReminderService');
 const summerSchedulerService = require('./services/summerSchedulerService');
+const examVotingService = require('./services/examVotingService');
 const app = express();
 
 // Database Connection
@@ -123,6 +124,8 @@ if (config.NODE_ENV !== 'test') {
   summerSchedulerService.startScheduler();
   // Reqs. 151–153 — meeting reminders, expired change requests and calendar retries.
   meetingReminderService.startScheduler();
+  // Reqs. 170, 172 — exam voting closes at its deadline.
+  examVotingService.startScheduler();
 
   server.listen(config.PORT, () => {
     console.log(`University Advising Server running on port ${config.PORT}`);

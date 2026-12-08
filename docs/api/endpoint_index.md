@@ -1,6 +1,6 @@
 # API Endpoint Index
 
-Every one of the 218 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
+Every one of the 234 HTTP routes of the backend, generated from `server/server.js` and `server/routes/*.js` by `tools/gen-api-index.mjs`. Do not edit by hand: run `node tools/gen-api-index.mjs --write`.
 
 - **Roles**: the roles allowed by `roleMiddleware`. "any logged-in user" means `authMiddleware` only; "public" means no authentication.
 - Every response uses `{ success, message, data }`; errors use `{ success: false, message, errors }`.
@@ -358,30 +358,6 @@ Details: [summer.md](summer.md)
 | GET | `/api/summer/schedules` | ADVISOR, COORDINATOR | `getSchedules` |
 | POST | `/api/summer/schedules/:studentId/finalize` | ADVISOR, COORDINATOR | `finalizeSchedule` |
 
-## `/api/exam-schedules` (examScheduleRoutes.js)
-
-Details: [exam_schedules.md](exam_schedules.md)
-
-| Method | Path | Roles | Handler |
-| :--- | :--- | :--- | :--- |
-| GET | `/api/exam-schedules/slots` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getSlots` |
-| GET | `/api/exam-schedules/history` | COORDINATOR, ADMINISTRATOR | `history` |
-| GET | `/api/exam-schedules` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `list` |
-| POST | `/api/exam-schedules` | COORDINATOR | `create` |
-| GET | `/api/exam-schedules/:id` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getOne` |
-| PUT | `/api/exam-schedules/:id/placements` | COORDINATOR | `place` |
-| POST | `/api/exam-schedules/:id/suggest` | COORDINATOR | Reqs. 157, 158: fill a default schedule |
-| POST | `/api/exam-schedules/:id/swap` | COORDINATOR | `swap` |
-| DELETE | `/api/exam-schedules/:id/placements/:courseCode` | COORDINATOR | `clear` |
-| POST | `/api/exam-schedules/:id/publish-draft` | COORDINATOR | `publishDraft` |
-| POST | `/api/exam-schedules/:id/voting/open` | COORDINATOR | `openVoting` |
-| POST | `/api/exam-schedules/:id/voting/close` | COORDINATOR | `closeVoting` |
-| PUT | `/api/exam-schedules/:id/vote` | STUDENT | `vote` |
-| DELETE | `/api/exam-schedules/:id/vote` | STUDENT | `withdrawVote` |
-| GET | `/api/exam-schedules/:id/results` | COORDINATOR, ADMINISTRATOR | `results` |
-| PUT | `/api/exam-schedules/:id/decisions/:courseCode` | COORDINATOR | `decide` |
-| POST | `/api/exam-schedules/:id/publish-final` | COORDINATOR | `publishFinal` |
-
 ## `/api/meetings` (meetingRoutes.js)
 
 Details: [-](#)
@@ -406,6 +382,29 @@ Details: [-](#)
 | POST | `/api/meetings/:meetingId/change-requests/decision` | any logged-in user | `decideChange` |
 | DELETE | `/api/meetings/:meetingId/change-requests` | any logged-in user | `withdrawChange` |
 | PUT | `/api/meetings/:meetingId/record` | ADVISOR, COORDINATOR | `record` |
+
+## `/api/exam-schedules` (examScheduleRoutes.js)
+
+Details: [-](#)
+
+| Method | Path | Roles | Handler |
+| :--- | :--- | :--- | :--- |
+| GET | `/api/exam-schedules/slots` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getSlots` |
+| GET | `/api/exam-schedules/history` | COORDINATOR, ADMINISTRATOR | `history` |
+| GET | `/api/exam-schedules` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `list` |
+| POST | `/api/exam-schedules` | COORDINATOR | `create` |
+| GET | `/api/exam-schedules/:id` | STUDENT, ADVISOR, COORDINATOR, ADMINISTRATOR | `getOne` |
+| PUT | `/api/exam-schedules/:id/placements` | COORDINATOR | `place` |
+| POST | `/api/exam-schedules/:id/suggest` | COORDINATOR | `suggest` |
+| POST | `/api/exam-schedules/:id/swap` | COORDINATOR | `swap` |
+| DELETE | `/api/exam-schedules/:id/placements/:courseCode` | COORDINATOR | `clear` |
+| POST | `/api/exam-schedules/:id/publish-draft` | COORDINATOR | `publishDraft` |
+| POST | `/api/exam-schedules/:id/voting/open` | COORDINATOR | `openVoting` |
+| PUT | `/api/exam-schedules/:id/vote` | STUDENT | `vote` |
+| DELETE | `/api/exam-schedules/:id/vote` | STUDENT | `withdrawVote` |
+| GET | `/api/exam-schedules/:id/results` | COORDINATOR, ADMINISTRATOR | `results` |
+| PUT | `/api/exam-schedules/:id/decisions/:courseCode` | COORDINATOR | `decide` |
+| POST | `/api/exam-schedules/:id/publish-final` | COORDINATOR | `publishFinal` |
 
 ## `/api/templates` (templateRoutes.js)
 

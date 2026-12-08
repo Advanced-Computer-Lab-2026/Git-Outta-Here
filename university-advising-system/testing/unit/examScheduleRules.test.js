@@ -211,9 +211,23 @@ describe('Req 168: courses shared between semesters', () => {
   });
 });
 
+describe('Req 167: how long voting stays open', () => {
+  test('TC-EX-71: from 2 minutes to 48 hours, ending before the final submission date', () => {
+    const now = new Date('2026-12-01T10:00:00Z');
+    const check = (durationMinutes, finalDeadline) => rules.validateVotingDuration({ durationMinutes, now, finalDeadline });
+    expect(check(2)).toBeNull();
+    expect(check(2880)).toBeNull();
+    expect(check(1)).toMatch(/2 minutes and 48 hours/);
+    expect(check(2881)).toMatch(/2 minutes and 48 hours/);
+    expect(check(60, new Date('2026-12-01T10:30:00Z'))).toMatch(/final submission date/);
+    expect(check(60, new Date('2026-12-01T12:00:00Z'))).toBeNull();
+  });
+});
+
 describe('Req 171, 172, 176: the notification copy', () => {
   test('TC-EX-19: voting start, voting end and the final schedule have their own wording', () => {
-    const opened = templates.examVotingOpened({ examType: 'MIDTERM', term: 'Winter 2026' });
+    const opened = templates.examVotingOpened({ examType: 'MIDTERM', term: 'Winter 2026', closesAt: new Date('2026-12-09T12:30:00Z') });
+    expect(opened.message).toContain('until 9 Dec 2026, 14:30 (Cairo time)');
     const closed = templates.examVotingClosed({ examType: 'FINAL', term: 'Winter 2026' });
     const published = templates.examFinalPublished({ examType: 'FINAL', term: 'Winter 2026' });
     expect(opened).toMatchObject({ type: TYPE.EXAM_SCHEDULE, event: EVENT.OPEN });

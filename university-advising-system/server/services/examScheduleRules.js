@@ -243,6 +243,24 @@ function buildResults({ type, placements, requestsByCourse, registeredByCourse, 
   });
 }
 
+// Req. 167 — how long voting may stay open.
+const VOTING_MIN_MINUTES = 2;
+const VOTING_MAX_MINUTES = 48 * 60;
+
+/**
+ * Why voting cannot be opened for this many minutes, or null when it can. It must also end before the final submission
+ * date (when the term sets one), or the final version could no longer be published.
+ */
+function validateVotingDuration({ durationMinutes, now = new Date(), finalDeadline = null }) {
+  if (!Number.isInteger(durationMinutes) || durationMinutes < VOTING_MIN_MINUTES || durationMinutes > VOTING_MAX_MINUTES) {
+    return 'Set a voting time between 2 minutes and 48 hours';
+  }
+  if (finalDeadline && now.getTime() + durationMinutes * 60 * 1000 >= new Date(finalDeadline).getTime()) {
+    return 'Voting must close before the final submission date of this exam schedule';
+  }
+  return null;
+}
+
 /** Reqs. 167, 168, 170 — what voting allows in each state. */
 const VOTING_STATES = Object.freeze({ NOT_STARTED: 'NOT_STARTED', OPEN: 'OPEN', CLOSED: 'CLOSED' });
 
@@ -267,5 +285,8 @@ module.exports = {
   describeChecks,
   buildResults,
   VOTING_STATES,
+  VOTING_MIN_MINUTES,
+  VOTING_MAX_MINUTES,
+  validateVotingDuration,
   slotsFor,
 };

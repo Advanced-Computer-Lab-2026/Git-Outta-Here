@@ -148,6 +148,7 @@ university-advising-system/server/
 │   ├── summerRequestService.js           # Add summer course requests (Req. 142-144)
 │   ├── summerRules.js                    # Summer term settings, phases, eligibility and price
 │   ├── summerSchedulerService.js         # Timed Summer events: notices, seat releases, warnings (every minute)
+│   ├── examVotingService.js              # Closes exam voting at its deadline and sends the exam notices (Req. 167-172)
 │   ├── summerSeating.js                  # Pure choice of a clash-free group (Req. 137)
 │   ├── summerVotingService.js            # Summer voting and vote totals (Req. 130, 132, 136)
 │   ├── swapExpiryService.js              # Expires open whole-schedule swaps after the swap deadline, expiration scheduler (Req. 6, 38)
