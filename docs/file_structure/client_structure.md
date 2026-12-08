@@ -177,7 +177,7 @@ university-advising-system/client/
 │   │   │   ├── layoutUtils.js                      # Helper that builds the initials shown in avatars
 │   │   │   ├── LogoutDialog.jsx                    # Logout confirmation dialog
 │   │   │   └── PageTitleContext.js                 # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it; useBackGuard holds Back
-│   │   ├── exams/                                  # Exam schedules (Req. 156-177)
+│   │   ├── exams/                                  # Exam schedules (Req. 166-183)
 │   │   │   ├── ExamScheduleDetails.jsx             # One schedule: Schedule and Voting tabs, course picker and the slot grid, publish and voting switches (Coordinator; read only for the Administrator)
 │   │   │   ├── ExamSchedulesList.jsx               # The schedules of the term and the create dialog
 │   │   │   ├── ExamTimetable.jsx                   # Dates by slots grid, with an add action per cell
@@ -380,7 +380,7 @@ university-advising-system/client/
 │   │   ├── extraHoursService.js                    # API calls for extra hours
 │   │   ├── graduationService.js                    # API calls for graduation tracking
 │   │   ├── mandatoryCourseService.js               # API calls for mandatory course removals
-│   │   ├── examScheduleService.js                  # Exam schedule API calls (Req. 156-177)
+│   │   ├── examScheduleService.js                  # Exam schedule API calls (Req. 166-183)
 │   │   ├── meetingService.js                       # API calls for office hours and meetings
 │   │   ├── notificationService.js                  # API calls for notifications
 │   │   ├── offeringService.js                      # API calls for term offerings
