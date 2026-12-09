@@ -12,7 +12,7 @@ import StatusText from '../../components/common/StatusText/StatusText';
 import { TrashIcon } from '../../components/common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage, summerService } from '../../services/summerService';
-import { dateTime, daysAndTimes, egp } from '../../utils/summerFormat';
+import { dateTime, egp } from '../../utils/summerFormat';
 import './studentSummer.css';
 
 const REQUEST_STATUS = {
@@ -42,7 +42,6 @@ export default function StudentSummerRegistration() {
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState('');
   const [leaving, setLeaving] = useState(null);
-  const [viewingSchedule, setViewingSchedule] = useState(null);
   const [requesting, setRequesting] = useState(null);
   const [reason, setReason] = useState('');
   const [dialogError, setDialogError] = useState('');
@@ -167,31 +166,6 @@ export default function StudentSummerRegistration() {
           <span className="student-summer__cell-meta">{course?.courseName}</span>
         </span>
       ),
-    },
-    {
-      key: 'slots',
-      title: 'Schedule',
-      render: (slots, r) => {
-        if (!LIVE.includes(r.status) || r.status === 'Waitlisted') return '—';
-        return (
-          <button 
-            type="button" 
-            className="btn btn--sm" 
-            style={{
-              border: '1px solid #6d5e0f',
-              background: '#ffffff',
-              color: '#6d5e0f',
-              fontWeight: '600',
-              borderRadius: '6px',
-              padding: '6px 12px',
-              cursor: 'pointer'
-            }}
-            onClick={() => setViewingSchedule(r)}
-          >
-            View Schedule
-          </button>
-        );
-      },
     },
     { key: 'amount', title: 'Price', nowrap: true, render: (value, r) => `${egp(value)}${r.isRepeated ? '' : ''}` },
     {
@@ -381,24 +355,6 @@ export default function StudentSummerRegistration() {
           </>
         )}
       </div>
-      
-      {viewingSchedule && (
-        <ConfirmDialog
-          idPrefix="summer-schedule"
-          title={`${viewingSchedule.course?.courseCode} Schedule`}
-          confirmLabel="Close"
-          onConfirm={() => setViewingSchedule(null)}
-          onCancel={() => setViewingSchedule(null)}
-        >
-          <div className="student-summer__times" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
-            {daysAndTimes(viewingSchedule.slots).map((line) => (
-              <span key={line} className="student-summer__cell-meta" style={{ fontSize: '15px' }}>
-                {line}
-              </span>
-            ))}
-          </div>
-        </ConfirmDialog>
-      )}
       {leaving && (
         <ConfirmDialog
           idPrefix="summer-leave"
