@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import gucLogo from '../assets/guc.png';
 import { chefOrderService, chefTokenStorage } from '../services/chefApi';
+import styles from '../styles/AuthPage.module.css';
 
 export default function ChefLoginPage({ onAuthenticated }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [tokenInput, setTokenInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,79 +29,64 @@ export default function ChefLoginPage({ onAuthenticated }) {
     }
   };
 
-  const handleUseToken = (e) => {
-    e.preventDefault();
-    const cleaned = tokenInput.trim();
-    if (!cleaned) return;
-    chefTokenStorage.set(cleaned);
-    onAuthenticated(cleaned);
-  };
-
   return (
-    <main className="chef-login-screen">
-      <section className="chef-login-card">
-        <div className="chef-login-brand">
-          <div className="app-sidebar__logo-badge" aria-hidden="true">GUC</div>
-          <div>
-            <strong>Mini Talabat</strong>
-            <span>Chef & Cafe Portal</span>
-          </div>
-        </div>
+    <main className={styles.page}>
+      <section className={styles.card}>
+        <header className={styles.header}>
+          <img
+            className={styles.gucLogo}
+            src={gucLogo}
+            alt="German University in Cairo"
+          />
+          <h1 className={styles.title}>Chef & Cafe Sign In</h1>
+          <p className={styles.subtitle}>
+            Sign in with your assigned chef account to manage your outlet menu and orders.
+          </p>
+        </header>
 
-        <h1 className="chef-login-title">Sign in to Kitchen Portal</h1>
-        <p className="chef-login-sub">
-          Use your assigned <code>CHEF</code> account to manage your campus outlet menu and incoming orders.
-        </p>
+        <form onSubmit={handleLogin} className={styles.form} noValidate>
+          {error && (
+            <div className={styles.errorText} role="alert">
+              {error}
+            </div>
+          )}
 
-        {error && (
-          <div className="chef-notice chef-notice--error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="chef-stack">
-          <div className="chef-field">
-            <label htmlFor="login-email">GUC Email</label>
+          <div className={styles.inputGroup}>
+            <label htmlFor="login-email" className={styles.label}>
+              GUC Email
+            </label>
             <input
               id="login-email"
               type="email"
-              placeholder="chef.bistro@guc.edu.eg"
+              className={styles.inputField}
+              placeholder="chef.mulliri@guc.edu.eg"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={submitting}
               required
             />
           </div>
-          <div className="chef-field">
-            <label htmlFor="login-password">Password</label>
+
+          <div className={styles.inputGroup}>
+            <label htmlFor="login-password" className={styles.label}>
+              Password
+            </label>
             <input
               id="login-password"
               type="password"
+              className={styles.inputField}
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              disabled={submitting}
               required
             />
           </div>
-          <button type="submit" className="btn btn--primary" disabled={submitting}>
+
+          <button type="submit" className={styles.submitButton} disabled={submitting}>
             {submitting ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
-
-        {/* <div className="chef-login-sep">
-          <span>or paste JWT token</span>
-        </div> */}
-
-        {/* <form onSubmit={handleUseToken} className="chef-stack">
-          <div className="chef-field">
-            <label htmlFor="login-jwt">Bearer Token</label>
-            <input
-              id="login-jwt"
-              type="text"
-              placeholder="eyJhbGciOiJIUzI1NiIs..."
-              value={tokenInput}
-              onChange={(e) => setTokenInput(e.target.value)}
-            />
-          </div> */}
-        {/* </form> */}
       </section>
     </main>
   );
