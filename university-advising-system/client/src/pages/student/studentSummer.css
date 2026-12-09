@@ -55,7 +55,7 @@
   gap: 12px;
 }
 
-.student-summer__check {
+/* .student-summer__check {
   width: 16px;
   height: 16px;
   margin: 0;
@@ -65,7 +65,7 @@
 
 .student-summer__check:disabled {
   cursor: not-allowed;
-}
+} */
 
 .student-summer__empty {
   display: flex;
@@ -105,4 +105,35 @@
 .student-summer__field textarea:focus-visible {
   outline: 2px solid #6d5e0f;
   outline-offset: -2px;
+}
+.student-summer__vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #cdc6b4;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #cdc6b4;
+  cursor: pointer;
+}
+
+.student-summer__vote.is-voted {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+  color: #ffffff;
+}
+
+.student-summer__vote:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Optional: add some breathing room between the right-aligned columns */
+.student-summer__section table th:not(:first-child),
+.student-summer__section table td:not(:first-child) {
+  padding-left: 24px;
+  padding-right: 24px;
 }
