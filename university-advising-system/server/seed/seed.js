@@ -921,7 +921,10 @@ async function seedOfficeHours() {
         reason: item.reason,
         attendance: item.attendance || null,
         notes: item.notes || '',
-        followUps: (item.followUps || []).map((f) => ({ text: f.text, dueDate: dueDate(f.dueInDays), status: f.status })),
+        followUps: (item.followUps || []).map((f) => ({
+          text: f.text, dueDate: dueDate(f.dueInDays), status: f.status, note: f.note || '',
+          submittedAt: f.status === 'Under Review' ? bookedAt : null,
+        })),
         timeSetAt: bookedAt,
         history: [{ action: 'Booked', by: guest._id, at: bookedAt, detail: 'in person' }],
       });

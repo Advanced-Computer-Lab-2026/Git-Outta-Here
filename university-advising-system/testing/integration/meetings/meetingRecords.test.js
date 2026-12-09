@@ -34,14 +34,14 @@ describe('Req. 154 — recording a meeting', () => {
     expect(await model('Notification').countDocuments({ 'metadata.event': 'FOLLOW_UP' })).toBe(1);
   });
 
-  test('TC-591: a no-show is recorded and follow-ups can be marked done later', async () => {
+  test('TC-591: a no-show is recorded and an open follow-up can be edited later, but not marked by the record', async () => {
     const { id } = await m.bookedMeeting(t);
     await start(id);
     const first = await save(t.mina, id, { ...entry, attendance: 'No-show' });
     expect(first.body.data.displayStatus).toBe('No-show');
     const [followUp] = first.body.data.followUps;
-    const second = await save(t.mina, id, { attendance: 'No-show', notes: '', followUps: [{ ...followUp, status: 'Done' }] });
-    expect(second.body.data.followUps).toEqual([{ ...followUp, status: 'Done' }]);
+    const second = await save(t.mina, id, { attendance: 'No-show', notes: '', followUps: [{ ...followUp, text: 'Send the final list', status: 'Completed' }] });
+    expect(second.body.data.followUps).toEqual([{ ...followUp, text: 'Send the final list' }]);
     expect(await model('Notification').countDocuments({ 'metadata.event': 'FOLLOW_UP' })).toBe(1);
   });
 
@@ -101,8 +101,8 @@ describe('Req. 155 — history and follow-up actions', () => {
     await start(id);
     await save(t.mina, id, entry);
     const mine = await api.get('/api/meetings/follow-ups', t.ahmed);
-    expect(mine.body.data).toEqual([expect.objectContaining({ meetingId: id, text: 'Send the course list', dueDate: '2027-01-10', status: 'Open' })]);
-    expect((await api.get('/api/meetings/follow-ups', t.sara)).body.data).toHaveLength(0);
-    expect((await api.get('/api/meetings/follow-ups', t.mina)).status).toBe(403);
+    expect(mine.body.data.assigned).toEqual([expect.objectContaining({ meetingId: id, text: 'Send the course list', dueDate: '2027-01-10', status: 'Open' })]);
+    expect((await api.get('/api/meetings/follow-ups', t.sara)).body.data.assigned).toHaveLength(0);
+    expect((await api.get('/api/meetings/follow-ups', t.admin)).status).toBe(403);
   });
 });

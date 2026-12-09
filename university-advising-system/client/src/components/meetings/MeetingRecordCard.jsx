@@ -1,21 +1,20 @@
-// Requirements: 154, 155 — attendance, notes and follow-up actions of one meeting
+// Requirements: 154, 155, 184–188 — attendance, notes and follow-up actions of one meeting
 
 import React, { useState } from 'react';
 import Dropdown from '../common/Dropdown/Dropdown';
 import DatePicker from '../common/DatePicker/DatePicker';
 import StatusText from '../common/StatusText/StatusText';
-import { PlusIcon, TrashIcon } from '../common/Icons/Icons';
+import { CheckIcon, PlusIcon, TrashIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
-import { STATUS_TONES, formatDay } from '../../utils/meetingFormat';
+import { FOLLOW_UP_TONES, STATUS_TONES, formatDay } from '../../utils/meetingFormat';
+import FollowUpDialog, { FollowUpDetails, followUpButtons } from './FollowUpActions';
 
 const ATTENDANCE = [{ value: '', label: 'Not recorded' }, { value: 'Attended', label: 'Attended' }, { value: 'No-show', label: 'No-show' }];
-const FOLLOW_UP = [{ value: 'Open', label: 'Open' }, { value: 'Done', label: 'Done' }];
 const dueText = (dueDate) => (dueDate ? `Due ${formatDay(`${dueDate}T12:00:00Z`)}` : 'No due date');
 
-function FollowUpList({ items }) {
-  if (!items.length) return <p className="meetings__note">No follow-up actions.</p>;
+function FollowUpList({ items, buttons }) {
   return (
     <ul className="meetings__followups">
       {items.map((item) => (
@@ -23,28 +22,46 @@ function FollowUpList({ items }) {
           <div>
             <span className="meetings__followup-text">{item.text}</span>
             <span className="meetings__followup-due">{dueText(item.dueDate)}</span>
+            <FollowUpDetails item={item} />
           </div>
-          <StatusText tone={item.status === 'Done' ? 'active' : 'pending'}>{item.status}</StatusText>
+          <div className="meetings__followup-side">
+            <StatusText tone={FOLLOW_UP_TONES[item.status]}>{item.status}</StatusText>
+            {buttons(item)}
+          </div>
         </li>
       ))}
     </ul>
   );
 }
 
-function RecordForm({ meeting, onSaved }) {
+const editable = (followUps) => followUps.filter((f) => f.status === 'Open').map((f) => ({ ...f, key: f.id }));
+
+function RecordForm({ meeting, onSaved, onAct, reviewed }) {
   const { showSuccess, showError } = useToast();
   const [attendance, setAttendance] = useState(meeting.attendance || '');
   const [notes, setNotes] = useState(meeting.notes || '');
-  const [items, setItems] = useState(() => meeting.followUps.map((f) => ({ ...f, key: f.id })));
+  const [items, setItems] = useState(() => editable(meeting.followUps));
   const [busy, setBusy] = useState(false);
+  const [seen, setSeen] = useState(reviewed);
+  // After a review the open actions are read again, keeping what is typed and not yet saved elsewhere in the form.
+  if (seen !== reviewed) {
+    setSeen(reviewed);
+    setItems((list) => {
+      const typed = new Map(list.map((item) => [item.id, item]));
+      return [...editable(meeting.followUps).map((item) => typed.get(item.id) || item), ...list.filter((item) => !item.id)];
+    });
+  }
+  const locked = meeting.followUps.filter((f) => f.status !== 'Open');
   const change = (key, field, value) => setItems((list) => list.map((item) => (item.key === key ? { ...item, [field]: value } : item)));
 
   const save = async () => {
     setBusy(true);
     try {
-      const followUps = items.map(({ id, text, dueDate, status }) => ({ id, text, dueDate, status }));
+      const followUps = items.map(({ id, text, dueDate }) => ({ id, text, dueDate }));
       const saved = await meetingService.saveRecord(meeting.id, { attendance: attendance || null, notes, followUps });
       showSuccess('The meeting record was saved.', 'Saved');
+      setItems(editable(saved.followUps));
+      setBusy(false);
       onSaved(saved);
     } catch (err) {
       showError(errorMessage(err, 'The record could not be saved.'));
@@ -69,7 +86,7 @@ function RecordForm({ meeting, onSaved }) {
           className="icon-btn"
           title="Add follow-up"
           aria-label="Add follow-up"
-          onClick={() => setItems((list) => [...list, { key: `new-${Date.now()}`, text: '', dueDate: null, status: 'Open' }])}
+          onClick={() => setItems((list) => [...list, { key: `new-${Date.now()}`, text: '', dueDate: null }])}
         >
           <PlusIcon />
         </button>
@@ -84,15 +101,19 @@ function RecordForm({ meeting, onSaved }) {
             <label htmlFor={`follow-up-due-${item.key}`}>Due date</label>
             <DatePicker id={`follow-up-due-${item.key}`} value={item.dueDate || ''} onChange={(value) => change(item.key, 'dueDate', value || null)} placeholder="None" />
           </div>
-          <div className="meetings-field">
-            <label htmlFor={`follow-up-status-${item.key}`}>Status</label>
-            <Dropdown id={`follow-up-status-${item.key}`} options={FOLLOW_UP} value={item.status} onChange={(value) => change(item.key, 'status', value)} />
+          <div className="meetings__actions-cell">
+            {item.id && (
+              <button type="button" className="icon-btn" title="Mark completed" aria-label={`Mark follow-up action ${index + 1} completed`} onClick={() => onAct('complete', item)}>
+                <CheckIcon />
+              </button>
+            )}
+            <button type="button" className="icon-btn" title="Remove" aria-label={`Remove follow-up action ${index + 1}`} onClick={() => setItems((list) => list.filter((x) => x.key !== item.key))}>
+              <TrashIcon />
+            </button>
           </div>
-          <button type="button" className="icon-btn" title="Remove" aria-label={`Remove follow-up action ${index + 1}`} onClick={() => setItems((list) => list.filter((x) => x.key !== item.key))}>
-            <TrashIcon />
-          </button>
         </div>
       ))}
+      {locked.length > 0 && <FollowUpList items={locked} buttons={(item) => followUpButtons(item, { canReview: true, onAct })} />}
       <div className="meetings__buttons">
         <button type="button" className="btn meetings__primary" disabled={busy || items.some((item) => !item.text.trim())} onClick={save}>
           {busy ? 'Saving…' : 'Save'}
@@ -104,9 +125,19 @@ function RecordForm({ meeting, onSaved }) {
 
 /** The host gets the form; other staff read the record; whoever booked sees attendance and follow-ups. */
 export default function MeetingRecordCard({ meeting, onSaved }) {
-  const { canRecord, canSeeNotes } = meeting.permissions;
+  const [target, setTarget] = useState(null);
+  const [reviewed, setReviewed] = useState(0);
+  const { canRecord, canSeeNotes, canSubmitFollowUps, canReviewFollowUps } = meeting.permissions;
   if (!canRecord && !meeting.attendance && !meeting.followUps.length && !meeting.notes) return null;
   const title = canRecord || canSeeNotes ? 'Meeting record' : 'Follow-up actions';
+
+  const act = (kind, item) => setTarget({ kind, item, meetingId: meeting.id });
+  const done = (updated) => {
+    setTarget(null);
+    setReviewed((count) => count + 1);
+    onSaved(updated);
+  };
+  const buttons = (item) => followUpButtons(item, { canSubmit: canSubmitFollowUps, canReview: canReviewFollowUps, onAct: act });
 
   return (
     <section className="acct-card meetings__card" aria-label={title}>
@@ -114,12 +145,15 @@ export default function MeetingRecordCard({ meeting, onSaved }) {
         <h3 className="meetings__title">{title}</h3>
         {meeting.attendance && <StatusText tone={STATUS_TONES[meeting.attendance]}>{meeting.attendance}</StatusText>}
       </div>
-      {canRecord ? <RecordForm meeting={meeting} onSaved={onSaved} /> : (
+      {canRecord ? <RecordForm meeting={meeting} onSaved={onSaved} onAct={act} reviewed={reviewed} /> : (
         <>
           {canSeeNotes && <p className="meetings__text">{meeting.notes || 'No notes.'}</p>}
-          <FollowUpList items={meeting.followUps} />
+          {meeting.followUps.length
+            ? <FollowUpList items={meeting.followUps} buttons={buttons} />
+            : <p className="meetings__note">No follow-up actions.</p>}
         </>
       )}
+      {target && <FollowUpDialog target={target} onClose={() => setTarget(null)} onDone={done} />}
     </section>
   );
 }

@@ -278,6 +278,13 @@
   border-top: 1px solid #cdc6b4;
 }
 
+.meetings__followup-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
 .meetings__followup-text {
   display: block;
   color: #1e1b13;
@@ -307,6 +314,10 @@
 
 .meetings__followup-table .data-table td {
   font-size: 15px;
+}
+
+.meetings__followup-table .meetings__sub {
+  font-weight: 400;
 }
 
 .meetings__text {
@@ -432,7 +443,7 @@
 
 .meetings-followup {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr) minmax(110px, auto) 32px;
+  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr) auto;
   align-items: end;
   gap: 8px;
 }
@@ -453,4 +464,10 @@
   .meetings__card .acct-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* A long list of open times scrolls inside the dialog. */
+.meetings__times {
+  max-height: 200px;
+  overflow-y: auto;
 }

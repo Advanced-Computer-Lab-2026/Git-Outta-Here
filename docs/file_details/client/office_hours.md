@@ -1,4 +1,4 @@
-# Office Hours and Meetings Frontend (Req. 149-155)
+# Office Hours and Meetings Frontend (Req. 149-155, 184-189)
 
 ## Routes
 | Route | Component | Role |
@@ -15,8 +15,8 @@
 | Role | Tabs |
 | :--- | :--- |
 | Advising Student | Book a Meeting, My Meetings, Follow-up Actions |
-| Advisor | Meetings, My Availability, Book a Meeting |
-| Coordinator | My Meetings, My Availability, Advising Meetings (every student meeting, read-only) |
+| Advisor | Book a Meeting, Meetings, Follow-up Actions, My Availability |
+| Coordinator | My Availability, My Meetings, Follow-up Actions, Advising Meetings (every student meeting, read-only) |
 
 ## Components (`components/meetings/`)
 | File | What it does |
@@ -25,11 +25,13 @@
 | `BookingTab.jsx` | The first tab of a student and an advisor: **Upcoming meetings**, then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. |
 | `UpcomingMeetings.jsx` | My scheduled meetings that have not started, nearest first; hidden when there are none. |
 | `MeetingsTab.jsx` | Search, the filter drawer (When, Status, Mode), filter tags, rows that open a meeting. |
-| `FollowUpsTab.jsx` | The student's follow-up actions, open ones first. |
+| `FollowUpsTab.jsx` | The Follow-up Actions tab of all three roles. A student sees their own, what needs them first, with a submit icon; when a meeting was asked for, also an icon listing the reviewer's open times (booking sends it to review by itself), and once booked an icon to change the time. An advisor or coordinator sees the actions to review, those under review at the top; an advisor with actions from a coordinator also gets an **Assigned to me** table. |
+| `FollowUpTimeDialog.jsx` | Picks the discussion time of a follow-up action from the reviewer's open times, with the reason filled in as "Required follow up meeting"; also moves a booked discussion to another time. |
+| `FollowUpActions.jsx` | The submit, link, review and mark-completed icons and dialogs, shared by the tab and the meeting page. |
 | `MeetingDetails.jsx` | Meeting card (name, status and the icons reschedule, switch mode, calendar file and cancel on one row; facts), record card, history card with a vertical timeline: numbered bubbles below each other, each with its action, detail, person and time beside it in aligned columns (stacked on a phone). |
 | `RescheduleView.jsx` | Open times of the host; a row or its icon opens a confirmation, which asks for the mode only when the time offers both. |
 | `MeetingDialogs.jsx` | Cancel and switch dialogs. |
-| `MeetingRecordCard.jsx` | The host's record form (Notes, follow-ups added with a plus icon); read-only notes for other staff; follow-ups for the student in larger text. |
+| `MeetingRecordCard.jsx` | The host's record form (Notes; open follow-ups editable, submitted and reviewed ones listed with their icons); read-only notes for other staff; follow-ups with their status and icons for whoever booked. |
 | `ReminderPreferencesCard.jsx` | 24 hours, 1 hour and custom times on one row, Save in the card head; shown on Calendar Sync. |
 | `LoadState.jsx` | Shared loading and retry states (`useLoad`). |
 | `meetings.css` | Styles of these views. |

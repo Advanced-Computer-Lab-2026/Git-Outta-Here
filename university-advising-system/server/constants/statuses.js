@@ -56,7 +56,8 @@ const MEETING_STATUSES = ['Scheduled', 'Cancelled'];
 const MEETING_MODES = ['online', 'in_person'];
 // Req. 154
 const MEETING_ATTENDANCE = ['Attended', 'No-show'];
-const FOLLOW_UP_STATUSES = ['Open', 'Done'];
+// Reqs. 184–189. Old actions only: 'Done' is shown as Completed and 'Meeting Booked' as Under Review.
+const FOLLOW_UP_STATUSES = ['Open', 'Under Review', 'Completed', 'Rejected', 'Needs Meeting', 'Meeting Booked', 'Done'];
 // Req. 151
 const CHANGE_REQUEST_TYPES = ['RESCHEDULE', 'SWITCH'];
 

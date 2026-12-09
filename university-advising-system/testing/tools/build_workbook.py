@@ -186,7 +186,7 @@ SUMMER_DATA = 'Advising students ahmed.ali, sara.hassan, salma.elghroury (adviso
 DATA.update({str(n): SUMMER_DATA for n in range(129, 149)})
 MEETING_DATA = ('Advising student ahmed.ali (advisor mina); coordinator ' + COORD[0] + '; seeded demo office hours and meetings '
                 '(seed/data/officeHours.json), cleared by the tests, which build their own with testing/helpers/meetings.js; Google calls are mocked')
-DATA.update({str(n): MEETING_DATA for n in range(149, 156)})
+DATA.update({str(n): MEETING_DATA for n in [*range(149, 156), *range(184, 190)]})
 OVERRIDES = {
     'TC-005': 'hossam.medhat@student.guc.edu.eg / ' + PW + ' (INACTIVE) and filius.flitwick@guc.edu.eg / Advisor@123 (INACTIVE)',
     'TC-408': 'Omar Samy Fouad 67-10103 (omar.samy@student.guc.edu.eg / ' + PW + '), GPA 3.69, semester 3',
@@ -301,12 +301,12 @@ def main():
     readme = wb.create_sheet('README')
     for line in [
         'Test master workbook - University Advising System (generated; do not edit by hand)',
-        'Source: test cases - ACL.xlsx (349 original cases) + 158 approved gap-analysis cases (TC-350 to TC-509) + 38 Summer term, bug-fix and seed-rule cases (TC-510 to TC-547) + 50 office hours and meeting cases (TC-548 to TC-597).',
+        'Source: test cases - ACL.xlsx (349 original cases) + 158 approved gap-analysis cases (TC-350 to TC-509) + 38 Summer term, bug-fix and seed-rule cases (TC-510 to TC-547) + 61 office hours and meeting cases (TC-548 to TC-608).',
         'Regenerate: python -X utf8 testing/tools/build_workbook.py "<path to test cases - ACL.xlsx>"',
         'Automation status comes from scanning testing/**/*.test.js for TC-xxx tokens in test names.',
         'Run the tests: npm --prefix server run test  (in-memory MongoDB, seeded with server/seed/seed.js; no dev data is touched).',
         'Test Accounts and Seed Reference list the exact users, passwords and IDs. State-specific data a test needs is built by the test factories, as noted per case.',
-        'Statuses follow requirements.xlsx (server/constants/statuses.js). Reqs 129-148 are described in docs/extra features/summer_term.md, reqs 149-155 in docs/extra features/office_hours.md.',
+        'Statuses follow requirements.xlsx (server/constants/statuses.js). Reqs 129-148 are described in docs/extra features/summer_term.md, reqs 149-155 and 184-189 in docs/extra features/office_hours.md.',
     ]:
         readme.append([line])
     readme.column_dimensions['A'].width = 160

@@ -17,6 +17,8 @@ export const meetingService = {
   list: (scope = 'mine') => data(api.get('/meetings', { params: { scope } })),
   getOne: (meetingId) => data(api.get(`/meetings/${meetingId}`)),
   getFollowUps: () => data(api.get('/meetings/follow-ups')),
+  submitFollowUp: (meetingId, followUpId, note) => data(api.post(`/meetings/${meetingId}/follow-ups/${followUpId}/submit`, { note })),
+  reviewFollowUp: (meetingId, followUpId, review) => data(api.post(`/meetings/${meetingId}/follow-ups/${followUpId}/review`, review)),
   cancel: (meetingId, reason) => data(api.post(`/meetings/${meetingId}/cancel`, { reason })),
   getRescheduleSlots: (meetingId) => data(api.get(`/meetings/${meetingId}/reschedule-slots`)),
   changeMeeting: (meetingId, change) => data(api.post(`/meetings/${meetingId}/change-requests`, change)),

@@ -23,11 +23,16 @@ const ChangeRequestSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Req. 154 — a follow-up action for the person who booked the meeting.
+// Req. 154 — a follow-up action for the person who booked the meeting. Reqs. 184–188: submitted, then reviewed.
 const FollowUpSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true, maxlength: 500 },
   dueDate: { type: String, default: null }, // 'YYYY-MM-DD'
   status: { type: String, enum: FOLLOW_UP_STATUSES, default: 'Open' },
+  note: { type: String, default: '' }, // from whoever submitted it
+  submittedAt: { type: Date, default: null },
+  feedback: { type: String, default: '' }, // from the reviewer
+  reviewedAt: { type: Date, default: null },
+  linkedMeeting: { type: mongoose.Schema.Types.ObjectId, ref: 'Meeting', default: null }, // Req. 189 — its discussion
 });
 
 const MeetingSchema = new mongoose.Schema(

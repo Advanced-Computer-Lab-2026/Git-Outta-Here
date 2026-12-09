@@ -35,6 +35,17 @@ exports.getOne = handle(async (req) => ({ data: await meetings.getOne(req.user.i
 // Req. 155
 exports.getFollowUps = handle(async (req) => ({ data: await meetings.followUps(req.user.id) }));
 
+// Req. 184
+exports.submitFollowUp = handle(async (req) => ({
+  data: await meetings.submitFollowUp(req.user.id, req.params.meetingId, req.params.followUpId, body(req)),
+}));
+
+
+// Reqs. 186–188
+exports.reviewFollowUp = handle(async (req) => ({
+  data: await meetings.reviewFollowUp(req.user.id, req.params.meetingId, req.params.followUpId, body(req)),
+}));
+
 // Req. 151
 exports.cancel = handle(async (req) => ({ data: await meetings.cancel(req.user.id, req.params.meetingId, body(req)) }));
 

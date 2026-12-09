@@ -123,7 +123,7 @@ export default function MeetingDetails({ role }) {
         </dl>
       </section>
 
-      <MeetingRecordCard key={meeting.history.length} meeting={meeting} onSaved={setData} />
+      <MeetingRecordCard key={meeting.id} meeting={meeting} onSaved={setData} />
 
       <section className="acct-card meetings__card" aria-label="History">
         <h3 className="meetings__title">History</h3>

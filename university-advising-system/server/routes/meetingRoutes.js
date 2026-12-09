@@ -19,7 +19,9 @@ router.post('/slots', staff, controller.publishSlots);
 router.patch('/slots/:slotId', staff, controller.updateSlot);
 router.delete('/slots/:slotId', staff, controller.withdrawSlot);
 
-router.get('/follow-ups', authorizeRoles(['STUDENT']), controller.getFollowUps);
+router.get('/follow-ups', authorizeRoles(['STUDENT', 'ADVISOR', 'COORDINATOR']), controller.getFollowUps);
+router.post('/:meetingId/follow-ups/:followUpId/submit', controller.submitFollowUp);
+router.post('/:meetingId/follow-ups/:followUpId/review', controller.reviewFollowUp);
 router.get('/reminder-preferences', controller.getReminderPreferences);
 router.put('/reminder-preferences', controller.setReminderPreferences);
 

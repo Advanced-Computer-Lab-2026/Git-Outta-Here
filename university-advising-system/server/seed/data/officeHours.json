@@ -25,7 +25,8 @@
         "notes": "Went through the study plan. EDPT 201 is repeated this term.",
         "followUps": [
           { "text": "Send the list of electives you are interested in", "dueInDays": 5, "status": "Open" },
-          { "text": "Review the prerequisites of next term's courses", "dueInDays": -2, "status": "Done" }
+          { "text": "Review the prerequisites of next term's courses", "dueInDays": -2, "status": "Completed" },
+          { "text": "Draft a study plan for the failed course", "dueInDays": 3, "status": "Under Review", "note": "I sent the plan to your GUC email." }
         ]
       },
       {

@@ -199,7 +199,9 @@ university-advising-system/client/
 │   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
 │   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator
 │   │   │   ├── BookingTab.jsx                      # Open times and the booking dialog
-│   │   │   ├── FollowUpsTab.jsx                    # The student's follow-up actions
+│   │   │   ├── FollowUpActions.jsx                 # Submit and review icons and dialogs
+│   │   │   ├── FollowUpTimeDialog.jsx              # Meeting time of a follow-up action
+│   │   │   ├── FollowUpsTab.jsx                    # Follow-up actions to do and to review
 │   │   │   ├── LoadState.jsx                       # Loading and retry states of the meeting views
 │   │   │   ├── MeetingDetails.jsx                  # One meeting: facts, changes, calendar file, record, history
 │   │   │   ├── MeetingDialogs.jsx                  # Cancel and mode-switch dialogs

@@ -58,7 +58,7 @@ Captured from the seeded demo data (accounts in `docs/testing/SEED_DATA_SUMMARY.
 - **Coordinator**: pending work overview; student list, search and filters; advisor management and student-advisor assignment; advising schedules; group schedule templates and assigning normal students; approvals for extra hours, mandatory removals (or removing a mandatory course directly), slot changes, graduation plans and exit exams; extra-hours financial records and reversals; activity history. Advisor feedback (Reqs 153-160): ratings dashboard with averages, advisor measures, Needs attention flags and a trend across terms; feedback review and flagging; meetings with an advisor or a student; and an advisor history with Improved, No change or Worse results.
 - **Administrator**: academic term lifecycle (dates and deadlines); course catalogue with CSV import; course offerings and their slots (publishing and duplication); user account activation and deactivation; student list and schedules; activity history and extra-hours financials.
 - **Summer term** (Req. 129-148): the administrator configures voting and registration and publishes courses with enough votes; advising students vote, register (the system picks a clash-free group, with seat holds and waiting lists), pay by wallet or card, and may request a course above the credit limit; the coordinator finalizes (cancelling and refunding courses below their minimum) and the advisor or coordinator finalizes paid schedules. See [docs/extra features/summer_term.md](docs/extra%20features/summer_term.md).
-- **Office hours and meetings** (Req. 149-155): advisors and coordinators publish online or in-person times; advising students book their advisor and advisors book coordinators; online bookings get a Google Meet link; reschedules and mode switches take effect at once; each person chooses reminder times and may connect Google Calendar or download a calendar file; hosts record attendance, notes and follow-ups. See [docs/extra features/office_hours.md](docs/extra%20features/office_hours.md).
+- **Office hours and meetings** (Req. 149-155, 184-189): advisors and coordinators publish online or in-person times; advising students book their advisor and advisors book coordinators; online bookings get a Google Meet link; reschedules and mode switches take effect at once; each person chooses reminder times and may connect Google Calendar or download a calendar file; hosts record attendance, notes and follow-ups; follow-ups are submitted by whoever got them and then accepted, rejected with a new action, or taken to another meeting. See [docs/extra features/office_hours.md](docs/extra%20features/office_hours.md).
 - **System**: role-based access control, immediate loss of access when an account is deactivated, requirement-driven status values, audit trail, probation evaluation and warnings, email and in-app notifications.
 
 ## 💻 Code Examples
@@ -270,6 +270,9 @@ All routes are under `/api`. Login, password reset, password setup and the healt
 | POST | `/api/meetings/slots` | Advisor, Coordinator | Publish office hour times |
 | POST | `/api/meetings` | Advising Student, Advisor | Book an office hour time |
 | PUT | `/api/meetings/:meetingId/record` | Advisor, Coordinator | Record attendance, notes and follow-up actions |
+| GET | `/api/meetings/follow-ups` | Advising Student, Advisor, Coordinator | Follow-up actions assigned to me and to review |
+| POST | `/api/meetings/:meetingId/follow-ups/:followUpId/submit` | Advising Student, Advisor | Submit a follow-up action for review |
+| POST | `/api/meetings/:meetingId/follow-ups/:followUpId/review` | Advisor, Coordinator | Accept, reject or ask for a meeting |
 
 Example:
 ```http

@@ -492,6 +492,21 @@ const meetingFollowUps = ({ name, when, count }) =>
   build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
     `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
 
+const followUpSubmitted = ({ name, text }) =>
+  build(TYPE.MEETING, EVENT.FOLLOW_UP_SUBMITTED, 'Follow-up submitted for review', `${name} submitted "${text}".`);
+
+
+const REVIEWS = {
+  accept: ['Follow-up completed', (name, text) => `${name} accepted "${text}".`],
+  reject: ['Follow-up rejected', (name, text, next) => `${name} rejected "${text}" and asked instead: "${next}".`],
+  meeting: ['Follow-up needs a meeting', (name, text) => `${name} wants to discuss "${text}". Book one of their open times.`],
+};
+
+const followUpReviewed = ({ name, text, decision, next, feedback }) => {
+  const [title, message] = REVIEWS[decision];
+  return build(TYPE.MEETING, EVENT.FOLLOW_UP_REVIEWED, title, `${message(name, text, next)}${feedback ? ` Feedback: ${feedback}` : ''}`);
+};
+
 // ── Exam schedules (Reqs. 179, 180, 183) ──────────────────────────────────────
 
 const examTypeName = (examType) => (examType === 'FINAL' ? 'Finals' : 'Midterms');
@@ -641,6 +656,8 @@ module.exports = {
   meetingChangeClosed,
   meetingReminder,
   meetingFollowUps,
+  followUpSubmitted,
+  followUpReviewed,
   summerVotingOpened,
   summerVotingReminder,
   summerVotingEndedAdmin,

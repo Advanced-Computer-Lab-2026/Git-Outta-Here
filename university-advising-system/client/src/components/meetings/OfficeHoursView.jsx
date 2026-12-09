@@ -20,11 +20,13 @@ const TABS = {
   advisor: [
     ['book', 'Book a Meeting', BookingTab],
     ['meetings', 'Meetings', MeetingsTab],
+    ['follow-ups', 'Follow-up Actions', FollowUpsTab],
     ['availability', 'My Availability', AvailabilityTab],
   ],
   coordinator: [
     ['availability', 'My Availability', AvailabilityTab],
     ['meetings', 'My Meetings', MeetingsTab],
+    ['follow-ups', 'Follow-up Actions', FollowUpsTab],
     ['students', 'Advising Meetings', (props) => <MeetingsTab {...props} scope="students" />],
   ],
 };

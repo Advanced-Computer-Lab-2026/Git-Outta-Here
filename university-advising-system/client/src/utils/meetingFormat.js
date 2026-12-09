@@ -31,6 +31,14 @@ export const STATUS_TONES = {
   Cancelled: 'danger',
 };
 
+export const FOLLOW_UP_TONES = {
+  Open: 'muted',
+  'Under Review': 'pending',
+  'Needs Meeting': 'pending',
+  Completed: 'active',
+  Rejected: 'danger',
+};
+
 export const ROLE_LABELS = { ADVISOR: 'Advisor', COORDINATOR: 'Coordinator', STUDENT: 'Student' };
 
 export function reminderLabel(minutes) {

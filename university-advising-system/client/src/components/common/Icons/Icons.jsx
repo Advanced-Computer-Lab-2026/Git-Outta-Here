@@ -175,3 +175,21 @@ export const MapPinIcon = ({ size = 16 }) => (
     <circle cx="12" cy="10" r="3" />
   </svg>
 );
+
+// A paper plane: send for review.
+export const SendIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="m22 2-7 20-4-9-9-4Z" />
+    <path d="M22 2 11 13" />
+  </svg>
+);
+
+// A clipboard with a tick: review.
+export const ReviewIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <rect x="8" y="2" width="8" height="4" rx="1" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="m9 14 2 2 4-4" />
+  </svg>
+);
+
