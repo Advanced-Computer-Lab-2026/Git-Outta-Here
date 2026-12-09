@@ -125,17 +125,17 @@ export default function MeetingDetails({ role }) {
 
       <section className="acct-card meetings__card" aria-label="History">
         <h3 className="meetings__title">History</h3>
-        <ul className="meetings__history">
+        <ol className="meetings__timeline">
           {meeting.history.map((entry, index) => (
             <li key={`${entry.at}-${index}`}>
-              <div className="meetings__bubble">
-                <strong>{entry.action}</strong>
-                {entry.detail && <span>{entry.detail}</span>}
-              </div>
-              <span className="meetings__sub">{entry.by} · {formatWhen(entry.at, entry.at).split(' – ')[0]}</span>
+              <span className="meetings__step" aria-hidden="true"><span className="meetings__bubble">{index + 1}</span></span>
+              <strong>{entry.action}</strong>
+              <span className="meetings__stepdetail">{entry.detail}</span>
+              <span>{entry.by}</span>
+              <span className="meetings__sub">{formatWhen(entry.at, entry.at).split(' – ')[0]}</span>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
       {dialog === 'cancel' && <CancelDialog meeting={meeting} onClose={() => setDialog('')} onDone={done('Meeting cancelled', 'The other person was told.')} />}

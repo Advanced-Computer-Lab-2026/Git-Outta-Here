@@ -169,40 +169,94 @@
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
-/* ---------- History bubbles ---------- */
+/* ---------- History timeline ---------- */
 
-.meetings__history {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+/* Bubbles run down the left; each step's details sit beside its bubble, in columns that line up as in a table. */
+.meetings__timeline {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.meetings__history li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  max-width: min(100%, 520px);
-}
-
-.meetings__bubble {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 16px;
-  border-radius: 16px 16px 16px 4px;
-  background: #f4eddf;
-  color: #1e1b13;
+.meetings__timeline li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 48px;
+  color: #4b4739;
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-.meetings__bubble span::first-letter {
+.meetings__timeline strong {
+  color: #1e1b13;
+}
+
+.meetings__stepdetail::first-letter {
   text-transform: uppercase;
+}
+
+.meetings__step {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
+/* The line joining one bubble to the next: a half above and a half below each. */
+.meetings__timeline li:not(:first-child) .meetings__step::before,
+.meetings__timeline li:not(:last-child) .meetings__step::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  width: 2px;
+  height: calc(50% - 16px);
+  background: #cdc6b4;
+}
+
+.meetings__step::before {
+  top: 0;
+}
+
+.meetings__step::after {
+  bottom: 0;
+}
+
+.meetings__bubble {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #6d5e0f;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .meetings__timeline {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .meetings__timeline li {
+    padding: 4px 0;
+  }
+
+  .meetings__timeline li > :not(.meetings__step) {
+    grid-column: 2;
+  }
+
+  .meetings__step {
+    grid-row: 1 / span 4;
+  }
 }
 
 /* ---------- Follow-up actions ---------- */

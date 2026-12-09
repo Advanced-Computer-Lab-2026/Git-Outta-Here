@@ -25,7 +25,7 @@
 | `BookingTab.jsx` | A student first sees **Upcoming meetings** (nearest first), then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. |
 | `MeetingsTab.jsx` | Search, the filter drawer (When, Status, Mode), filter tags, rows that open a meeting. |
 | `FollowUpsTab.jsx` | The student's follow-up actions, open ones first. |
-| `MeetingDetails.jsx` | Meeting card (name, status and the icons reschedule, switch mode, calendar file and cancel on one row; facts), record card, history card with one bubble per entry. |
+| `MeetingDetails.jsx` | Meeting card (name, status and the icons reschedule, switch mode, calendar file and cancel on one row; facts), record card, history card with a vertical timeline: numbered bubbles below each other, each with its action, detail, person and time beside it in aligned columns (stacked on a phone). |
 | `RescheduleView.jsx` | Open times of the host; a row or its icon opens a confirmation, which asks for the mode only when the time offers both. |
 | `MeetingDialogs.jsx` | Cancel and switch dialogs. |
 | `MeetingRecordCard.jsx` | The host's record form (Notes, follow-ups added with a plus icon); read-only notes for other staff; follow-ups for the student in larger text. |
