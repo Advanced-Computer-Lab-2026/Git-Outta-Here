@@ -511,7 +511,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
                 <Field label="Requested hours" value={`${hours} ${hours === 1 ? 'hour' : 'hours'}`} />
                 {/* A status inside a field is coloured text with no dot, like Academic standing. */}
                 {request.isSummer
-                  ? <Field label="Request type" value={<span className="summer-tag">Summer</span>} />
+                  ? <Field label="Request type" value={<span >Summer</span>} />
                   : <Field label="Settlement status" value={<span className={`acct-status acct-status--${SETTLEMENT_TONES[settlement] || 'pending'}`}>{settlement}</span>} />}
                 <Field
                   label="Submitted at"
@@ -643,8 +643,7 @@ export default function ExtraHoursRequestsPage({ service, showAdvisorFilter = tr
       title: 'Student',
       render: (_, req) => (
         <>
-          {req.student?.user?.fullName || 'N/A'}
-          {req.isSummer && <span className="summer-tag">Summer</span>}
+          {req.student?.user?.fullName || 'N/A'} 
         </>
       ),
     },
