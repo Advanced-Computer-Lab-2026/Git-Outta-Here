@@ -102,7 +102,7 @@ describe('Req. 151 — rescheduling takes effect at once', () => {
 
   test('TC-571: a switch applies at once and tells the other person, with no approval step', async () => {
     await m.connectCalendar(A.advisorMina.email);
-    const { id } = await m.bookedMeeting(t);
+    const { id } = await m.bookedMeeting(t, { modes: ['online', 'in_person'] });
     const res = await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' });
     expect(res.body.data).toMatchObject({ mode: 'online', location: '' });
     expect(await noticesTo(A.advisorMina.email, 'SWITCHED')).toBe(1);
@@ -121,7 +121,7 @@ describe('Req. 151 — rescheduling takes effect at once', () => {
 
 describe('Req. 151 — switching between online and in person', () => {
   test('TC-573: a switch to online needs the host\'s calendar and creates the Meet link', async () => {
-    const { id } = await m.bookedMeeting(t);
+    const { id } = await m.bookedMeeting(t, { modes: ['online', 'in_person'] });
     expect((await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' })).status).toBe(409);
     await m.connectCalendar(A.advisorMina.email);
     const res = await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' });
@@ -130,14 +130,16 @@ describe('Req. 151 — switching between online and in person', () => {
     expect(res.body.data.meetLink).toMatch(/meet\.google\.com/);
   });
 
-  test('TC-574: when the time has no office, only the host switches it to in person, naming one', async () => {
+  test('TC-574: a time published with one mode only cannot be switched', async () => {
     await m.connectCalendar(A.advisorMina.email);
-    const { id } = await m.bookedMeeting(t, { modes: ['online'], location: '', mode: 'online' });
-    expect((await api.get(`/api/meetings/${id}`, t.ahmed)).body.data.switchOption.available).toBe(false);
-    expect((await ask(t.ahmed, id, { type: 'SWITCH', mode: 'in_person' })).status).toBe(409);
-    expect((await ask(t.mina, id, { type: 'SWITCH', mode: 'in_person' })).status).toBe(400);
-    const res = await ask(t.mina, id, { type: 'SWITCH', mode: 'in_person', location: 'C7.110' });
-    expect(res.body.data).toMatchObject({ mode: 'in_person', location: 'C7.110', meetLink: null });
+    for (const [only, other, startsIn] of [['in_person', 'online', 10], ['online', 'in_person', 12]]) {
+      const { id } = await m.bookedMeeting(t, { modes: [only], mode: only, startsIn: startsIn * m.DAY });
+      expect((await api.get(`/api/meetings/${id}`, t.ahmed)).body.data.switchOption).toBeNull();
+      for (const token of [t.ahmed, t.mina]) {
+        expect((await ask(token, id, { type: 'SWITCH', mode: other, location: 'C7.110' })).status).toBe(409);
+      }
+      expect((await model('Meeting').findById(id)).mode).toBe(only);
+    }
   });
 
   test('TC-575: a switch to in person by the student uses the office of the time', async () => {

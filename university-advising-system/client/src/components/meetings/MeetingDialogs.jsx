@@ -50,10 +50,9 @@ export function CancelDialog({ meeting, onClose, onDone }) {
 }
 
 export function SwitchDialog({ meeting, onClose, onDone }) {
-  const { mode, needsLocation } = meeting.switchOption;
-  const [location, setLocation] = useState('');
+  const { mode } = meeting.switchOption;
   const { busy, error, act } = useAction(
-    () => meetingService.changeMeeting(meeting.id, { type: 'SWITCH', mode, location: location.trim() }), onDone, 'The meeting could not be switched.'
+    () => meetingService.changeMeeting(meeting.id, { type: 'SWITCH', mode }), onDone, 'The meeting could not be switched.'
   );
   return (
     <ConfirmDialog
@@ -62,23 +61,9 @@ export function SwitchDialog({ meeting, onClose, onDone }) {
       description="The other person is told."
       confirmLabel="Switch"
       busy={busy}
-      confirmDisabled={needsLocation && !location.trim()}
       error={error}
       onCancel={onClose}
       onConfirm={act}
-    >
-      {needsLocation && <LocationField value={location} onChange={setLocation} />}
-    </ConfirmDialog>
-  );
-}
-
-function LocationField({ value, onChange }) {
-  return (
-    <div className="meetings-form">
-      <label className="meetings-field">
-        Office location
-        <input type="text" value={value} maxLength={120} placeholder="e.g. C7.201" onChange={(event) => onChange(event.target.value)} />
-      </label>
-    </div>
+    />
   );
 }

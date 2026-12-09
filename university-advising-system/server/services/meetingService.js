@@ -95,22 +95,23 @@ function summaryView(meeting, names, student, access, now) {
   };
 }
 
+/** The time a meeting is booked in, with the modes it was published with. */
+const timeOf = (meeting) => OfficeHourSlot.findById(meeting.slot).select('modes location').lean();
+
 /**
- * The other mode, and why it cannot be chosen when it cannot. Online needs the host's calendar; in person needs an
- * office, which the host can name when the time has none.
+ * The other mode, or null when the time was published with one mode only. Online also needs the host's calendar.
  */
-async function switchOptionOf(meeting, access, slot) {
+async function switchOptionOf(meeting, slot) {
   const mode = meeting.mode === 'online' ? 'in_person' : 'online';
-  let reason = '';
-  if (mode === 'online' && !(await calendarService.isConnected(meeting.host))) reason = 'Online needs the host to connect Google Calendar.';
-  if (mode === 'in_person' && !slot?.location && !access.isHost) reason = 'This time has no office location, so only the host can switch it.';
-  return { mode, available: !reason, reason, needsLocation: mode === 'in_person' && access.isHost && !slot?.location };
+  if (!slot?.modes.includes(mode)) return null;
+  const available = mode !== 'online' || (await calendarService.isConnected(meeting.host));
+  return { mode, available, reason: available ? '' : 'Online needs the host to connect Google Calendar.' };
 }
 
 async function detailView(actor, meeting, student, access, now) {
   const ids = [meeting.host, meeting.guest, meeting.cancelledBy, ...meeting.history.map((h) => h.by)];
   const names = await namesFor(ids);
-  const slot = await OfficeHourSlot.findById(meeting.slot).select('location').lean();
+  const slot = await timeOf(meeting);
   return {
     ...summaryView(meeting, names, student, { ...access, actorId: actor.id }, now),
     timezone: rules.TIMEZONE,
@@ -118,7 +119,7 @@ async function detailView(actor, meeting, student, access, now) {
     meetStatus: meeting.meetStatus,
     cancelledByName: meeting.status === 'Cancelled' ? names.get(String(meeting.cancelledBy)) || 'The system' : null,
     cancelReason: meeting.cancelReason,
-    switchOption: access.canChange ? await switchOptionOf(meeting, access, slot) : null,
+    switchOption: access.canChange ? await switchOptionOf(meeting, slot) : null,
     attendance: access.canSeeNotes || access.isGuest ? meeting.attendance : null,
     notes: access.canSeeNotes ? meeting.notes : undefined,
     followUps: meeting.followUps.map((f) => ({ id: String(f._id), text: f.text, dueDate: f.dueDate, status: f.status })),
@@ -349,22 +350,18 @@ async function reschedule(actor, meeting, body, now) {
   }), synced);
 }
 
-// Req. 151 — either side switches between online and in person at once; the other is told.
-async function switchMode(actor, meeting, access, body, now) {
+// Req. 151 — either side switches between online and in person at once, when the time offers both; the other is told.
+async function switchMode(actor, meeting, body) {
   const { mode } = body;
   if (!['online', 'in_person'].includes(mode) || mode === meeting.mode) fail(400, 'Choose the other meeting mode.');
-  let location = '';
-  if (mode === 'online') {
-    if (!(await calendarService.isConnected(meeting.host))) {
-      fail(409, 'Online is not available because the host has no connected Google Calendar.');
-    }
-  } else {
-    const slot = await OfficeHourSlot.findById(meeting.slot).select('location').lean();
-    location = slot?.location || '';
-    // The host knows the office and may name it; the other side can only use the one the time has.
-    if (access.isHost) location = cleanText(body.location || location, 120, 'An office location', { required: true });
-    else if (!location) fail(409, 'This time has no office location, so only the host can switch it to in person.');
+  const slot = await timeOf(meeting);
+  if (!slot?.modes.includes(mode)) {
+    fail(409, `This time is ${modeLabel(meeting.mode).toLowerCase()} only, so the meeting cannot be switched.`);
   }
+  if (mode === 'online' && !(await calendarService.isConnected(meeting.host))) {
+    fail(409, 'Online is not available because the host has no connected Google Calendar.');
+  }
+  const location = mode === 'in_person' ? slot.location : '';
   const fresh = await Meeting.findOne({ _id: meeting._id, status: 'Scheduled', mode: meeting.mode, slot: meeting.slot });
   if (!fresh) fail(409, 'This meeting was just changed. Reload it and try again.');
   fresh.mode = mode;
@@ -386,7 +383,7 @@ async function changeMeeting(userId, meetingId, body, now = new Date()) {
   assertChangeable(access);
   if (!CHANGE_REQUEST_TYPES.includes(body.type)) fail(400, 'Choose to reschedule or to switch the mode.');
   if (body.type === 'RESCHEDULE') await reschedule(actor, meeting, body, now);
-  else await switchMode(actor, meeting, access, body, now);
+  else await switchMode(actor, meeting, body);
   return getOne(userId, meetingId, now);
 }
 

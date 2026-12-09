@@ -89,16 +89,18 @@ export default function MeetingDetails({ role }) {
                   <button type="button" className="icon-btn" title="Reschedule" aria-label="Reschedule" onClick={() => navigate(`/${role}/office-hours/${meeting.id}/reschedule`)}>
                     <RescheduleIcon />
                   </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    title={meeting.switchOption.available ? `Switch to ${switchTo}` : meeting.switchOption.reason}
-                    aria-label={`Switch to ${switchTo}`}
-                    disabled={!meeting.switchOption.available}
-                    onClick={() => setDialog('switch')}
-                  >
-                    {meeting.switchOption.mode === 'online' ? <VideoIcon /> : <MapPinIcon />}
-                  </button>
+                  {meeting.switchOption && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title={meeting.switchOption.available ? `Switch to ${switchTo}` : meeting.switchOption.reason}
+                      aria-label={`Switch to ${switchTo}`}
+                      disabled={!meeting.switchOption.available}
+                      onClick={() => setDialog('switch')}
+                    >
+                      {meeting.switchOption.mode === 'online' ? <VideoIcon /> : <MapPinIcon />}
+                    </button>
+                  )}
                 </>
               )}
               <DownloadIconButton onClick={download} title="Download calendar file (.ics)" label="Download this meeting as a calendar file" />

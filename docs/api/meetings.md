@@ -34,7 +34,7 @@ Publishing office hours, booking, changes, reminders, calendar files and records
 | 9 | `GET /follow-ups` (155) | Student | none | `[{ id, meetingId, meetingStartsAt, withName, text, dueDate, status }]` |
 | 10 | `GET /:meetingId/reschedule-slots` (151) | participants | none | Open times of the same host. |
 | 11 | `POST /:meetingId/cancel` (151) | participants | `{ reason }` (required from the host) | Cancels at once. A time the student gives up reopens; one the host gives up is withdrawn. |
-| 12 | `POST /:meetingId/change-requests` (151) | participants | `{ type: "RESCHEDULE", slotId, mode? }` or `{ type: "SWITCH", mode, location? }` | `201`. Takes effect at once and notifies the other person. A reschedule reopens the old time, or withdraws it when the host moved the meeting. A switch to in person without an office on the time is for the host, who sends `location`; the guest gets `409`. `409` also when the time is taken or online is not available. |
+| 12 | `POST /:meetingId/change-requests` (151) | participants | `{ type: "RESCHEDULE", slotId, mode? }` or `{ type: "SWITCH", mode }` | `201`. Takes effect at once and notifies the other person. A reschedule reopens the old time, or withdraws it when the host moved the meeting. A switch needs a time published with both modes, otherwise `409`; in person uses the office of the time. `409` also when the time is taken or online is not available. |
 | 13 | `PUT /:meetingId/record` (154) | the host | `{ attendance: "Attended" \| "No-show" \| null, notes, followUps: [{ id?, text, dueDate, status: "Open" \| "Done" }] }` | From the start time, not when cancelled. New follow-ups notify the guest in app. |
 | 14 | `GET /:meetingId/calendar.ics` (153) | participants | none | `text/calendar` attachment with the caller's reminders as alarms; `METHOD:CANCEL` for a cancelled meeting. |
 
@@ -42,7 +42,7 @@ Changes (11–14) need a `Scheduled` meeting that has not started.
 
 **Summary**: `{ id, startsAt, endsAt, mode, location, reason, status, displayStatus, host: { id, name, role }, guest: { id, name, role, studentId }, withName }`. `status` is `Scheduled` or `Cancelled`; `displayStatus` is `Scheduled`, `Awaiting record`, `Attended`, `No-show` or `Cancelled`.
 
-**Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `switchOption` (`{ mode, available, reason, needsLocation }` or `null`), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRecord, canSeeNotes`).
+**Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `switchOption` (`{ mode, available, reason }`, or `null` when the meeting cannot be changed or its time offers one mode only), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRecord, canSeeNotes`).
 
 ## Reminder preferences (152)
 
