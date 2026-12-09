@@ -114,7 +114,7 @@ function getPageTitle(pathname, search = '') {
   if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname === '/coordinator/requests/mandatory-removal') return 'Course Removal Requests';
   if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) return 'Course Removal Request Details';
-  if (pathname === '/coordinator/summer-finalize') return 'Summer Finalization';
+  if (pathname === '/coordinator/summer-finalize') return 'Summer Courses';
   if (pathname === '/coordinator/exam-schedules') return 'Exam Schedules';
   if (pathname.startsWith('/coordinator/exam-schedules/')) return 'Exam Schedule Details';
   return 'Coordinator Portal';
