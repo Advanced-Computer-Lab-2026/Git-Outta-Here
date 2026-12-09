@@ -1,6 +1,6 @@
 // Requirements: 150 — booking an open office hour time
 
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Table from '../common/Table/Table';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
@@ -10,32 +10,9 @@ import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
 import { MODE_LABELS, formatDay, formatRange, formatWhen, modesText } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
+import UpcomingMeetings, { useUpcomingMeetings } from './UpcomingMeetings';
 
 const modeText = (slot, value) => `${MODE_LABELS[value]} (${value === 'in_person' ? slot.location : 'Google Meet'})`;
-const noMeetings = () => Promise.resolve([]);
-
-/** The student's coming meetings, the nearest first, above the times that can still be booked. */
-function UpcomingMeetings({ meetings, basePath }) {
-  const navigate = useNavigate();
-  const columns = [
-    { key: 'startsAt', title: 'Date', nowrap: true, render: (value) => formatDay(value) },
-    { key: 'time', title: 'Time', nowrap: true, render: (_, m) => formatRange(m.startsAt, m.endsAt) },
-    { key: 'withName', title: 'With' },
-    { key: 'mode', title: 'Mode', nowrap: true, render: (value) => MODE_LABELS[value] },
-    { key: 'reason', title: 'Reason', minWidth: 160 },
-  ];
-  return (
-    <section className="meetings__section" aria-label="Upcoming meetings">
-      <h3 className="meetings__heading">Upcoming meetings</h3>
-      <Table
-        columns={columns}
-        data={meetings}
-        onRowClick={(m) => navigate(`${basePath}/office-hours/${m.id}`)}
-        rowTitle={(m) => `Open the meeting of ${formatWhen(m.startsAt, m.endsAt)}`}
-      />
-    </section>
-  );
-}
 
 function BookDialog({ slot, onClose, onBooked, onStale }) {
   const [mode, setMode] = useState(slot.modes.length === 1 ? slot.modes[0] : '');
@@ -95,17 +72,19 @@ export default function BookingTab({ basePath, role }) {
   const { showSuccess } = useToast();
   const { data, setData, error, reload } = useLoad(meetingService.getAvailableSlots, 'The open times could not be loaded.');
   const [booking, setBooking] = useState(null);
-  const loadMine = useCallback(() => (role === 'student' ? meetingService.list() : noMeetings()), [role]);
-  const mine = useLoad(loadMine, 'Your meetings could not be loaded.');
+  const upcoming = useUpcomingMeetings();
 
   if (!data) return <LoadState error={error} reload={reload} label="open times" />;
 
   if (!data.hasHost) {
     return (
-      <div className="meetings__empty">
-        <p>{role === 'student' ? 'You have no assigned advisor yet, so there is nobody to book.' : 'There is no active coordinator to book.'}</p>
-        <button type="button" className="btn meetings__primary" onClick={() => navigate(`${basePath}/notifications`)}>View Notifications</button>
-      </div>
+      <>
+        <UpcomingMeetings upcoming={upcoming} basePath={basePath} />
+        <div className="meetings__empty">
+          <p>{role === 'student' ? 'You have no assigned advisor yet, so there is nobody to book.' : 'There is no active coordinator to book.'}</p>
+          <button type="button" className="btn meetings__primary" onClick={() => navigate(`${basePath}/notifications`)}>View Notifications</button>
+        </div>
+      </>
     );
   }
 
@@ -135,16 +114,11 @@ export default function BookingTab({ basePath, role }) {
 
   const refreshQuietly = () => meetingService.getAvailableSlots().then(setData).catch(() => {});
 
-  const upcoming = (mine.data || [])
-    .filter((m) => m.status === 'Scheduled' && new Date(m.startsAt).getTime() > Date.now())
-    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
-
   return (
     <>
-      {mine.error && <LoadState error={mine.error} reload={mine.reload} label="your meetings" />}
-      {upcoming.length > 0 && <UpcomingMeetings meetings={upcoming} basePath={basePath} />}
+      <UpcomingMeetings upcoming={upcoming} basePath={basePath} />
       <section className="meetings__section" aria-label="Open times">
-        {upcoming.length > 0 && <h3 className="meetings__heading">Open times</h3>}
+        {upcoming.meetings.length > 0 && <h3 className="meetings__heading">Open times</h3>}
         <Table
           columns={columns}
           data={data.slots}

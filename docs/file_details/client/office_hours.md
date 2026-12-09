@@ -21,8 +21,9 @@
 ## Components (`components/meetings/`)
 | File | What it does |
 | :--- | :--- |
-| `AvailabilityTab.jsx` | My upcoming times in the shared table; **Publish** (and, while not connected, **Connect Google Calendar**) sits on the tab row. Publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, two mode checkboxes In person and Online, location, weekly repeat); edit and withdraw icons in the Actions column. |
-| `BookingTab.jsx` | A student first sees **Upcoming meetings** (nearest first), then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. |
+| `AvailabilityTab.jsx` | My upcoming times in the shared table; **Publish** (and, while not connected, **Connect Google Calendar**) sits on the tab row. Publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, two mode checkboxes In person and Online, location, weekly repeat); edit and withdraw icons in the Actions column. It is the first tab of a coordinator, who books nobody, so it starts with **Upcoming meetings**. |
+| `BookingTab.jsx` | The first tab of a student and an advisor: **Upcoming meetings**, then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. |
+| `UpcomingMeetings.jsx` | My scheduled meetings that have not started, nearest first; hidden when there are none. |
 | `MeetingsTab.jsx` | Search, the filter drawer (When, Status, Mode), filter tags, rows that open a meeting. |
 | `FollowUpsTab.jsx` | The student's follow-up actions, open ones first. |
 | `MeetingDetails.jsx` | Meeting card (name, status and the icons reschedule, switch mode, calendar file and cancel on one row; facts), record card, history card with a vertical timeline: numbered bubbles below each other, each with its action, detail, person and time beside it in aligned columns (stacked on a phone). |

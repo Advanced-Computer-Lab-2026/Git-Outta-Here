@@ -14,6 +14,7 @@ import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
 import { formParts, formatDay, formatRange, formatWhen, modesText } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
+import UpcomingMeetings, { useUpcomingMeetings } from './UpcomingMeetings';
 
 const EMPTY = { date: '', startTime: '', endTime: '', modes: ['in_person'], location: '', repeatUntil: '' };
 const MODE_CHOICES = [['in_person', 'In person'], ['online', 'Online']];
@@ -125,7 +126,9 @@ function SlotDialog({ slot, connected, onClose, onSaved }) {
   );
 }
 
-export default function AvailabilityTab({ basePath, actionsSlot }) {
+export default function AvailabilityTab({ role, basePath, actionsSlot }) {
+  // An advisor books the coordinator, so their coming meetings are on that tab instead.
+  const upcoming = useUpcomingMeetings();
   const navigate = useNavigate();
   const { showSuccess } = useToast();
   const { data, error, reload } = useLoad(meetingService.getMySlots, 'Your office hours could not be loaded.');
@@ -199,14 +202,18 @@ export default function AvailabilityTab({ basePath, actionsSlot }) {
         </>,
         actionsSlot
       )}
-      <Table
-        columns={columns}
-        data={data.slots}
-        emptyMessage="You have no upcoming office hours. Publish a time so it can be booked."
-        isRowClickable={(slot) => Boolean(slot.meetingId)}
-        onRowClick={(slot) => navigate(`${basePath}/office-hours/${slot.meetingId}`)}
-        rowTitle={(slot) => (slot.meetingId ? `Open the meeting of ${formatWhen(slot.startsAt, slot.endsAt)}` : undefined)}
-      />
+      {role === 'coordinator' && <UpcomingMeetings upcoming={upcoming} basePath={basePath} />}
+      <section className="meetings__section" aria-label="My times">
+        {role === 'coordinator' && upcoming.meetings.length > 0 && <h3 className="meetings__heading">My times</h3>}
+        <Table
+          columns={columns}
+          data={data.slots}
+          emptyMessage="You have no upcoming office hours. Publish a time so it can be booked."
+          isRowClickable={(slot) => Boolean(slot.meetingId)}
+          onRowClick={(slot) => navigate(`${basePath}/office-hours/${slot.meetingId}`)}
+          rowTitle={(slot) => (slot.meetingId ? `Open the meeting of ${formatWhen(slot.startsAt, slot.endsAt)}` : undefined)}
+        />
+      </section>
       {editing && (
         <SlotDialog slot={editing === 'new' ? null : editing} connected={data.calendarConnected} onClose={() => setEditing(null)} onSaved={saved} />
       )}

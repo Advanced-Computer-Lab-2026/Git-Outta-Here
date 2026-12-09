@@ -202,13 +202,14 @@ university-advising-system/client/
 │   │   │   ├── FollowUpsTab.jsx                    # The student's follow-up actions
 │   │   │   ├── LoadState.jsx                       # Loading and retry states of the meeting views
 │   │   │   ├── MeetingDetails.jsx                  # One meeting: facts, changes, calendar file, record, history
-│   │   │   ├── MeetingDialogs.jsx                  # Cancel, reschedule and mode-switch dialogs
+│   │   │   ├── MeetingDialogs.jsx                  # Cancel and mode-switch dialogs
 │   │   │   ├── MeetingRecordCard.jsx               # Attendance, notes and follow-up actions
 │   │   │   ├── meetings.css                        # Styles: meetings
 │   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
 │   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role
 │   │   │   ├── ReminderPreferencesCard.jsx         # Meeting reminder times (on Calendar Sync)
-│   │   │   └── RescheduleView.jsx         # Req 151: pick another of the host's open times for a meeting
+│   │   │   ├── RescheduleView.jsx                  # Req 151: pick another of the host's open times for a meeting
+│   │   │   └── UpcomingMeetings.jsx                # Coming meetings on the first Office Hours tab
 │   │   ├── schedule/                               # Scheduling and modification UI
 │   │   │   ├── adminSchedule.css                   # Styles: adminSchedule
 │   │   │   ├── DownloadScheduleButton.jsx          # Download-as-PDF icon for a schedule card (weekly schedule, profile)
