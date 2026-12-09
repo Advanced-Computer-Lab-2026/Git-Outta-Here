@@ -109,6 +109,24 @@ function handleBack({ navigate, pathname, search, locationState }) {
     else navigate('/advisor/orders');
     return;
   }
+  // Outlet menu page goes back to the food orders page (or browser history if navigated from there).
+  if (pathname.startsWith('/advisor/food-orders/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/food-orders');
+    return;
+  }
+  // Step 2 (?step=menu) and Step 3 (?step=checkout) on Food Orders step back through the wizard.
+  if (pathname === '/advisor/food-orders' && search) {
+    const step = new URLSearchParams(search).get('step');
+    if (step === 'checkout') {
+      navigate('/advisor/food-orders?step=menu');
+      return;
+    }
+    if (step === 'menu') {
+      navigate('/advisor/food-orders');
+      return;
+    }
+  }
   navigate('/advisor/dashboard');
 }
 
@@ -159,7 +177,11 @@ const advisorShellConfig = {
       return item.to === '/advisor/schedule-builder';
     }
     if (item.to === '/advisor/requests') return pathname === '/advisor/requests';
+    if (pathname.startsWith('/advisor/food-orders')) {
+      return item.to === '/advisor/food-orders';
+    }
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
+    
   },
   endPaths: ['/advisor/dashboard', '/advisor/requests'],
   syncOpenGroup: false,

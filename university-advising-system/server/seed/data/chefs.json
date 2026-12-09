@@ -26,5 +26,19 @@
     "password": "Password123!",
     "role": "CHEF",
     "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Ibrahim Adel",
+    "email": "chef.free@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Alya Hassan",
+    "email": "chef.new@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
   }
 ]
