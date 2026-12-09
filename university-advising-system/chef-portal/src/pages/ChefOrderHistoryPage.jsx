@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { chefOrderService } from '../services/chefApi';
+import Table from '../components/common/Table/Table'; // <-- Imported Table
 
 const PAGE_SIZE = 50;
 
@@ -30,14 +31,6 @@ const formatDate = (iso) => {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  });
-};
-
-const formatTime = (iso) => {
-  if (!iso) return '';
-  return new Date(iso).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
   });
 };
 
@@ -92,6 +85,63 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
         .includes(needle);
     });
   }, [orders, filter, search]);
+
+  // Setup the columns exactly like the Advisor "My Orders" page, but with Customer instead of Outlet
+  const columns = [
+    {
+      key: 'orderNumber',
+      title: 'Order',
+      render: (value) => <strong>{value}</strong>,
+    },
+    {
+      key: 'customer',
+      title: 'Customer',
+      render: (_value, row) => row.customer?.fullName || '—',
+    },
+    {
+      key: 'items',
+      title: 'Items',
+      render: (_value, row) =>
+        Array.isArray(row.items) && row.items.length
+          ? `${row.items.length} item${row.items.length === 1 ? '' : 's'}`
+          : '—',
+    },
+    {
+      key: 'totalAmount',
+      title: 'Total',
+      render: (value) => `EGP ${Number(value || 0).toFixed(2)}`,
+    },
+    {
+      key: 'fulfillmentType',
+      title: 'Fulfillment',
+      render: (value) => (value === 'DELIVERY' ? 'Delivery' : 'Pickup'),
+    },
+    {
+      key: 'paymentMethod',
+      title: 'Payment',
+      render: (value) => {
+        if (value === 'CASH') return 'Cash';
+        if (value === 'STRIPE') return 'Card';
+        if (value === 'GATEWAY') return 'Card (sandbox)';
+        return value || '—';
+      },
+    },
+    {
+      key: 'createdAt',
+      title: 'Date',
+      render: (value) => formatDate(value),
+    },
+    {
+      key: 'status',
+      title: 'Status',
+      render: (value) => (
+        <span className={`chef-status ${statusTone(value)}`}>
+          <span className="chef-status__dot" aria-hidden="true" />
+          {statusLabel(value)}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div className="chef-page">
@@ -155,38 +205,17 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
           />
         </div>
 
-        {visible.length === 0 && !loading && (
+        {visible.length === 0 && !loading ? (
           <p className="chef-order-empty">No orders match the current filter.</p>
+        ) : (
+          <Table
+            columns={columns}
+            data={visible}
+            keyField="_id"
+            className="admin-students__table" // Uses the same table styles
+            onRowClick={(row) => onOpenOrder && onOpenOrder(row._id)}
+          />
         )}
-
-        <div className="chef-history-list">
-          {visible.map((order) => (
-            <button
-              key={order._id}
-              type="button"
-              className="chef-history-row"
-              onClick={() => onOpenOrder && onOpenOrder(order._id)}
-            >
-              <div className="chef-history-row__main">
-                <strong>{order.orderNumber || order._id}</strong>
-                <span className={`chef-status ${statusTone(order.status)}`}>
-                  <span className="chef-status__dot" aria-hidden="true" />
-                  {statusLabel(order.status)}
-                </span>
-              </div>
-              <div className="chef-history-row__meta">
-                <span>{order.customer?.fullName || '—'}</span>
-                <span>
-                  {formatDate(order.createdAt)} {formatTime(order.createdAt)}
-                </span>
-                <span className="chef-cat-pill">
-                  {order.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup'}
-                </span>
-                <span>EGP {Number(order.totalAmount || 0).toFixed(2)}</span>
-              </div>
-            </button>
-          ))}
-        </div>
       </section>
     </div>
   );

@@ -2535,6 +2535,79 @@ button.account-menu__trigger:hover {
   white-space: nowrap;
 }
 
+/* ==================== Shared Account Tabs (Matches Advisor Portal) ==================== */
+
+.acct-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--color-border-warm);
+  margin-bottom: 20px;
+}
+
+.acct-tab {
+  padding: 10px 0;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted-warm);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+
+.acct-tab:hover {
+  color: var(--color-ink-warm);
+}
+
+.acct-tab.is-active {
+  color: var(--color-ink-warm);
+  border-bottom-color: var(--color-primary);
+}
+
+.acct-panel {
+  padding-top: 4px;
+}
+
+/* Style the total row inside the table */
+.eh-financials__receipt tr.is-total td {
+  font-weight: 600;
+  color: var(--color-ink-warm) !important;
+  background-color: var(--color-surface-tint) !important; 
+  border-top: 1px solid var(--color-border-warm) !important;
+  border-bottom: none;
+}
+
+/* Panel needs position:relative so the history icon anchors to it (same rule
+   as .eh-financials__panel, repeated here so it applies without the
+   extraHoursFinancials.css import order mattering). */
+.chef-card .eh-financials__panel {
+  position: relative;
+}
+
+/* Small "Back to order" link above the history title. */
+.chef-order-details__back {
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acct-muted, #7c7767);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chef-order-details__back:hover {
+  color: var(--acct-ink, #1e1b13);
+}
+
+.chef-order-details__back:focus-visible {
+  outline: 2px solid var(--acct-primary, #6d5e0f);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 /* ==================== Outlet Logo Avatars ==================== */
 
 .acct-identity__avatar,

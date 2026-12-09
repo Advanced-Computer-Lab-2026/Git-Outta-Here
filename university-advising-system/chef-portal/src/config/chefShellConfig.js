@@ -12,7 +12,7 @@ export const chefNavigationGroups = [
     key: 'Account',
     label: 'Account',
     items: [
-      { to: '/notifications', label: 'Notifications', match: ['/notifications'] },
+      // { to: '/notifications', label: 'Notifications', match: ['/notifications'] },
       { to: '/profile', label: 'Outlet Details', match: ['/profile'] },
     ],
   },

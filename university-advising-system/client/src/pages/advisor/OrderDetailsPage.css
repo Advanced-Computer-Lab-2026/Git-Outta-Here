@@ -3,14 +3,32 @@
    acct-panel, acct-grid, acct-field, acct-label, acct-value) from
    components/common/ProfileView/AccountProfileView.css */
 
-.advisor-order-details-page__total {
+/* Style the total row inside the items table */
+.eh-financials__receipt tr.is-total td {
+  font-weight: 600;
+  color: var(--color-ink);
+  border-top: 1px solid var(--color-border);
+  border-bottom: none;
+}
+
+/* Prevent the total row from turning grey on hover (it's not clickable) */
+.eh-financials__receipt tr.is-total:hover td {
+  background: var(--color-surface);
+}
+
+/* Toolbar above the details grid: holds the "View status history" icon at
+   the top-right of the panel. */
+.advisor-order-details-page__panel-toolbar {
   display: flex;
   justify-content: flex-end;
-  gap: 16px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-  font-size: 14px;
+  margin: -8px 0 8px;
+}
+
+
+/* Keep your existing timeline CSS below... */
+.advisor-order-details-page__timeline {
+  list-style: none;
+  /* ... */
 }
 
 .advisor-order-details-page__total strong {

@@ -57,10 +57,10 @@ function orderStatusTone(status) {
 function paymentLabel(order) {
   if (order.paymentMethod === 'CASH') return 'Cash';
   if (order.paymentMethod === 'STRIPE') {
-    return order.cardLast4 ? `Card · •••• ${order.cardLast4}` : 'Card (Stripe)';
+    return order.cardLast4 ? `Card` : 'Card (Stripe)';
   }
   if (order.paymentMethod === 'GATEWAY') {
-    return order.cardLast4 ? `Card · •••• ${order.cardLast4}` : 'Card (sandbox)';
+    return order.cardLast4 ? `Card` : 'Card (sandbox)';
   }
   return order.paymentMethod || '—';
 }
