@@ -68,7 +68,7 @@ export default function StudentSummerRegistration() {
     const interval = setInterval(() => {
       if (new Date().getTime() >= deadline) {
         clearInterval(interval);
-        load(); // Automatically reloads the page data from the server
+        load();
       }
     }, 1000);
 
@@ -91,7 +91,6 @@ export default function StudentSummerRegistration() {
       <section className="acct-page student-summer">
         <div className="student-summer__empty">
           <p>No Summer term has been set up yet. You will be notified when registration opens.</p>
-          {/* <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button> */}
         </div>
       </section>
     );
@@ -154,10 +153,10 @@ export default function StudentSummerRegistration() {
   const openLeave = (registration) => { setDialogError(''); setLeaving(registration); };
   const openRequest = (offering) => { setDialogError(''); setReason(''); setRequesting(offering); };
 
-  // The live registrations, and the latest closed one of a course the student no longer holds.
   const mine = registrations.filter((r) => LIVE.includes(r.status)
     || !registrations.some((other) => other !== r && String(other.offeringId) === String(r.offeringId) && LIVE.includes(other.status)));
 
+  // --- FIRST TABLE: Your Summer Courses ---
   const registrationColumns = [
     {
       key: 'course',
@@ -169,7 +168,7 @@ export default function StudentSummerRegistration() {
         </span>
       ),
     },
-        {
+    {
       key: 'slots',
       title: 'Schedule',
       render: (slots, r) => {
@@ -179,9 +178,9 @@ export default function StudentSummerRegistration() {
             type="button" 
             className="btn btn--sm" 
             style={{
-              border: '1px solid #6d5e0f', // The olive/gold border
-              background: '#ffffff',      // White background
-              color: '#6d5e0f',           // Gold text
+              border: '1px solid #6d5e0f',
+              background: '#ffffff',
+              color: '#6d5e0f',
               fontWeight: '600',
               borderRadius: '6px',
               padding: '6px 12px',
@@ -227,15 +226,13 @@ export default function StudentSummerRegistration() {
             >
               <TrashIcon />
             </button>
-            {/* {r.status === 'Pending_Payment' && (
-              <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate('/student/transactions')}>Pay</button>
-            )} */}
           </div>
         );
       },
     },
   ];
 
+  // --- SECOND TABLE: Open Courses ---
   const offeringColumns = [
     {
       key: 'course',
@@ -254,40 +251,63 @@ export default function StudentSummerRegistration() {
         );
       },
     },
-    { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (_, o) => o.course.creditHours },
+    {
+      key: 'creditHours',
+      title: 'Credit Hours',
+      nowrap: true,
+      render: (_, o) => o.course.creditHours,
+    },
     { key: 'amount', title: 'Price', nowrap: true, render: (value, o) => `${egp(value)}${o.isRepeated ? '' : ''}` },
     { key: 'seatsLeft', title: 'Seats Left', nowrap: true },
+    {
+      key: 'status',
+      title: 'Status',
+      render: (_, offering) => {
+        // Determine the status label and tone for this offering
+        const [tone, label] = REQUEST_STATUS[offering.requestStatus] || [];
+        
+        if (offering.state === 'REGISTERED') {
+          const reg = registrations.find((r) => String(r.offeringId) === String(offering.id));
+          if (reg?.status === 'Pending_Payment') return <StatusText tone="pending">Awaiting Payment</StatusText>;
+          return <StatusText tone="active">Registered</StatusText>;
+        }
+        if (offering.state === 'WAITLISTED') return <StatusText tone="pending">On waiting list</StatusText>;
+        if (offering.state === 'CLOSED') return <StatusText tone="muted">Registration closed</StatusText>;
+        if (offering.state === 'CLASH') return <StatusText tone="danger">Time clash</StatusText>;
+        
+        if (offering.state === 'OVER_LIMIT') {
+          if (label && offering.requestStatus !== 'APPROVED') return <StatusText tone={tone}>{label}</StatusText>;
+          if (onProbation) return <StatusText tone="muted">Over your limit</StatusText>;
+          return '—'; // Status for over-limit is handled by the action button
+        }
+        
+        // If there is a request status (e.g., AWAITING_ADVISOR) but we haven't returned yet
+        if (label) return <StatusText tone={tone}>{label}</StatusText>;
+
+        // Default to dash if no status applies
+        return '—';
+      },
+    },
     {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
       render: (_, offering) => {
         const busy = busyId === offering.id;
-        const [tone, label] = REQUEST_STATUS[offering.requestStatus] || [];
-        const status = label ? <StatusText tone={tone}>{label}</StatusText> : null;
-        // if (offering.state === 'REGISTERED') return <StatusText tone="active">Registered</StatusText>;
-                if (offering.state === 'REGISTERED') {
-          // Check if the registration is pending payment
-          const reg = registrations.find((r) => String(r.offeringId) === String(offering.id));
-          if (reg?.status === 'Pending_Payment') {
-            return <StatusText tone="pending">Awaiting Payment</StatusText>;
-          }
-          return <StatusText tone="active">Registered</StatusText>;
-        }
-        if (offering.state === 'WAITLISTED') return <StatusText tone="pending">On waiting list</StatusText>;
-        if (offering.state === 'CLOSED') return <StatusText tone="muted">Registration closed</StatusText>;
-        if (offering.state === 'CLASH') return <StatusText tone="danger">Time clash</StatusText>;
+        
+        if (['REGISTERED', 'WAITLISTED', 'CLOSED', 'CLASH'].includes(offering.state)) return '—';
+        
         if (offering.state === 'OVER_LIMIT') {
-          if (status && offering.requestStatus !== 'APPROVED') return status;
-          if (onProbation) return <StatusText tone="muted">Over your limit</StatusText>;
-                    return (
+          if (offering.requestStatus && offering.requestStatus !== 'APPROVED') return '—'; // Handled in status column
+          if (onProbation) return '—';
+          return (
             <button 
               type="button" 
               className="btn btn--sm" 
               style={{
-                border: '1px solid #6d5e0f', // The olive/gold border
-                background: '#ffffff',      // White background
-                color: '#6d5e0f',           // Gold text
+                border: '1px solid #6d5e0f',
+                background: '#ffffff',
+                color: '#6d5e0f',
                 fontWeight: '600',
                 borderRadius: '6px',
                 padding: '6px 12px',
@@ -301,28 +321,16 @@ export default function StudentSummerRegistration() {
             </button>
           );
         }
-        // return (
-        //   <div className="student-summer__actions">
-        //     <button
-        //       type="button"
-        //       className={`btn btn--sm ${offering.state === 'FULL' ? 'btn--outline' : 'btn--primary'}`}
-        //       disabled={busy}
-        //       onClick={() => register(offering, offering.state === 'FULL')}
-        //     >
-        //       {offering.state === 'FULL' ? 'Join Waiting List' : 'Register'}
-        //     </button>
-        //     {status}
-        //   </div>
-        // );
-                return (
+        
+        return (
           <div className="student-summer__actions">
             <button
               type="button"
               className="btn btn--sm"
               style={{
-                border: '1px solid #6d5e0f', // The olive/gold border
-                background: '#ffffff',      // White background
-                color: '#6d5e0f',           // Gold text
+                border: '1px solid #6d5e0f',
+                background: '#ffffff',
+                color: '#6d5e0f',
                 fontWeight: '600',
                 borderRadius: '6px',
                 padding: '6px 12px',
@@ -334,7 +342,6 @@ export default function StudentSummerRegistration() {
             >
               {offering.state === 'FULL' ? 'Join Waiting List' : 'Register'}
             </button>
-            {status}
           </div>
         );
       },
@@ -366,7 +373,6 @@ export default function StudentSummerRegistration() {
         {offerings.length === 0 ? (
           <div className="student-summer__empty">
             <p>No {term.name} course is open to you yet. You will be notified when courses are published.</p>
-            {/* <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button> */}
           </div>
         ) : (
           <>
@@ -375,7 +381,8 @@ export default function StudentSummerRegistration() {
           </>
         )}
       </div>
-        {viewingSchedule && (
+      
+      {viewingSchedule && (
         <ConfirmDialog
           idPrefix="summer-schedule"
           title={`${viewingSchedule.course?.courseCode} Schedule`}
