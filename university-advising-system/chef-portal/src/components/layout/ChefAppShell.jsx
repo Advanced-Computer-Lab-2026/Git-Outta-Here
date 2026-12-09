@@ -56,13 +56,13 @@ export default function ChefAppShell({
 
           <div className="app-topbar__actions">
             <ChefNotificationBell onNavigate={onNavigate} />
-            <span
+            {/* <span
               className={`chef-socket-pill chef-socket-pill--${socketStatus}`}
               title="Real-time order stream status"
             >
               <span className="chef-socket-pill__dot" aria-hidden="true" />
               {socketStatus === 'connected' ? 'Live Kitchen Feed' : 'Offline'}
-            </span>
+            </span> */}
 
             <ChefAccountMenu
               displayName={displayName}

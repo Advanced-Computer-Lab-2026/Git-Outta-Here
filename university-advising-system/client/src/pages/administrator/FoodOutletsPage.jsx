@@ -14,6 +14,7 @@ import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import './adminOfferings.css';
 import './adminCourses.css';
+import './CoursesPage.css';
 // import './OfferingsPage.css';
 import './offeringsTheme.css';
 import '../../../../chef-portal/src/styles/chef-portal.css';
@@ -339,111 +340,110 @@ export default function FoodOutletsPage() {
   if (isFormPage) {
     if (isEditPage && loading && !editingOutlet) {
       return (
-        <div className="offerings-list">
-          <div className="offering-state">Loading outlet details…</div>
+        <div className="admin-courses">
+          <div className="admin-courses__state">Loading outlet details…</div>
         </div>
       );
     }
 
     if (isEditPage && !loading && !editingOutlet) {
       return (
-        <div className="offerings-list">
-          <div className="offering-state is-error" role="alert">
-            <p>Campus food outlet not found.</p>
+        <div className="admin-courses">
+          <div className="admin-courses__create-page-card">
+            <div className="admin-courses__notice is-error" role="alert">
+              Campus food outlet not found.
+            </div>
+            <div className="admin-courses__modal-actions administrator-courses-page__div-2">
+              <button
+                type="button"
+                className="btn btn--secondary admin-courses__secondary"
+                onClick={() => navigate('/admin/outlets')}
+              >
+                Back to Outlets
+              </button>
+            </div>
           </div>
         </div>
       );
     }
 
     return (
-      <div className="offerings-list">
-        <div
+      <div className="admin-courses">
+        <section
           className="admin-courses__create-page-card"
-          style={{ padding: '20px 24px' }}
+          aria-label={isEditPage ? 'Edit campus food outlet' : 'Create campus food outlet'}
         >
-          <div
-            className="admin-courses__section-header"
-            style={{ marginBottom: 12 }}
-          >
+          <div className="admin-courses__section-header">
             <div>
-              <h3 style={{ margin: 0 }}>
+              <h3>
                 {isEditPage
                   ? `Edit ${editingOutlet?.name || 'Food Outlet'}`
                   : 'Create Campus Food Outlet'}
               </h3>
-              <span className="admin-courses__section-hint">
+              {/* <span className="admin-courses__section-hint">
                 Configure outlet details and assign a user with the{' '}
                 <strong>CHEF</strong> role to manage its menu and live orders.
-              </span>
+              </span> */}
             </div>
           </div>
 
-          {formError && (
-            <div
-              className="admin-courses__form-error"
-              role="alert"
-              style={{ marginBottom: 12 }}
-            >
-              {formError}
-            </div>
-          )}
-
-          <form
-            onSubmit={handleFormSubmit}
-            className="admin-courses__form"
-            style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-          >
-            <div
-              className="admin-courses__grid"
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '12px 16px',
-                alignItems: 'start',
-              }}
-            >
-              <div className="admin-courses__field">
-                <label htmlFor="outlet-name">Outlet Name</label>
+          <form className="admin-courses__form" onSubmit={handleFormSubmit} noValidate>
+            <div className="admin-courses__form-grid">
+              <label className="admin-courses__field" htmlFor="outlet-name">
+                <span>Outlet Name</span>
                 <input
                   id="outlet-name"
+                  name="name"
                   type="text"
                   placeholder="e.g. Friends Cafe"
                   value={formData.name}
-                  onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData((f) => ({ ...f, name: e.target.value }));
+                    setFormError('');
+                  }}
                   disabled={saving}
                   required
                 />
-              </div>
+                <span className="admin-courses__field-message" />
+              </label>
 
-              <div className="admin-courses__field">
-                <label htmlFor="outlet-location">Campus Location</label>
+              <label className="admin-courses__field" htmlFor="outlet-location">
+                <span>Campus Location</span>
                 <input
                   id="outlet-location"
+                  name="location"
                   type="text"
                   placeholder="e.g. C-Building Ground Floor"
                   value={formData.location}
-                  onChange={(e) => setFormData((f) => ({ ...f, location: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData((f) => ({ ...f, location: e.target.value }));
+                    setFormError('');
+                  }}
                   disabled={saving}
                   required
                 />
-              </div>
+                <span className="admin-courses__field-message" />
+              </label>
 
-              <div className="admin-courses__field">
-                <label htmlFor="outlet-hours">Operating Hours</label>
+              <label className="admin-courses__field" htmlFor="outlet-hours">
+                <span>Operating Hours</span>
                 <input
                   id="outlet-hours"
+                  name="operatingHours"
                   type="text"
                   placeholder="08:00 AM - 06:00 PM"
                   value={formData.operatingHours}
-                  onChange={(e) =>
-                    setFormData((f) => ({ ...f, operatingHours: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    setFormData((f) => ({ ...f, operatingHours: e.target.value }));
+                    setFormError('');
+                  }}
                   disabled={saving}
                 />
-              </div>
+                <span className="admin-courses__field-message" />
+              </label>
 
               <div className="admin-courses__field">
-                <label htmlFor="outlet-chef">Assigned Chef / Cafe User</label>
+                <span id="outlet-chef-label">Assigned Chef / Cafe User</span>
                 <Dropdown
                   id="outlet-chef"
                   ariaLabel="Assigned Chef / Cafe User"
@@ -451,13 +451,17 @@ export default function FoodOutletsPage() {
                   value={String(formData.chefUserId || '')}
                   placeholder="Select Chef / Cafe account"
                   noun="chefs"
-                  onChange={(val) => setFormData((f) => ({ ...f, chefUserId: val }))}
+                  onChange={(val) => {
+                    setFormData((f) => ({ ...f, chefUserId: val }));
+                    setFormError('');
+                  }}
                   disabled={saving}
                 />
+                <span className="admin-courses__field-message" />
               </div>
 
               <div className="admin-courses__field">
-                <label htmlFor="outlet-status-select">Ordering Status</label>
+                <span id="outlet-status-label">Ordering Status</span>
                 <Dropdown
                   id="outlet-status-select"
                   ariaLabel="Ordering Status"
@@ -466,13 +470,17 @@ export default function FoodOutletsPage() {
                     { value: 'closed', label: 'Closed' },
                   ]}
                   value={formData.isOpen ? 'open' : 'closed'}
-                  onChange={(val) => setFormData((f) => ({ ...f, isOpen: val === 'open' }))}
+                  onChange={(val) => {
+                    setFormData((f) => ({ ...f, isOpen: val === 'open' }));
+                    setFormError('');
+                  }}
                   disabled={saving}
                 />
+                <span className="admin-courses__field-message" />
               </div>
 
               <div className="admin-courses__field">
-                <label htmlFor="outlet-fulfillment-select">Fulfillment Mode</label>
+                <span id="outlet-fulfillment-label">Fulfillment Mode</span>
                 <Dropdown
                   id="outlet-fulfillment-select"
                   ariaLabel="Fulfillment Mode"
@@ -481,21 +489,26 @@ export default function FoodOutletsPage() {
                     { value: 'pickup', label: 'Pickup Only' },
                   ]}
                   value={formData.supportsDelivery ? 'delivery' : 'pickup'}
-                  onChange={(val) =>
-                    setFormData((f) => ({ ...f, supportsDelivery: val === 'delivery' }))
-                  }
+                  onChange={(val) => {
+                    setFormData((f) => ({ ...f, supportsDelivery: val === 'delivery' }));
+                    setFormError('');
+                  }}
                   disabled={saving}
                 />
+                <span className="admin-courses__field-message" />
               </div>
             </div>
 
-            <div
-              className="admin-courses__modal-actions"
-              style={{ marginTop: 4, paddingTop: 12, borderTop: '1px solid #e6dfcc' }}
-            >
+            {formError && (
+              <div className="admin-courses__form-error administrator-courses-page__div-1" role="alert">
+                {formError}
+              </div>
+            )}
+
+            <div className="admin-courses__modal-actions">
               <button
                 type="button"
-                className="offering-btn offering-btn--cancel"
+                className="btn btn--secondary admin-courses__secondary"
                 onClick={() => navigate('/admin/outlets')}
                 disabled={saving}
               >
@@ -503,7 +516,7 @@ export default function FoodOutletsPage() {
               </button>
               <button
                 type="submit"
-                className="offering-btn offering-btn--primary"
+                className="btn btn--primary admin-courses__submit is-dark"
                 disabled={
                   saving ||
                   !formData.name.trim() ||
@@ -515,7 +528,7 @@ export default function FoodOutletsPage() {
               </button>
             </div>
           </form>
-        </div>
+        </section>
       </div>
     );
   }

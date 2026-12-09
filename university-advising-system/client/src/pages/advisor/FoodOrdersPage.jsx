@@ -60,6 +60,9 @@ const getOutletImage = (outlet) => {
 
 const formatEgp = (amount) => `EGP ${Number(amount || 0).toFixed(2)}`;
 
+const formatCategory = (cat) =>
+  cat ? cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase() : '';
+
 function MenuLineIcon() {
   return (
     <svg
@@ -113,6 +116,7 @@ export default function AdvisorFoodOrdersPage() {
 
   // Latest created / confirmed order receipt modal
   const [activeOrder, setActiveOrder] = useState(null);
+  const [receiptOrder, setReceiptOrder] = useState(null);
   const [checkingOut, setCheckingOut] = useState(false);
   const [confirmingSession, setConfirmingSession] = useState(false);
 
@@ -181,8 +185,37 @@ export default function AdvisorFoodOrdersPage() {
         const res = await foodOrderService.confirmCheckoutSession(sessionId);
         if (ignore) return;
         const confirmedOrder = res?.data?.data?.order || res?.data?.order || res?.data || null;
+        // if (confirmedOrder) {
+        //   setActiveOrder(confirmedOrder);
+        // }
         if (confirmedOrder) {
           setActiveOrder(confirmedOrder);
+          const items = (confirmedOrder.items || []).map((item) => {
+            const quantity = Number(item.quantity || 1);
+            const unitPrice = Number(item.price ?? item.unitPrice ?? 0);
+            const lineTotal = Number(item.subtotal ?? unitPrice * quantity);
+            return {
+              menuItemId: item.menuItemId || item._id,
+              name: item.name,
+              quantity,
+              unitPrice,
+              lineTotal,
+            };
+          });
+          setReceiptOrder({
+            ...confirmedOrder,
+            outletName:
+              confirmedOrder.outlet?.name ||
+              selectedOutlet?.name ||
+              'Campus Food Outlet',
+            fulfillmentType: confirmedOrder.fulfillmentType || orderType,
+            deliveryLocation: confirmedOrder.deliveryLocation || '',
+            items,
+            totalAmount: Number(
+              confirmedOrder.totalAmount ??
+                items.reduce((sum, line) => sum + line.lineTotal, 0)
+            ),
+          });
         }
         showSuccess('Your food order payment was confirmed.', 'Payment confirmed');
       } catch (err) {
@@ -395,7 +428,42 @@ export default function AdvisorFoodOrdersPage() {
       });
       const responseData = res?.data?.data || res?.data || {};
       const created = responseData.order || responseData;
+      const receiptItems =
+        Array.isArray(created.items) && created.items.length > 0
+          ? created.items.map((item) => {
+              const quantity = Number(item.quantity || 1);
+              const unitPrice = Number(item.price ?? item.unitPrice ?? 0);
+              const lineTotal = Number(item.subtotal ?? unitPrice * quantity);
+              return {
+                menuItemId: item.menuItemId || item._id,
+                name: item.name,
+                quantity,
+                unitPrice,
+                lineTotal,
+              };
+            })
+          : cartLines.map((line) => ({
+              menuItemId: line.menuItemId,
+              name: line.name,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              lineTotal: line.subtotal,
+            }));
+      const receiptTotal = Number(
+        created.totalAmount ??
+          receiptItems.reduce((sum, line) => sum + line.lineTotal, 0)
+      );
       setActiveOrder(created);
+      setReceiptOrder({
+        ...created,
+        outletName: created.outlet?.name || selectedOutlet.name,
+        fulfillmentType: created.fulfillmentType || orderType,
+        deliveryLocation:
+          created.deliveryLocation ||
+          (orderType === 'DELIVERY' ? deliveryLocation.trim() : selectedOutlet.location),
+        items: receiptItems,
+        totalAmount: receiptTotal,
+      });
       setCart({});
       setNotes('');
 
@@ -451,7 +519,7 @@ export default function AdvisorFoodOrdersPage() {
       title: 'Category',
       key: 'category',
       nowrap: true,
-      render: (_, item) => item.category || '—',
+      render: (_, item) => formatCategory(item.category) || '—',
     },
     {
       title: 'Prep',
@@ -493,20 +561,22 @@ export default function AdvisorFoodOrdersPage() {
           <div className="food-orders-page__qty-box">
             <button
               type="button"
-              className="food-orders-page__btn food-orders-page__btn--secondary food-orders-page__btn--icon"
+              className="food-orders-page__qty-icon"
+              aria-label={`Decrease quantity for ${item.name}`}
               disabled={!canOrder || qty === 0}
               onClick={() => updateQty(item._id, -1)}
             >
-              −
+              <MinusIcon />
             </button>
             <span className="food-orders-page__qty-val">{qty}</span>
             <button
               type="button"
-              className="food-orders-page__btn food-orders-page__btn--primary food-orders-page__btn--icon"
+              className="food-orders-page__qty-icon"
+              aria-label={`Increase quantity for ${item.name}`}
               disabled={!canOrder}
               onClick={() => updateQty(item._id, 1)}
             >
-              +
+              <PlusIcon />
             </button>
           </div>
         );
@@ -515,6 +585,43 @@ export default function AdvisorFoodOrdersPage() {
   ];
 
   const progressPercent = Math.round(((currentStepIndex + 1) / STEPS.length) * 100);
+
+  function PlusIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
+function MinusIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
 
   return (
     <div className="food-orders-page">
@@ -731,7 +838,7 @@ export default function AdvisorFoodOrdersPage() {
                   className={`food-orders-page__chip${categoryFilter === cat ? ' is-active' : ''}`}
                   onClick={() => setCategoryFilter(cat)}
                 >
-                  {cat === 'ALL' ? 'All' : cat}
+                  {cat === 'ALL' ? 'All' : formatCategory(cat)}
                 </button>
               ))}
             </div>
@@ -770,7 +877,7 @@ export default function AdvisorFoodOrdersPage() {
 
           <div className="food-orders-page__form-grid">
             <Filter
-              className="food-orders-page__field filter-bar__field"
+              className="food-orders-page__field2 filter-bar__field"
               label="Fulfillment Type"
               options={fulfillmentOptions}
               selected={orderType}
@@ -778,7 +885,7 @@ export default function AdvisorFoodOrdersPage() {
             />
 
             <Filter
-              className="food-orders-page__field filter-bar__field"
+              className="food-orders-page__field2 filter-bar__field"
               label="Payment Method"
               options={PAYMENT_OPTIONS}
               selected={paymentMethod}
@@ -824,17 +931,17 @@ export default function AdvisorFoodOrdersPage() {
           </span>
 
           <div className="food-orders-page__actions">
-            {currentStepIndex > 0 && (
-              <button
-                key="wizard-back-btn"
-                type="button"
-                className="food-orders-page__btn food-orders-page__btn--secondary"
-                onClick={() => goToStep(currentStepIndex - 1)}
-                disabled={submittingOrder}
-              >
-                ← Back
-              </button>
-            )}
+            {currentStepIndex > 0
+              // <button
+              //   key="wizard-back-btn"
+              //   type="button"
+              //   className="food-orders-page__btn food-orders-page__btn--secondary"
+              //   onClick={() => goToStep(currentStepIndex - 1)}
+              //   disabled={submittingOrder}
+              // >
+              //   ← Back
+              // </button>
+            }
 
             {currentStepIndex < STEPS.length - 1 ? (
               <button
@@ -873,40 +980,113 @@ export default function AdvisorFoodOrdersPage() {
       {activeOrder && (
         <Modal
           isOpen={Boolean(activeOrder)}
-          onClose={() => setActiveOrder(null)}
-          title={`Order ${
+          onClose={() => {
+            setActiveOrder(null);
+            setReceiptOrder(null);
+          }}
+          title={`Order Receipt · ${
             activeOrder.orderNumber || `#${String(activeOrder._id || '').slice(-6).toUpperCase()}`
           }`}
+          className="food-orders-page__receipt-modal"
         >
-          <div className="food-orders-page__modal-body">
-            <p className="food-orders-page__modal-line">
-              Status: <strong>{activeOrder.status || 'PLACED'}</strong> · Payment:{' '}
-              <strong>{activeOrder.paymentStatus || 'PENDING'}</strong>
-            </p>
-            <p className="food-orders-page__modal-line">
-              Total Amount: <strong>{formatEgp(activeOrder.totalAmount ?? cartTotal)}</strong>
-            </p>
-            <div className="food-orders-page__modal-actions">
-              <button
-                type="button"
-                className="food-orders-page__btn food-orders-page__btn--secondary"
-                onClick={() => setActiveOrder(null)}
-                disabled={checkingOut}
-              >
-                Close
-              </button>
-              {activeOrder.paymentStatus !== 'PAID' && (
-                <button
-                  type="button"
-                  className="food-orders-page__btn food-orders-page__btn--primary"
-                  onClick={() => handleStartCheckout(activeOrder)}
-                  disabled={checkingOut}
+          {(() => {
+            const displayOrder = receiptOrder || activeOrder;
+            const lines = (displayOrder.items || []).map((item, idx) => {
+              const quantity = Number(item.quantity || 1);
+              const unitPrice = Number(item.price ?? item.unitPrice ?? 0);
+              const lineTotal = Number(item.subtotal ?? item.lineTotal ?? unitPrice * quantity);
+              return {
+                key: item.menuItemId || item._id || idx,
+                name: item.name,
+                quantity,
+                unitPrice,
+                lineTotal,
+              };
+            });
+            const computedTotal = Number(
+              displayOrder.totalAmount ??
+                lines.reduce((sum, line) => sum + line.lineTotal, 0)
+            );
+            const outletLabel =
+              displayOrder.outletName || displayOrder.outlet?.name || 'Campus Outlet';
+            const fulfillmentLabel =
+              displayOrder.fulfillmentType === 'DELIVERY' ? 'Delivery' : 'Pickup';
+
+            return (
+              <div className="food-orders-page__receipt">
+                <p className="food-orders-page__receipt-summary">
+                  <strong>{outletLabel}</strong>
+                  <span aria-hidden="true">·</span>
+                  <span>{fulfillmentLabel}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Status: {displayOrder.status || 'PLACED'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Payment: {displayOrder.paymentStatus || 'PENDING'}</span>
+                </p>
+
+                <div
+                  className="food-orders-page__receipt-items"
+                  role="region"
+                  aria-label="Receipt items"
                 >
-                  {checkingOut ? 'Redirecting…' : 'Pay with Stripe'}
-                </button>
-              )}
-            </div>
-          </div>
+                  <div className="food-orders-page__receipt-head">
+                    <span>Qty</span>
+                    <span>Item</span>
+                    <span>Unit</span>
+                    <span>Subtotal</span>
+                  </div>
+
+                  {lines.length === 0 ? (
+                    <div className="food-orders-page__receipt-empty">No itemized lines returned.</div>
+                  ) : (
+                    <ul className="food-orders-page__receipt-list">
+                      {lines.map((line) => (
+                        <li key={line.key} className="food-orders-page__receipt-item">
+                          <span className="food-orders-page__receipt-qty">{line.quantity}×</span>
+                          <span className="food-orders-page__receipt-name">{line.name}</span>
+                          <span className="food-orders-page__receipt-unit">
+                            {formatEgp(line.unitPrice)}
+                          </span>
+                          <strong className="food-orders-page__receipt-line-total">
+                            {formatEgp(line.lineTotal)}
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="food-orders-page__receipt-total">
+                  <span>Order Total</span>
+                  <strong>{formatEgp(computedTotal)}</strong>
+                </div>
+
+                <div className="food-orders-page__modal-actions">
+                  <button
+                    type="button"
+                    className="food-orders-page__btn food-orders-page__btn--secondary"
+                    onClick={() => {
+                      setActiveOrder(null);
+                      setReceiptOrder(null);
+                    }}
+                    disabled={checkingOut}
+                  >
+                    Close
+                  </button>
+                  {activeOrder.paymentStatus !== 'PAID' && (
+                    <button
+                      type="button"
+                      className="food-orders-page__btn food-orders-page__btn--primary"
+                      onClick={() => handleStartCheckout(activeOrder)}
+                      disabled={checkingOut}
+                    >
+                      {checkingOut ? 'Redirecting…' : 'Pay with Stripe'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </Modal>
       )}
     </div>

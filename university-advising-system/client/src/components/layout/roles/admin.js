@@ -13,7 +13,6 @@ const navigationGroups = [
     items: [
       { to: '/admin/users', label: 'Users', match: ['/admin/users', '/admin/user-accounts'] },
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
-      { to: '/admin/outlets', label: 'Outlets', match: ['/admin/outlets'] },
 
     ],
   },
@@ -36,6 +35,14 @@ const navigationGroups = [
     label: 'Financials & Fees',
     items: [
       { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
+    ],
+  },
+  {
+    key: 'Extra Services',
+    label: 'Extra Services',
+    items: [
+      { to: '/admin/outlets', label: 'Manage Outlets', match: ['/admin/outlets'] },
+
     ],
   },
 ];

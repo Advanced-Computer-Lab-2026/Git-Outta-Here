@@ -30,7 +30,7 @@ export const chefOrderService = {
   updateMenuItem: (itemId, payload) => chefHttp.patch(`/food-orders/chef/menu/${itemId}`, payload),
   getIncomingOrders: (params = {}) => chefHttp.get('/food-orders/chef/orders', { params }),
   updateOrderStatus: (orderId, payload) => chefHttp.patch(`/food-orders/chef/orders/${orderId}/status`, payload),
-  deleteMenuItem: (itemId) => api.delete(`/food-orders/chef/menu/${itemId}`),
+  deleteMenuItem: (itemId) => chefHttp.delete(`/food-orders/chef/menu/${itemId}`),
   // Optional: sign in via existing /api/auth/login if logging in with email/password
   login: (credentials) => chefHttp.post('/auth/login', credentials),
 };
