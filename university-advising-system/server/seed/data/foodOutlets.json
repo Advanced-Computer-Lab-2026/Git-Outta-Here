@@ -1,0 +1,234 @@
+[
+  {
+    "name": "Mulliri Cafe",
+    "location": "Building D - Ground Floor",
+    "operatingHours": "08:00 AM - 05:30 PM",
+    "isOpen": true,
+    "supportsDelivery": true,
+    "chefEmail": "chef.mulliri@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "Flat White",
+        "description": "Double ristretto with velvety micro-foamed milk",
+        "category": "DRINKS",
+        "price": 75,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      },
+      {
+        "name": "Iced Spanish Latte",
+        "description": "Chilled espresso over ice with sweetened condensed milk and cream",
+        "category": "DRINKS",
+        "price": 95,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      },
+      {
+        "name": "Iced White Mocha",
+        "description": "Rich espresso blended with white chocolate sauce and cold milk",
+        "category": "DRINKS",
+        "price": 100,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      },
+      {
+        "name": "Iced Matcha White Chocolate",
+        "description": "Ceremonial matcha layered with white chocolate and cold milk",
+        "category": "DRINKS",
+        "price": 110,
+        "prepTimeMinutes": 6,
+        "isAvailable": true
+      },
+      {
+        "name": "Grilled Chicken Panini",
+        "description": "Ciabatta bread, grilled chicken breast, pesto, and mozzarella",
+        "category": "SANDWICHES",
+        "price": 115,
+        "prepTimeMinutes": 12,
+        "isAvailable": true
+      },
+      {
+        "name": "Chocolate Chip Muffin",
+        "description": "Freshly baked bakery muffin studded with chocolate chips",
+        "category": "DESSERTS",
+        "price": 55,
+        "prepTimeMinutes": 3,
+        "isAvailable": false
+      }
+    ]
+  },
+  {
+    "name": "Friends Campus Kitchen",
+    "location": "Food Court - Central Plaza",
+    "operatingHours": "08:30 AM - 06:00 PM",
+    "isOpen": true,
+    "supportsDelivery": false,
+    "chefEmail": "chef.friends@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "Friends Crepe",
+        "description": "Savory crepe filled with shish tawook, sausage, and chicken pane",
+        "category": "MEALS",
+        "price": 95,
+        "prepTimeMinutes": 10,
+        "isAvailable": true
+      },
+      {
+        "name": "Chicken Shawerma Crepe",
+        "description": "Spiced chicken shawerma, melted cheese, and sauces wrapped in a warm crepe",
+        "category": "MEALS",
+        "price": 85,
+        "prepTimeMinutes": 9,
+        "isAvailable": true
+      },
+      {
+        "name": "Mix Cheese Crepe",
+        "description": "Blended mozzarella, roumi, kiri, and cheddar cheeses in a folded crepe",
+        "category": "MEALS",
+        "price": 75,
+        "prepTimeMinutes": 8,
+        "isAvailable": true
+      },
+      {
+        "name": "Banana & Caramel Crepe",
+        "description": "Sweet crepe with sliced banana and golden caramel drizzle",
+        "category": "DESSERTS",
+        "price": 70,
+        "prepTimeMinutes": 8,
+        "isAvailable": true
+      },
+      {
+        "name": "Crispy Chicken Rice Bowl",
+        "description": "Steamed basmati rice, crispy tenders, and garlic dip",
+        "category": "MEALS",
+        "price": 140,
+        "prepTimeMinutes": 15,
+        "isAvailable": true
+      },
+      {
+        "name": "Mint Lemonade",
+        "description": "Freshly pressed lemon with garden mint",
+        "category": "DRINKS",
+        "price": 45,
+        "prepTimeMinutes": 4,
+        "isAvailable": true
+      }
+    ]
+  },
+  {
+    "name": "L'Aroma Gourmet Coffee",
+    "location": "Building B - Atrium",
+    "operatingHours": "09:00 AM - 03:00 PM",
+    "isOpen": true,
+    "supportsDelivery": true,
+    "chefEmail": "chef.aroma@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "Italian Cappuccino",
+        "description": "Balanced espresso shot topped with dense steamed milk foam",
+        "category": "DRINKS",
+        "price": 80,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      },
+      {
+        "name": "Spanish Latte",
+        "description": "Espresso with steamed milk and a subtle hint of cinnamon",
+        "category": "DRINKS",
+        "price": 130,
+        "prepTimeMinutes": 5,
+        "isAvailable": true
+      },
+      {
+        "name": "Roasted Hazelnut Froccino",
+        "description": "Blended iced coffee with roasted hazelnut flavor and cream",
+        "category": "DRINKS",
+        "price": 120,
+        "prepTimeMinutes": 6,
+        "isAvailable": true
+      },
+      {
+        "name": "Chicken & Mozzarella Panini",
+        "description": "Toasted panini with seasoned chicken, mozzarella slice, and mayo",
+        "category": "SANDWICHES",
+        "price": 150,
+        "prepTimeMinutes": 11,
+        "isAvailable": true
+      },
+      {
+        "name": "Classic Croissant",
+        "description": "Flaky, golden butter croissant",
+        "category": "SNACKS",
+        "price": 55,
+        "prepTimeMinutes": 3,
+        "isAvailable": true
+      },
+      {
+        "name": "Fudge Brownie",
+        "description": "Rich, fudgy chocolate square",
+        "category": "DESSERTS",
+        "price": 65,
+        "prepTimeMinutes": 3,
+        "isAvailable": false
+      }
+    ]
+  },
+  {
+    "name": "TBS - The Bakery Shop",
+    "location": "Building A - Plaza Entrance",
+    "operatingHours": "08:00 AM - 06:00 PM",
+    "isOpen": true,
+    "supportsDelivery": true,
+    "chefEmail": "chef.tbs@guc.edu.eg",
+    "menuItems": [
+      {
+        "name": "TBS Signature Chicken Salad",
+        "description": "Mixed greens, grilled chicken, sweet corn, kidney beans, pico de gallo, and honey mustard",
+        "category": "MEALS",
+        "price": 215,
+        "prepTimeMinutes": 10,
+        "isAvailable": true
+      },
+      {
+        "name": "Chicken Caesar Salad",
+        "description": "Grilled chicken, parmesan, croutons, romaine lettuce, and Caesar dressing",
+        "category": "MEALS",
+        "price": 215,
+        "prepTimeMinutes": 10,
+        "isAvailable": true
+      },
+      {
+        "name": "Roasted Beef Panini",
+        "description": "Brown panini bread with sliced roast beef, Emmental cheese, pickles, and arugula",
+        "category": "SANDWICHES",
+        "price": 235,
+        "prepTimeMinutes": 12,
+        "isAvailable": true
+      },
+      {
+        "name": "Turkey Panini",
+        "description": "Brown panini bread with smoked turkey, mayonnaise, lettuce, and pickles",
+        "category": "SANDWICHES",
+        "price": 185,
+        "prepTimeMinutes": 10,
+        "isAvailable": true
+      },
+      {
+        "name": "Mixed Cheese Panini",
+        "description": "Zaatar panini bread with cheddar, red cheddar, feta, Emmental, black olive, and roasted tomato",
+        "category": "SANDWICHES",
+        "price": 190,
+        "prepTimeMinutes": 10,
+        "isAvailable": true
+      },
+      {
+        "name": "Lotus Stuffed Donut",
+        "description": "Cinnamon-sugar donut filled with Lotus Biscoff and topped with sliced almonds",
+        "category": "DESSERTS",
+        "price": 90,
+        "prepTimeMinutes": 3,
+        "isAvailable": false
+      }
+    ]
+  }
+]

@@ -42,6 +42,7 @@ export default function StudentSummerRegistration() {
   const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState('');
   const [leaving, setLeaving] = useState(null);
+  const [viewingSchedule, setViewingSchedule] = useState(null);
   const [requesting, setRequesting] = useState(null);
   const [reason, setReason] = useState('');
   const [dialogError, setDialogError] = useState('');
@@ -90,7 +91,7 @@ export default function StudentSummerRegistration() {
       <section className="acct-page student-summer">
         <div className="student-summer__empty">
           <p>No Summer term has been set up yet. You will be notified when registration opens.</p>
-          <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button>
+          {/* <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button> */}
         </div>
       </section>
     );
@@ -168,18 +169,32 @@ export default function StudentSummerRegistration() {
         </span>
       ),
     },
-    {
+        {
       key: 'slots',
-      title: 'Times',
-      render: (slots, r) => (LIVE.includes(r.status) && r.status !== 'Waitlisted'
-        ? (
-          <span className="student-summer__times">
-            {daysAndTimes(slots).map((line) => <span key={line} className="student-summer__cell-meta">{line}</span>)}
-          </span>
-        )
-        : '—'),
+      title: 'Schedule',
+      render: (slots, r) => {
+        if (!LIVE.includes(r.status) || r.status === 'Waitlisted') return '—';
+        return (
+          <button 
+            type="button" 
+            className="btn btn--sm" 
+            style={{
+              border: '1px solid #6d5e0f', // The olive/gold border
+              background: '#ffffff',      // White background
+              color: '#6d5e0f',           // Gold text
+              fontWeight: '600',
+              borderRadius: '6px',
+              padding: '6px 12px',
+              cursor: 'pointer'
+            }}
+            onClick={() => setViewingSchedule(r)}
+          >
+            View Schedule
+          </button>
+        );
+      },
     },
-    { key: 'amount', title: 'Price', nowrap: true, render: (value, r) => `${egp(value)}${r.isRepeated ? ' (repeated)' : ''}` },
+    { key: 'amount', title: 'Price', nowrap: true, render: (value, r) => `${egp(value)}${r.isRepeated ? '' : ''}` },
     {
       key: 'status',
       title: 'Status',
@@ -212,9 +227,9 @@ export default function StudentSummerRegistration() {
             >
               <TrashIcon />
             </button>
-            {r.status === 'Pending_Payment' && (
+            {/* {r.status === 'Pending_Payment' && (
               <button type="button" className="btn btn--primary btn--sm" onClick={() => navigate('/student/transactions')}>Pay</button>
-            )}
+            )} */}
           </div>
         );
       },
@@ -240,7 +255,7 @@ export default function StudentSummerRegistration() {
       },
     },
     { key: 'creditHours', title: 'Credit Hours', nowrap: true, render: (_, o) => o.course.creditHours },
-    { key: 'amount', title: 'Price', nowrap: true, render: (value, o) => `${egp(value)}${o.isRepeated ? ' (repeated)' : ''}` },
+    { key: 'amount', title: 'Price', nowrap: true, render: (value, o) => `${egp(value)}${o.isRepeated ? '' : ''}` },
     { key: 'seatsLeft', title: 'Seats Left', nowrap: true },
     {
       key: 'actions',
@@ -250,24 +265,70 @@ export default function StudentSummerRegistration() {
         const busy = busyId === offering.id;
         const [tone, label] = REQUEST_STATUS[offering.requestStatus] || [];
         const status = label ? <StatusText tone={tone}>{label}</StatusText> : null;
-        if (offering.state === 'REGISTERED') return <StatusText tone="active">Registered</StatusText>;
+        // if (offering.state === 'REGISTERED') return <StatusText tone="active">Registered</StatusText>;
+                if (offering.state === 'REGISTERED') {
+          // Check if the registration is pending payment
+          const reg = registrations.find((r) => String(r.offeringId) === String(offering.id));
+          if (reg?.status === 'Pending_Payment') {
+            return <StatusText tone="pending">Awaiting Payment</StatusText>;
+          }
+          return <StatusText tone="active">Registered</StatusText>;
+        }
         if (offering.state === 'WAITLISTED') return <StatusText tone="pending">On waiting list</StatusText>;
         if (offering.state === 'CLOSED') return <StatusText tone="muted">Registration closed</StatusText>;
         if (offering.state === 'CLASH') return <StatusText tone="danger">Time clash</StatusText>;
         if (offering.state === 'OVER_LIMIT') {
           if (status && offering.requestStatus !== 'APPROVED') return status;
           if (onProbation) return <StatusText tone="muted">Over your limit</StatusText>;
-          return (
-            <button type="button" className="btn btn--outline btn--sm" disabled={busy} onClick={() => openRequest(offering)}>
+                    return (
+            <button 
+              type="button" 
+              className="btn btn--sm" 
+              style={{
+                border: '1px solid #6d5e0f', // The olive/gold border
+                background: '#ffffff',      // White background
+                color: '#6d5e0f',           // Gold text
+                fontWeight: '600',
+                borderRadius: '6px',
+                padding: '6px 12px',
+                cursor: busy ? 'not-allowed' : 'pointer',
+                opacity: busy ? 0.6 : 1
+              }}
+              disabled={busy} 
+              onClick={() => openRequest(offering)}
+            >
               Request Course
             </button>
           );
         }
-        return (
+        // return (
+        //   <div className="student-summer__actions">
+        //     <button
+        //       type="button"
+        //       className={`btn btn--sm ${offering.state === 'FULL' ? 'btn--outline' : 'btn--primary'}`}
+        //       disabled={busy}
+        //       onClick={() => register(offering, offering.state === 'FULL')}
+        //     >
+        //       {offering.state === 'FULL' ? 'Join Waiting List' : 'Register'}
+        //     </button>
+        //     {status}
+        //   </div>
+        // );
+                return (
           <div className="student-summer__actions">
             <button
               type="button"
-              className={`btn btn--sm ${offering.state === 'FULL' ? 'btn--outline' : 'btn--primary'}`}
+              className="btn btn--sm"
+              style={{
+                border: '1px solid #6d5e0f', // The olive/gold border
+                background: '#ffffff',      // White background
+                color: '#6d5e0f',           // Gold text
+                fontWeight: '600',
+                borderRadius: '6px',
+                padding: '6px 12px',
+                cursor: busy ? 'not-allowed' : 'pointer',
+                opacity: busy ? 0.6 : 1
+              }}
               disabled={busy}
               onClick={() => register(offering, offering.state === 'FULL')}
             >
@@ -305,7 +366,7 @@ export default function StudentSummerRegistration() {
         {offerings.length === 0 ? (
           <div className="student-summer__empty">
             <p>No {term.name} course is open to you yet. You will be notified when courses are published.</p>
-            <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button>
+            {/* <button type="button" className="btn btn--outline" onClick={() => navigate('/student/notifications')}>View Notifications</button> */}
           </div>
         ) : (
           <>
@@ -314,7 +375,23 @@ export default function StudentSummerRegistration() {
           </>
         )}
       </div>
-
+        {viewingSchedule && (
+        <ConfirmDialog
+          idPrefix="summer-schedule"
+          title={`${viewingSchedule.course?.courseCode} Schedule`}
+          confirmLabel="Close"
+          onConfirm={() => setViewingSchedule(null)}
+          onCancel={() => setViewingSchedule(null)}
+        >
+          <div className="student-summer__times" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '16px' }}>
+            {daysAndTimes(viewingSchedule.slots).map((line) => (
+              <span key={line} className="student-summer__cell-meta" style={{ fontSize: '15px' }}>
+                {line}
+              </span>
+            ))}
+          </div>
+        </ConfirmDialog>
+      )}
       {leaving && (
         <ConfirmDialog
           idPrefix="summer-leave"

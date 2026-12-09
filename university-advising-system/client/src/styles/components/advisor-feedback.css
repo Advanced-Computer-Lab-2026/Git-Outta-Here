@@ -1,0 +1,668 @@
+/* Requirements 153-160: advisor feedback pages (student, advisor and Coordinator).
+   Cards: white, 1px outline, 8px radius, no shadow. Controls: 6px radius. 8px spacing grid. */
+
+.af-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.af-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-warm);
+  border-radius: 8px;
+  padding: 16px 24px;
+  min-width: 0;
+}
+
+.af-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.af-card__title {
+  margin: 0;
+  color: var(--color-ink-warm);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.af-card__sub {
+  margin: 4px 0 0;
+  color: var(--color-muted-warm);
+  font-size: 14px;
+}
+
+.af-section-title {
+  margin: 24px 0 8px;
+  color: var(--color-ink-warm);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.af-muted { color: var(--color-muted-warm); }
+
+.af-empty {
+  margin: 0;
+  color: var(--color-body-warm);
+  font-size: 14px;
+}
+
+.af-done {
+  margin: 0;
+  color: var(--color-status-active);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---- rating form (Req. 153) ---- */
+
+/* One column: questions, then the comment, then Submit. Full card width; each question spreads its text left and its stars right. */
+.af-rate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* One row per question: the question on the left, its stars right after it; thin lines split the rows. */
+.af-criteria {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  border-top: 1px solid var(--color-border-warm);
+}
+
+.af-criterion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-warm);
+}
+
+.af-criterion legend {
+  float: left;
+  padding: 0;
+  color: var(--color-ink-warm);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.af-criterion__hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-body-warm);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Star rating: grey outline stars; the chosen (or hovered) score and every star before it fill olive. */
+.af-stars-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.af-stars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.af-stars button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.af-stars svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: var(--color-muted-warm);
+  transition: transform 0.12s ease;
+}
+
+.af-stars button.is-on svg {
+  fill: var(--color-primary);
+  stroke: var(--color-primary);
+}
+
+.af-stars button:hover svg { transform: scale(1.1); }
+
+.af-stars__value {
+  min-width: 64px;
+  color: var(--color-muted-warm);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.af-stars button:focus-visible,
+.af-choice button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ---- form fields ---- */
+
+.af-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.af-field label,
+.af-field__label {
+  color: var(--color-ink-warm);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.af-field textarea,
+.af-field input,
+.af-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-ink-warm);
+  font: inherit;
+  font-size: 14px;
+}
+
+.af-field textarea { min-height: 64px; resize: vertical; }
+
+.af-field textarea:focus,
+.af-field input:focus,
+.af-field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.af-field__count {
+  align-self: flex-end;
+  color: var(--color-muted-warm);
+  font-size: 12px;
+}
+
+.af-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.af-choice button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-warm);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-ink-warm);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.af-choice button:hover { background: var(--color-hover-warm); }
+
+.af-choice button[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-container);
+  color: var(--color-ink-warm);
+  font-weight: 600;
+}
+
+.af-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.af-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Character count on the left, the action on the right, in one row. */
+.af-actions--split {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.af-actions--split .af-field__count { align-self: center; }
+
+.af-error {
+  margin: 0 0 16px;
+  color: var(--color-danger-strong);
+  font-size: 14px;
+}
+
+/* ---- lists ---- */
+
+.af-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.af-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-divider-warm, var(--color-border-warm));
+}
+
+.af-list li:first-child { border-top: 0; padding-top: 0; }
+
+.af-list__meta {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-muted-warm);
+  font-size: 12px;
+}
+
+.af-list__text {
+  margin: 0;
+  color: var(--color-body-warm);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---- dashboard (Req. 157-159) ---- */
+
+.af-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.af-num { font-variant-numeric: tabular-nums; }
+
+.af-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--color-danger-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.af-reasons--ok { color: var(--color-status-active); }
+
+.af-chart { width: 100%; height: auto; display: block; }
+.af-chart text { fill: var(--color-muted-warm); font-size: 11px; }
+.af-chart .af-chart__grid { stroke: var(--color-border-warm); stroke-width: 1; }
+.af-chart .af-chart__all { stroke: var(--color-muted-warm); stroke-width: 2; stroke-dasharray: 4 4; fill: none; }
+.af-chart .af-chart__advisor { stroke: var(--color-primary); stroke-width: 2; fill: none; }
+.af-chart .af-chart__dot { fill: var(--color-primary); }
+.af-chart .af-chart__dot--all { fill: var(--color-muted-warm); }
+
+.af-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 0;
+  color: var(--color-body-warm);
+  font-size: 12px;
+}
+
+.af-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--color-primary);
+}
+
+.af-legend span.is-all::before { border-top: 2px dashed var(--color-muted-warm); }
+
+/* Row actions in a table: always visible, grey icons, the Academic Terms edit-icon hover */
+.af-row-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.af-row-actions .icon-btn[aria-pressed='true'] { color: var(--color-primary); }
+
+/* ---- history (Req. 160) ---- */
+
+.af-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px;
+}
+
+@media (max-width: 900px) {
+  .af-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .af-card { padding: 16px; }
+  .af-criterion { grid-template-columns: minmax(0, 1fr); }
+  .af-row { grid-template-columns: minmax(0, 1fr); }
+  .af-stars button { width: 36px; height: 36px; }
+  .af-stars svg { width: 28px; height: 28px; }
+}
+
+/* Rating card: every text one step larger than the shared defaults. */
+.af-card--rate .af-card__title { font-size: 20px; }
+.af-card--rate .af-card__sub { font-size: 15px; }
+.af-card--rate .af-criterion legend { font-size: 16px; }
+.af-card--rate .af-criterion__hint { font-size: 14px; }
+.af-card--rate .af-stars__value { font-size: 14px; }
+.af-card--rate .af-field label { font-size: 14px; }
+.af-card--rate .af-field textarea { font-size: 15px; }
+.af-card--rate .af-field__count { font-size: 13px; }
+
+/* Share feedback card */
+.af-feedback-form .af-field { margin-bottom: 24px; }
+.af-feedback-form .af-field .af-field__count { margin-top: -4px; }
+
+/* The problem types are a sub-choice of Type: smaller buttons. */
+.af-choice--sub button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+
+.af-send-hint { color: var(--color-muted-warm); font-size: 13px; }
+
+/* Disabled send: a quiet olive tint instead of a heavy grey block. */
+.af-send:disabled {
+  background: var(--color-primary-container);
+  border-color: var(--color-primary-container);
+  color: var(--color-muted-warm);
+  cursor: not-allowed;
+}
+
+/* Past entries: their own section under a divider; the type leads, problems in danger text. */
+.af-list__kind { color: var(--color-ink-warm); font-weight: 600; }
+.af-list__kind--problem { color: var(--color-danger-strong); }
+
+/* Past feedback: one compact row per entry - type, message, date - so the eye scans down the types. */
+.af-past .af-list li {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+}
+.af-past .af-list li:first-child { padding-top: 10px; border-top: 1px solid var(--color-border-warm); }
+.af-past .af-list li:last-child { padding-bottom: 0; }
+.af-past .af-list__meta { display: contents; }
+.af-past .af-list__kind { font-size: 13px; }
+.af-past .af-list__date { grid-column: 3; color: var(--color-muted-warm); font-size: 13px; white-space: nowrap; }
+.af-past .af-list__text { grid-column: 2; grid-row: 1; font-size: 14px; color: var(--color-ink-warm); }
+
+@media (max-width: 640px) {
+  .af-past .af-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .af-past .af-list__text { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Past entries inside the chosen card, under a divider. */
+.af-past { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-border-warm); }
+.af-past .af-section-title { margin-top: 0; }
+
+
+/* Past entries: one rule above the section only; feedback rows have no type column (the tab already says it). */
+.af-past .af-list li:first-child { border-top: 0; padding-top: 0; }
+.af-past .af-section-title { margin-bottom: 8px; }
+.af-past--plain .af-list li { grid-template-columns: minmax(0, 1fr) auto; }
+.af-past--plain .af-list__text { grid-column: 1; }
+.af-past--plain .af-list__date { grid-column: 2; }
+.af-past .af-list__text { line-height: 1.5; }
+
+/* Coordinator feedback table: plain type text, one-line description with the full text on hover. */
+.af-type { color: var(--color-ink-warm); }
+.af-type--problem { color: var(--color-danger-strong); }
+.af-cell-clip {
+  display: block; max-width: 240px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.af-flagged { display: block; margin-top: 2px; color: var(--color-danger-strong); font-size: 12px; font-weight: 600; }
+
+/* Feedback details page */
+.af-wide { grid-column: 1 / -1; }
+.af-meetings { margin: 0; padding-left: 18px; }
+.af-detail-actions { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--color-border-warm); }
+
+/* Coordinator feedback list: Reports / Feedback tabs sit on the page, not in a card. */
+.af-page-tabs { padding: 0; }
+
+.af-flag-mark { display: inline-flex; color: var(--color-border-warm); }
+.af-flag-mark.is-on { color: var(--color-danger-strong); }
+
+.icon-btn.af-flag-mark { color: var(--color-muted-warm); }
+.icon-btn.af-flag-mark.is-on { color: var(--color-danger-strong); }
+
+/* Filter chips above a table (same chips as the student Extra Hours list). */
+.af-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Ratings page */
+.af-cell-clip--wide { max-width: none; }
+.af-trend-pick { width: 260px; flex: none; }
+@media (max-width: 640px) { .af-trend-pick { width: 100%; } }
+
+.af-comments { max-height: 320px; overflow-y: auto; }
+.af-comments__head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; font-size: 13px; }
+.af-comments .af-list__date { color: var(--color-muted-warm); }
+
+/* Ratings overview: term figures and shortcut rows */
+.af-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
+.af-stats dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-muted-warm, #7c7767); }
+.af-stats dd { margin: 4px 0 0; font-size: 28px; font-weight: 700; color: #1e1b13; }
+.af-stats dd.is-danger { color: #93000a; }
+.af-shortcuts { list-style: none; margin: 0; padding: 0; border-top: 1px solid #cdc6b4; }
+.af-shortcuts li { border-bottom: 1px solid #cdc6b4; }
+.af-shortcuts li:last-child { border-bottom: 0; }
+.af-shortcuts a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 8px; color: #1e1b13; text-decoration: none; border-radius: 6px; }
+.af-shortcuts a:hover { background: #faf3e5; }
+.af-shortcuts a span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.af-shortcuts strong { font-size: 14px; font-weight: 600; }
+.af-shortcuts small { font-size: 13px; color: #7c7767; }
+.af-shortcuts svg { color: #7c7767; flex: none; }
+@media (max-width: 640px) { .af-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.af-stats { margin-bottom: 0; }
+.af-stats__link { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #6d5e0f; text-decoration: none; }
+.af-stats__link:hover { text-decoration: underline; }
+
+.af-view-all { flex: none; font-size: 14px; font-weight: 600; color: #6d5e0f; text-decoration: none; }
+.af-view-all:hover { text-decoration: underline; }
+.af-stats.af-stats--spaced { margin-bottom: 16px; }
+
+/* Ratings overview tabs: same look as the profile tabs (Account details). */
+.af-tabs { display: flex; flex-wrap: wrap; gap: 8px 24px; border-bottom: 1px solid #cdc6b4; margin-bottom: 16px; }
+.af-tab { margin: 0 0 -1px; padding: 12px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #7c7767; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.af-tab:hover { color: #1e1b13; }
+.af-tab.is-active { color: #6d5e0f; border-bottom-color: #6d5e0f; }
+.af-tab:focus-visible { outline: 2px solid #6d5e0f; outline-offset: 2px; border-radius: 6px; }
+.af-card .af-tabs { margin-bottom: -16px; border-bottom: 0; }
+
+/* Ratings overview: graph and Go to cards the same size; shortcut rows like the coordinator dashboard. */
+.af-grid.af-grid--even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+@media (max-width: 900px) { .af-grid.af-grid--even { grid-template-columns: minmax(0, 1fr); } }
+.af-golist { list-style: none; margin: 0; padding: 0; }
+.af-golist li { border-bottom: 1px dashed #e4dccb; }
+.af-golist li:last-child { border-bottom: 0; }
+.af-go { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px; color: #1e1b13; text-decoration: none; border-radius: 6px; }
+.af-go:hover { background: #faf3e5; }
+.af-go:hover strong { color: #6d5e0f; }
+.af-go > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.af-go strong { font-size: 14px; font-weight: 600; }
+.af-go small { font-size: 13px; color: #7c7767; }
+.af-count { flex: none; min-width: 28px; padding: 2px 10px; border-radius: 9999px; background: #ebe0cb; color: #6d5e0f; font-size: 13px; font-weight: 700; text-align: center; }
+.af-count--zero { background: #f4f1ea; color: #7c7767; }
+
+/* Go to: two shortcuts per row */
+.af-golist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.af-golist li:last-child { border-bottom: 1px dashed #e4dccb; }
+.af-golist li:nth-last-child(-n+2):nth-child(odd), .af-golist li:nth-last-child(-n+2):nth-child(odd) ~ li { border-bottom: 0; }
+@media (max-width: 640px) { .af-golist { grid-template-columns: minmax(0, 1fr); } .af-golist li:nth-last-child(2) { border-bottom: 1px dashed #e4dccb; } }
+
+/* More room between and inside the graph and Go to cards. */
+.af-grid.af-grid--even { gap: 32px; margin-top: 8px; }
+.af-grid--even .af-card { padding: 24px; }
+.af-grid--even .af-card__title { white-space: nowrap; }
+.af-grid--even .af-trend-pick { width: 200px; }
+.af-grid--even .af-card__head { margin-bottom: 16px; }
+.af-golist .af-go { padding: 14px 8px; }
+
+/* Even more room. */
+.af-grid.af-grid--even { gap: 40px; margin-top: 16px; }
+.af-grid--even .af-card { padding: 28px 32px; }
+.af-grid--even .af-card__head { margin-bottom: 24px; }
+.af-golist { column-gap: 32px; }
+.af-golist .af-go { padding: 18px 8px; }
+.af-go > span:first-child { gap: 4px; }
+
+/* Go to: one size larger text. */
+.af-go strong { font-size: 16px; }
+.af-go small { font-size: 14px; }
+.af-count { font-size: 14px; }
+
+/* Go to and graph cards: same type and rows as the Coordinator dashboard panels. */
+.af-grid--even .af-card__title { font-size: 18px; font-weight: 650; line-height: 30px; }
+.af-grid--even .af-card__sub { font-size: 13px; color: #4b4739; margin: 4px 0 0; }
+.af-golist { column-gap: 16px; margin-top: 8px; }
+.af-golist li { border-bottom: 1px dashed #e4dccb; }
+.af-golist .af-go { padding: 5px 0; border-radius: 0; font-size: 14px; font-weight: 500; color: #1e1b13; gap: 8px; }
+.af-go:hover { background: none; color: #6d5e0f; }
+.af-go > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.af-count { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 12px; font-weight: 650; }
+
+/* Card heads placed like the Coordinator dashboard panels. */
+.af-grid--even .af-card { padding: 14px 20px 16px; }
+.af-grid--even .af-card__head { margin-bottom: 10px; align-items: flex-start; }
+.af-grid--even .af-card__sub { white-space: nowrap; }
+.af-grid--even .af-trend-pick { width: 180px; }
+
+/* Shortcut rows: a little more air. */
+.af-golist { column-gap: 32px; }
+.af-golist .af-go { padding: 12px 0; }
+
+.af-go__arrow { flex: none; color: #7c7767; }
+.af-go:hover .af-go__arrow { color: #6d5e0f; }
+
+/* Trend graph polish */
+.af-chart .af-chart__grid { stroke: #ece6d6; stroke-dasharray: 2 4; }
+.af-chart .af-chart__axis { font-size: 11px; fill: #7c7767; }
+.af-chart .af-chart__term { font-size: 12px; font-weight: 600; fill: #4b4739; }
+.af-chart .af-chart__advisor { stroke: #6d5e0f; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.af-chart .af-chart__all { stroke: #a59f8c; stroke-width: 2; stroke-dasharray: 5 5; }
+.af-chart .af-chart__dot { fill: #6d5e0f; stroke: #fff; stroke-width: 2; }
+.af-chart .af-chart__dot--all { fill: #fff; stroke: #a59f8c; stroke-width: 2; }
+.af-chart .af-chart__value { font-size: 12px; font-weight: 700; fill: #6d5e0f; }
+.af-chart .af-chart__value--all { font-weight: 600; fill: #7c7767; }
+.af-legend { font-size: 13px; margin-top: 8px; }
+.af-legend span.is-all::before { border-top-color: #a59f8c; }
+
+/* Narrow screens: stack the two cards sooner; the heading may wrap under the title. */
+.af-grid--even .af-card__head { flex-wrap: wrap; }
+@media (max-width: 1200px) { .af-grid.af-grid--even { grid-template-columns: minmax(0, 1fr); } }
+
+/* Bar version of the trend graph */
+.af-chart .af-chart__grid { stroke: #efe9da; stroke-dasharray: none; }
+.af-chart .af-chart__axis { font-size: 12px; fill: #7c7767; }
+.af-chart .af-chart__term { font-size: 14px; font-weight: 600; fill: #1e1b13; }
+.af-chart .af-chart__bar { fill: #6d5e0f; }
+.af-chart .af-chart__bar--all { fill: #ddd2b4; }
+.af-chart .af-chart__value { font-size: 14px; font-weight: 700; fill: #1e1b13; }
+.af-chart .af-chart__none { font-size: 12px; fill: #7c7767; }
+.af-legend--bars span::before { width: 12px; height: 12px; border: 0 !important; border-radius: 3px; background: #6d5e0f; }
+.af-legend--bars span.is-all::before { background: #ddd2b4; }
+.af-legend { font-size: 14px; }
+
+.af-chart { max-height: 280px; }
+
+/* Status cell: Needs attention with its reasons listed under it. */
+.af-reasons { margin: 4px 0 0; padding: 0 0 0 16px; list-style: none; font-size: 12px; line-height: 16px; color: #93000a; }
+.af-reasons li { margin: 0; }
+.af-not-enough { font-size: 12px; line-height: 16px; }
+
+/* Ratings: figures and graph share one card; the graph section sits under a divider. */
+.af-chart-head { border-top: 1px solid #cdc6b4; padding-top: 16px; margin-top: 8px; margin-bottom: 8px; }
+.af-chart-title { margin: 0; font-size: 16px; font-weight: 650; color: #1e1b13; }
+.af-links-card .af-golist { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .af-links-card .af-golist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 901px) { .af-links-card .af-golist li { border-bottom: 0; } }
+
+.af-pickers { display: flex; gap: 12px; flex-wrap: wrap; }
+.af-pickers .af-trend-pick { width: 220px; }
+@media (max-width: 640px) { .af-pickers, .af-pickers .af-trend-pick { width: 100%; } }
+
+/* Ratings overview: graph card wide, link card narrow, side by side; stacked on narrow screens. */
+.af-grid.af-grid--main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+@media (max-width: 1100px) { .af-grid.af-grid--main { grid-template-columns: minmax(0, 1fr); } }
+.af-grid--main .af-card, .af-page > .af-card { padding: 16px 24px 20px; }
+.af-grid--main .af-card__head, .af-page > .af-card > .af-card__head { flex-wrap: wrap; margin-bottom: 16px; align-items: flex-start; }
+.af-grid--main .af-card__title, .af-page > .af-card .af-card__title { font-size: 18px; font-weight: 650; line-height: 28px; }
+.af-grid--main .af-trend-pick, .af-page > .af-card .af-trend-pick { width: 220px; }
+.af-golist.af-golist--one { grid-template-columns: minmax(0, 1fr); }
+.af-golist--one li, .af-golist--one li:last-child { border-bottom: 1px dashed #e4dccb; }
+.af-golist--one li:last-child { border-bottom: 0; }
+.af-grid--main .af-chart { max-height: 300px; }
+
+.af-chart-box { width: 100%; }
+.af-chart-box .af-chart { width: 100%; height: 260px; max-height: none; }
+
+/* Graph card head: the picker always stays on the right of the title, even with a long advisor name. */
+.af-grid--main .af-card__head { flex-wrap: nowrap; }
+.af-grid--main .af-card__head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.af-grid--main .af-card__head .af-card__title { white-space: normal; }
+.af-grid--main .af-card__head .af-trend-pick { flex: none; }
+
+/* All advisors average row: no fill; olive name, olive figures, a tag in the Status column and a firmer 1px rule above. */
+.data-table tr.af-total-row td { border-top: 1px solid #cdc6b4; }
+.data-table tr.af-total-row td strong { color: #6d5e0f; }
+.af-total-tag { font-size: 12px; font-weight: 600; color: #6d5e0f; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Link card rows: a little more room. */
+.af-golist--one .af-go { padding: 16px 0; }
+
+
+/* Advisor history: Schedule meeting sits at the right of the identity row. */
+.af-identity-row { display: flex; align-items: center; gap: 16px; }
+.af-identity-row .acct-identity__copy { flex: 1; min-width: 0; }
+.af-identity-action { flex: none; }
+@media (max-width: 600px) { .af-identity-row { flex-wrap: wrap; } .af-identity-action { width: 100%; } }
+.af-chips--gap { margin-bottom: 12px; }
+.af-low { color: #93000a; font-weight: 600; }
+.af-res { font-weight: 600; color: #4b4739; }
+.af-res--up { color: #43664e; }
+.af-res--down { color: #93000a; }
+/* GoArrow in tables and the link list: copied from the dashboards (adminOverview.css) so these pages need not load that file. */
+.cd2-go { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 6px; border: 1px solid transparent; color: #7c7767; transition: background 120ms ease, border-color 120ms ease, color 120ms ease; }
+.data-table tr:hover .cd2-go, .af-go:hover .cd2-go { background: #faf3e5; border-color: #cdc6b4; color: #1e1b13; }
+/* Advisor history tabs sit on the page above the table, with the table 16px below. */
+.af-history-tabs { padding: 0; margin-bottom: 16px; } /* same as .grad-plans__tabs: no side inset on the page */
+
+
+/* Advisor History list: counts that open a history tab (olive, like Clear All). */
+.af-count-link { padding: 0; border: 0; background: none; font: inherit; color: #6d5e0f; font-weight: 600; cursor: pointer; }
+.af-count-link:hover, .af-count-link:focus-visible { text-decoration: underline; }
+/* One-column link list: every row but the last keeps its dashed divider (beats the two-column rule above). */
+.af-golist.af-golist--one li:not(:last-child) { border-bottom: 1px dashed #e4dccb; }
+
+/* Google Meet: the note in the schedule dialog and the Join meeting link (olive, underlined on hover). */
+.af-meet-note { margin: 0; }
+.af-meet-link { color: #6d5e0f; font-weight: 600; text-decoration: none; }
+.af-meet-link:hover, .af-meet-link:focus-visible { text-decoration: underline; }

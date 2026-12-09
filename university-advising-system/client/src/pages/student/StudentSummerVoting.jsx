@@ -128,10 +128,25 @@ export default function StudentSummerVoting() {
             {sameIds(selected, saved) ? '' : ' (not saved yet)'}
           </p>
           <div className="student-summer__actions">
-            {saved.length > 0 && (
+            {/* {saved.length > 0 && (
               <button type="button" className="btn btn--outline" disabled={saving} onClick={() => save([])}>Withdraw Vote</button>
-            )}
-            <button type="button" className="btn btn--primary" disabled={saving || sameIds(selected, saved)} onClick={() => save(selected)}>
+            )} */}
+                        <button 
+              type="button" 
+              className="btn" 
+              style={{
+                border: '1px solid #6d5e0f', // The olive/gold border
+                background: '#ffffff',      // White background
+                color: '#6d5e0f',           // Gold text
+                fontWeight: '600',
+                borderRadius: '6px',
+                padding: '8px 16px',
+                cursor: (saving || sameIds(selected, saved)) ? 'not-allowed' : 'pointer',
+                opacity: (saving || sameIds(selected, saved)) ? 0.6 : 1
+              }}
+              disabled={saving || sameIds(selected, saved)} 
+              onClick={() => save(selected)}
+            >
               {saving ? 'Saving...' : 'Save Vote'}
             </button>
           </div>

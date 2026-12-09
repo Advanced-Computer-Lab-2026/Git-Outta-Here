@@ -14,6 +14,21 @@ const ADVISING_AFTER_START_DAYS = 28; // suggested advising deadline: 4 weeks af
 const TEACHING_END_GAP_DAYS = 24; // teaching ends about 3½ weeks before term end
 const SWAP_BEFORE_ADVISING_DAYS = 7; // suggested swap deadline: 1 week before advising
 
+// Req. 166 — optional: the dates by which the Coordinator publishes the draft and final version of each exam schedule.
+const EXAM_FIELDS = [
+  ['examMidtermDraft', 'Draft Version Date'],
+  ['examMidtermFinal', 'Final Version Date'],
+  ['examFinalsDraft', 'Draft Version Date'],
+  ['examFinalsFinal', 'Final Version Date'],
+];
+const EXAM_NAMES = {
+  examMidtermDraft: 'Midterms Draft Version Date',
+  examMidtermFinal: 'Midterms Final Version Date',
+  examFinalsDraft: 'Finals Draft Version Date',
+  examFinalsFinal: 'Finals Final Version Date',
+};
+const EXAM_ORDER = EXAM_FIELDS.map(([key]) => key);
+
 const FIELD_LABELS = Object.fromEntries(DATE_ROLES.map(({ key, label }) => [key, label]));
 const ALL_FIELDS = DATE_ROLES.map(({ key }) => key);
 
@@ -91,6 +106,18 @@ function fieldErrors(form) {
   if (scheduleSwapDeadline && termStart && scheduleSwapDeadline <= termStart) {
     errors.scheduleSwapDeadline = 'Swap Deadline must be after Term Start.';
   }
+  // Req. 166 — each exam date, when set, falls inside the term and on or after the one before it.
+  let previous = null;
+  EXAM_ORDER.forEach((key) => {
+    const value = form[key];
+    if (!value) return;
+    if ((termStart && value < termStart) || (termEnd && value > termEnd)) {
+      errors[key] = `${EXAM_NAMES[key]} must fall inside the term.`;
+    } else if (previous && value < form[previous]) {
+      errors[key] = `${EXAM_NAMES[key]} must be on or after the ${EXAM_NAMES[previous]}.`;
+    }
+    previous = key;
+  });
   return errors;
 }
 
@@ -110,7 +137,7 @@ function stepBounds(form) {
   };
 }
 
-function DateStepper({ id, label, value, min: rawMin, max: rawMax, fallback, invalid, describedBy, onChange }) {
+function DateStepper({ id, label, value, min: rawMin, max: rawMax, fallback, invalid, describedBy, onChange, onClear }) {
   // Friday is the day off, so a limit that falls on a Friday moves to the nearest working day inside it.
   const min = rawMin && weekday(rawMin) === FRIDAY ? addDays(rawMin, 1) : rawMin;
   const max = rawMax && weekday(rawMax) === FRIDAY ? addDays(rawMax, -1) : rawMax;
@@ -140,7 +167,10 @@ function DateStepper({ id, label, value, min: rawMin, max: rawMax, fallback, inv
 
   return (
     <div className="term-form__field">
-      <span className="term-form__label" id={`${id}-label`}>{label}</span>
+      <span className="term-form__label term-form__label--row" id={`${id}-label`}>
+        {label}
+        {onClear && value && <button type="button" className="term-form__clear" onClick={onClear}>Clear</button>}
+      </span>
       <div className={`term-form__stepper${invalid ? ' is-invalid' : ''}`}>
         <button
           type="button"
@@ -223,7 +253,7 @@ export default function TermForm({
   // Shown between the year and Suggest Dates, in the order the dates appear on the page.
   const messages = [
     isDuplicate && `${name} already exists. Choose another season or year.`,
-    ...['termStart', 'termEnd', 'teachingStart', 'teachingEnd', 'scheduleSwapDeadline', 'advisingDeadline']
+    ...['termStart', 'termEnd', 'teachingStart', 'teachingEnd', 'scheduleSwapDeadline', 'advisingDeadline', ...EXAM_ORDER]
       .map((key) => errors[key]),
     formError,
   ].filter(Boolean);
@@ -263,6 +293,39 @@ export default function TermForm({
     }
     const thisYear = new Date().getFullYear();
     setName(s, freeYear(s, Math.max(thisYear, MIN_YEAR), 1) ?? freeYear(s, year, -1) ?? year);
+  };
+
+  // Req. 166 — an exam date is optional: stepping from "Not set" starts from a usual date, and Clear unsets it.
+  const examFallback = (key) => {
+    const teachingEnd = form.teachingEnd || suggested.teachingEnd;
+    const start = form.termStart || suggested.termStart;
+    return ({
+      examMidtermDraft: addDays(start, 35),
+      examMidtermFinal: addDays(start, 49),
+      examFinalsDraft: notFriday(addDays(teachingEnd, -14)),
+      examFinalsFinal: notFriday(addDays(teachingEnd, -7)),
+    })[key];
+  };
+  const examStepper = ([key, label]) => {
+    const index = EXAM_ORDER.indexOf(key);
+    const before = EXAM_ORDER.slice(0, index).reverse().map((k) => form[k]).find(Boolean);
+    const after = EXAM_ORDER.slice(index + 1).map((k) => form[k]).find(Boolean);
+    return (
+      <div key={key} className="term-form__cell">
+        <DateStepper
+          id={`term-${key}`}
+          label={label}
+          value={form[key] || ''}
+          min={before || form.termStart}
+          max={after || form.termEnd}
+          fallback={examFallback(key)}
+          invalid={Boolean(errors[key])}
+          describedBy={errors[key] ? 'term-form-errors' : undefined}
+          onChange={(value) => onChangeField(key, value)}
+          onClear={() => onChangeField(key, '')}
+        />
+      </div>
+    );
   };
 
   const stepper = (key) => (
@@ -366,6 +429,16 @@ export default function TermForm({
               {keys.map(stepper)}
             </div>
           ))}
+        </section>
+
+        <section className="term-form__groups term-form__groups--exams" aria-label="Midterms schedule dates">
+          <h4 className="term-form__group-title">Midterms Schedule</h4>
+          {EXAM_FIELDS.slice(0, 2).map(examStepper)}
+        </section>
+
+        <section className="term-form__groups term-form__groups--exams" aria-label="Finals schedule dates">
+          <h4 className="term-form__group-title">Finals Schedule</h4>
+          {EXAM_FIELDS.slice(2).map(examStepper)}
         </section>
 
         <p className="term-form__hint">

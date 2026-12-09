@@ -37,6 +37,8 @@ const display = (iso) => dateOf(iso).toLocaleDateString('en-US', { month: 'short
  *  onChange   (iso) => void   ('' when cleared)
  *  min, max   'YYYY-MM-DD' limits (optional)
  *  clearable  shows Clear while a date is chosen (default true)
+ *  closeOnClick  close on an outside click once it is complete, not on mouse down: for a calendar that takes up room,
+ *                where closing early would move what is being clicked (default false)
  *  placeholder, disabled, id, className, ariaLabel
  */
 export default function DatePicker({
@@ -50,6 +52,7 @@ export default function DatePicker({
   id,
   className = '',
   ariaLabel,
+  closeOnClick = false,
 }) {
   const autoId = useId();
   const popupId = `${id || autoId}-calendar`;
@@ -85,9 +88,10 @@ export default function DatePicker({
     const onDown = (event) => {
       if (rootRef.current && !rootRef.current.contains(event.target)) close();
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [open, close]);
+    const event = closeOnClick ? 'click' : 'mousedown';
+    document.addEventListener(event, onDown);
+    return () => document.removeEventListener(event, onDown);
+  }, [open, close, closeOnClick]);
 
   // Move the focus to the focused day whenever it changes (and when the calendar opens).
   const focusIso = isoOf(focusDate);

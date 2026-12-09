@@ -2823,6 +2823,8 @@ const termName = termDoc ? termDoc.name : (termIdentifier || 'Winter 2026');
 
   // 2-4. Transition draft status, update student workflowStatus, and sync ProcessedSchedule in parallel
   draft.status = 'Ready for Student Review';
+  // Req. 158: the first time a schedule is sent for review, for the advisor's average days to send a schedule
+  if (!draft.sentForReviewAt) draft.sentForReviewAt = new Date();
   storeSavedCopy(draft, actorUserId);
   setWorkflowStatus(student, 'Ready for Student Review');
   student.blockingStep = 'Waiting on student review';

@@ -1,4 +1,4 @@
-// Requirements: 16, 17, 129 — academic terms
+// Requirements: 16, 17, 129, 166 — academic terms
 
 const { successResponse, errorResponse } = require('../utils/response');
 const AcademicTerm = require('../models/AcademicTerm');
@@ -82,6 +82,48 @@ function validateTermDates(t) {
   return null;
 }
 
+// Req. 166 — the submission dates of the exam schedules, in the order they fall: the Midterms draft and final version,
+// then the Finals draft and final version. Each is optional; the ones given must be real dates inside the term and in order.
+const EXAM_DATE_KEYS = ['midtermDraft', 'midtermFinal', 'finalsDraft', 'finalsFinal'];
+const EXAM_DATE_LABELS = {
+  midtermDraft: 'Midterms draft submission date',
+  midtermFinal: 'Midterms final submission date',
+  finalsDraft: 'Finals draft submission date',
+  finalsFinal: 'Finals final submission date',
+};
+
+/** The exam dates a request sent, as Dates (or null for an empty one), or undefined when none were sent. */
+function readExamDates(input) {
+  if (input === undefined) return undefined;
+  if (input === null) return {};
+  return Object.fromEntries(EXAM_DATE_KEYS
+    .filter((key) => input[key] !== undefined)
+    .map((key) => [key, input[key] === null || input[key] === '' ? null : new Date(input[key])]));
+}
+
+function validateExamDates(examDates, term) {
+  if (!examDates) return null;
+  const given = [];
+  for (const key of EXAM_DATE_KEYS) {
+    const value = examDates[key];
+    if (value === undefined || value === null) continue;
+    if (Number.isNaN(value.getTime())) return `${EXAM_DATE_LABELS[key]} is not a valid date`;
+    // The last day of the term counts up to its end (a date is the end of its day).
+    const termLast = term.termEnd ? new Date(term.termEnd) : null;
+    if (termLast) termLast.setUTCHours(23, 59, 59, 999);
+    if (term.termStart && termLast && (value < new Date(term.termStart) || value > termLast)) {
+      return `${EXAM_DATE_LABELS[key]} must fall inside the term`;
+    }
+    given.push([key, value]);
+  }
+  for (let i = 1; i < given.length; i += 1) {
+    if (given[i][1] < given[i - 1][1]) {
+      return `${EXAM_DATE_LABELS[given[i][0]]} must be on or after the ${EXAM_DATE_LABELS[given[i - 1][0]].toLowerCase()}`;
+    }
+  }
+  return null;
+}
+
 function isValidationError(err) {
   return err.name === 'ValidationError' || err.name === 'CastError';
 }
@@ -162,8 +204,14 @@ exports.create = async (req, res, next) => {
       maxSummerCreditHours = Number(req.body.maxSummerCreditHours);
     }
 
+    const examDates = readExamDates(req.body.examDates);
+    const examDatesError = validateExamDates(examDates, req.body);
+    if (examDatesError) return errorResponse(res, examDatesError, 400);
+
     const termData = { ...req.body, termType, maxSummerCreditHours };
     delete termData.summer;
+    delete termData.examDates;
+    if (examDates && Object.keys(examDates).length) termData.examDates = examDates;
     // Req. 129 — a Summer term is created with its voting and registration settings.
     if (termType === 'SUMMER') {
       const { settings, error } = summerRules.buildSettings(submittedSettings(req.body.summer), req.body);
@@ -202,8 +250,15 @@ exports.update = async (req, res, next) => {
       maxSummerCreditHours = Number(submittedLimit);
     }
 
+    const examDates = readExamDates(req.body.examDates);
+    // The dates already saved count too: a date sent alone must still fall in order with the others.
+    const examDatesError = examDates === undefined ? null : validateExamDates({ ...(current.examDates || {}), ...examDates }, { ...current, ...req.body });
+    if (examDatesError) return errorResponse(res, examDatesError, 400);
+
     const termData = { ...req.body, termType, maxSummerCreditHours };
     delete termData.summer;
+    delete termData.examDates;
+    if (examDates !== undefined) termData.examDates = { ...(current.examDates || {}), ...examDates };
     const submitted = submittedSettings(req.body.summer);
     // Req. 129 — settings are checked when sent, and again when the term dates move.
     if (termType === 'SUMMER' && (current.summer || Object.keys(submitted).length)) {

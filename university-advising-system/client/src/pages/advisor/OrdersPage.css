@@ -1,0 +1,25 @@
+.advisor-orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.advisor-orders-page__row--active {
+  background: var(--color-primary-container);
+}
+
+.advisor-orders-page__loading,
+.advisor-orders-page__empty {
+  padding: 32px 0;
+  color: var(--color-muted);
+  text-align: center;
+  font-size: 14px;
+}
+
+.advisor-orders-page__pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  color: var(--color-body);
+  font-size: 14px;
+}

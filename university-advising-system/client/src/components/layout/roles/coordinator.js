@@ -27,8 +27,13 @@ const navigationGroups = [
       { to: '/coordinator/office-hours', label: 'Office Hours' },
       { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
-       { to: '/coordinator/summer-finalize', label: 'Summer Finalization' },
+       { to: '/coordinator/summer-finalize', label: 'Summer Courses' },
     ],
+  },
+  {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/coordinator/exam-schedules', label: 'Exam Schedules' }],
   },
   {
     key: 'requests',
@@ -38,6 +43,14 @@ const navigationGroups = [
       { to: '/coordinator/requests/mandatory-removal', label: 'Course Removal' },
       { to: '/coordinator/requests/extra-hours', label: 'Extra Hours' },
       { to: '/coordinator/requests/exit-exams', label: 'Exit Exam' },
+    ],
+  },
+  {
+    key: 'advisor-feedback',
+    label: 'Advisor Feedback',
+    items: [
+      { to: '/coordinator/advisor-ratings', label: 'Advisors Performance', match: ['/coordinator/advisor-ratings', '/coordinator/advisor-feedback', '/coordinator/advisor-reports'] },
+      { to: '/coordinator/meetings', label: 'Meetings' },
     ],
   },
   {
@@ -78,6 +91,18 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/advisors') return 'Advisors';
   if (/^\/coordinator\/advisors\/[^/]+$/.test(pathname)) return 'Advisor Details';
   if (pathname === '/coordinator/notifications') return 'Notifications';
+  if (pathname === '/coordinator/advisor-ratings') return 'Advisors Performance';
+  if (pathname === '/coordinator/advisor-ratings/by-advisor') return 'Ratings by Advisor';
+  if (pathname === '/coordinator/advisor-ratings/workload') return 'Advisor Workload';
+  if (pathname === '/coordinator/advisor-ratings/comments') return 'Rating Comments';
+  if (pathname === '/coordinator/advisor-ratings/history') return 'Advisor History';
+  if (pathname.startsWith('/coordinator/advisor-ratings/') && pathname.includes('/meetings/')) return 'Meeting Details';
+  if (pathname.startsWith('/coordinator/advisor-ratings/')) return 'Advisor Feedback History';
+  if (pathname === '/coordinator/advisor-feedback') return 'Advisor Feedback';
+  if (pathname === '/coordinator/advisor-reports') return 'Advisor Reports';
+  if (pathname.startsWith('/coordinator/advisor-feedback/')) return 'Feedback Details';
+  if (pathname === '/coordinator/meetings') return 'Meetings';
+  if (pathname.startsWith('/coordinator/meetings/')) return 'Meeting Details';
   if (pathname === '/coordinator/schedule-templates') {
     // The list is "Group Schedules"; opening or creating a template shows its details.
     if (/(^|[?&])new=/.test(search)) return 'Create Group Schedule';
@@ -90,6 +115,8 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/requests/mandatory-removal') return 'Course Removal Requests';
   if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) return 'Course Removal Request Details';
   if (pathname === '/coordinator/summer-finalize') return 'Summer Finalization';
+  if (pathname === '/coordinator/exam-schedules') return 'Exam Schedules';
+  if (pathname.startsWith('/coordinator/exam-schedules/')) return 'Exam Schedule Details';
   return 'Coordinator Portal';
 }
 
@@ -146,6 +173,7 @@ const coordinatorShellConfig = {
     else if (/^\/coordinator\/graduation-plans\/[^/]+$/.test(pathname)) navigate('/coordinator/graduation-plans');
     else if (/^\/coordinator\/requests\/exit-exams\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/exit-exams');
     else if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) navigate('/coordinator/requests/mandatory-removal');
+    else if (pathname.startsWith('/coordinator/exam-schedules/')) navigate('/coordinator/exam-schedules');
     else navigate('/coordinator/dashboard');
   },
   backLabel: 'Back to previous section',

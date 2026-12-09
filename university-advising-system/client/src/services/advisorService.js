@@ -276,6 +276,34 @@ export const advisorService = {
   // Requirement 82: Reopen processed schedule with mandatory reason
   reopenSchedule: async (studentId, data) =>
     (await api.post(`/advisors/students/${encodeURIComponent(studentId)}/draft/reopen`, data)).data,
+
+  // Requirement 123: View schedule processing and reopening history for a selected student
+  getStudentActivityHistory: async (studentId) =>
+    (await api.get(`/activity/student/${encodeURIComponent(studentId)}`)).data,
+  
+  getOrderHistory: async (params = {}) => {
+    const { data } = await api.get('/food-orders/history', { params });
+    return data?.data || { items: [], total: 0, page: 1, pageSize: 20, totalPages: 1 };
+  },
+
+  // getActiveOrder: async () => {
+  //   const { data } = await api.get('/food-orders/active');
+  //   return data?.data?.activeOrder || null;
+  // },
+
+  getOrder: async (orderId) => {
+    const { data } = await api.get(`/food-orders/${encodeURIComponent(orderId)}`);
+    return data?.data || null;
+  },  
+
+  cancelOrder: async (orderId, payload = {}) => {
+    const { data } = await api.post(
+      `/food-orders/${encodeURIComponent(orderId)}/cancel`,
+      payload,
+    );
+    return data?.data || null;
+  },
 };
+
 
 export default advisorService;

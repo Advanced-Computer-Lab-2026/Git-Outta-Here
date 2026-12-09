@@ -19,6 +19,11 @@ const normalNavigationGroups = [
     ],
   },
   {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/student/exams', label: 'Exam Schedule' }],
+  },
+  {
     key: 'requests',
     label: 'Manage Requests',
     items: [{ to: '/student/swaps', label: 'Schedule Swap' }],
@@ -43,6 +48,19 @@ const advisingNavigationGroups = [
     ],
   },
   {
+    key: 'advisor',
+    label: 'My Advisor',
+    items: [
+      { to: '/student/advisor-feedback', label: 'Advisor Feedback' },
+      { to: '/student/meetings', label: 'Coordinator Meetings' },
+    ],
+  },
+  {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/student/exams', label: 'Exam Schedule' }],
+  },
+  {
     key: 'financials',
     label: 'Financials & Fees',
     items: [
@@ -56,10 +74,13 @@ function getPageTitle(pathname) {
   if (pathname === '/student/dashboard') return 'Dashboard';
   if (pathname === '/student/profile') return 'My Profile';
   if (pathname === '/student/notifications') return 'Notifications';
+  if (pathname === '/student/advisor-feedback') return 'Advisor Feedback';
+  if (pathname === '/student/meetings') return 'Coordinator Meetings';
   if (pathname === '/student/schedule') return 'My Weekly Schedule';
   if (pathname === '/student/academic-records') return 'Academic Records';
   if (pathname === '/student/preferences') return 'Scheduling Preferences';
   if (pathname === '/student/graduation') return 'Graduation Plan';
+  if (pathname === '/student/exams') return 'Exam Schedule';
   if (pathname === '/student/extra-hours') return 'Extra Hours Financials';
   if (pathname === '/student/schedule-history') return 'Slot Change Requests';
   if (/^\/student\/slot-changes\/[^/]+$/.test(pathname)) return 'Slot Change Request Details';

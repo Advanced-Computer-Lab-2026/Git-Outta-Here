@@ -13,6 +13,7 @@ const navigationGroups = [
     items: [
       { to: '/admin/users', label: 'Users', match: ['/admin/users', '/admin/user-accounts'] },
       { to: '/admin/students', label: 'Students', match: ['/admin/students'] },
+
     ],
   },
   {
@@ -25,10 +26,23 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'Exams',
+    label: 'Exams',
+    items: [{ to: '/admin/exam-schedules', label: 'Exam Schedules', match: ['/admin/exam-schedules'] }],
+  },
+  {
     key: 'Financials & Fees',
     label: 'Financials & Fees',
     items: [
       { to: '/admin/extra-hours-financials', label: 'Extra Hours Financials', match: ['/admin/extra-hours-financials'] },
+    ],
+  },
+  {
+    key: 'Extra Services',
+    label: 'Extra Services',
+    items: [
+      { to: '/admin/outlets', label: 'Manage Outlets', match: ['/admin/outlets'] },
+
     ],
   },
 ];
@@ -38,10 +52,12 @@ const parentRoutes = [
   ['/admin/courses/', '/admin/courses'],
   ['/admin/offerings/new', '/admin/offerings'],
   ['/admin/terms/', '/admin/terms'],
+  ['/admin/exam-schedules/', '/admin/exam-schedules'],
   ['/admin/students/', '/admin/students'],
   ['/admin/offerings/', '/admin/offerings'],
   ['/offerings/', '/admin/offerings'],
   ['/admin/schedule/', '/admin/students'],
+  ['/admin/outlets/', '/admin/outlets'],
 ];
 
 const isActivityDetails = (pathname) => /^\/admin\/activity\/[^/]+$/.test(pathname);
@@ -67,6 +83,8 @@ function getPageTitle(pathname, search = '') {
     if (search.includes('view=history')) return 'Extra Hours Financial History';
     return search.includes('record=') ? 'Extra Hours Financial Details' : 'Extra Hours Financials';
   }
+  if (pathname === '/admin/exam-schedules') return 'Exam Schedules';
+  if (pathname.startsWith('/admin/exam-schedules/')) return 'Exam Schedule Details';
   if (pathname === '/admin/offerings') return 'Course Offerings';
   if (pathname === '/admin/offerings/new') return 'Create Course Offering';
   if (/^\/admin\/offerings\/[^/]+\/edit$/.test(pathname)) return 'Edit Course Offering';
@@ -87,6 +105,9 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/admin/activity') return 'Activity History';
   if (/^\/admin\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname.startsWith('/admin/students/')) return 'Student Details';
+  if (pathname === '/admin/outlets') return 'Outlets';
+  if (pathname === '/admin/outlets/new') return 'Create Outlet';
+  if (/^\/admin\/outlets\/[^/]+\/edit$/.test(pathname)) return 'Edit Outlet';
   return 'Administrator Portal';
 }
 

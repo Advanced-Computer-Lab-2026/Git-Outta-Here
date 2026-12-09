@@ -1,0 +1,148 @@
+/* ==================== Toast & Message Slots ==================== */
+
+.app-message-slot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-message-slot--inline {
+  margin-bottom: 14px;
+}
+
+.app-message-fallback {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1300;
+  width: min(calc(100% - 32px), 560px);
+  pointer-events: auto;
+}
+
+.app-message,
+.app-message-slot > div,
+.app-message-fallback > div {
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-warm, #cdc6b4);
+  border-left: 4px solid var(--color-primary, #6d5e0f);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-ink-warm, #1e1b13);
+  font-family: var(--font-sans, Inter Tight, system-ui, sans-serif);
+  font-size: var(--text-md, 14px);
+  line-height: 1.5;
+  box-shadow: 0 10px 26px rgba(30, 27, 19, 0.08);
+  animation: toast-message-in 160ms ease-out;
+}
+
+@keyframes toast-message-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-message--error,
+[data-variant="error"],
+[data-type="error"],
+.toast--error,
+.message--error {
+  border-color: var(--color-danger-border, #f1caca);
+  border-left-color: var(--color-danger-strong, #93000a);
+  background: var(--color-danger-bg, #fff8f8);
+  color: var(--color-danger, #a12c2c);
+}
+
+.app-message--success,
+[data-variant="success"],
+[data-type="success"],
+.toast--success,
+.message--success {
+  border-color: var(--color-success-border, #cce3d2);
+  border-left-color: var(--color-status-active, #3a8456);
+  background: var(--color-success-bg, #f4fbf5);
+  color: var(--color-success, #326343);
+}
+
+.app-message--warning,
+[data-variant="warning"],
+[data-type="warning"],
+.toast--warning,
+.message--warning {
+  border-color: var(--color-warning-border, #f1d895);
+  border-left-color: var(--color-warning, #92400e);
+  background: var(--color-warning-bg, #fef3c7);
+  color: var(--color-warning, #92400e);
+}
+
+.app-message--info,
+[data-variant="info"],
+[data-type="info"],
+.toast--info,
+.message--info {
+  border-color: var(--color-border-warm, #cdc6b4);
+  border-left-color: var(--color-primary, #6d5e0f);
+  background: var(--color-primary-container, #f4eddf);
+  color: var(--color-ink-warm, #1e1b13);
+}
+
+.app-message__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-message__title {
+  font-weight: 650;
+  color: inherit;
+}
+
+.app-message__close {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs, 6px);
+  background: transparent;
+  color: currentColor;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: background 140ms ease, opacity 140ms ease;
+}
+
+.app-message__close:hover {
+  opacity: 1;
+  background: rgba(30, 27, 19, 0.08);
+}
+
+.app-message__close:focus-visible {
+  outline: 2px solid var(--color-primary, #6d5e0f);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .app-message-fallback {
+    top: 12px;
+    width: calc(100% - 24px);
+  }
+}

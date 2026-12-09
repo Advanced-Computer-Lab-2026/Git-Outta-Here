@@ -1,0 +1,44 @@
+[
+  {
+    "fullName": "Chef Karim Hassan",
+    "email": "chef.mulliri@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Salma Adel",
+    "email": "chef.friends@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Tarek Mansour",
+    "email": "chef.aroma@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Nada Ibrahim",
+    "email": "chef.tbs@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Ibrahim Adel",
+    "email": "chef.free@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  },
+  {
+    "fullName": "Chef Alya Hassan",
+    "email": "chef.new@guc.edu.eg",
+    "password": "Password123!",
+    "role": "CHEF",
+    "status": "ACTIVE"
+  }
+]

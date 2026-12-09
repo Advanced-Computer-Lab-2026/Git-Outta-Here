@@ -1,0 +1,364 @@
+/* Exam schedule pages (coordinator, administrator, advisor, student): lists, the schedule card with tabs, the voting card. */
+
+.exams {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  color: #1e1b13;
+}
+
+.exams__empty {
+  margin: 0;
+  padding: 16px 0;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+/* The head of a schedule card: the title and facts on the left, the status and the actions on the right. */
+.exams__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 24px 24px 16px;
+}
+
+.exams__title {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.exams__meta {
+  margin: 4px 0 0;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+/* The exam period under the title, with its edit icon. */
+.exams__period {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.exams__period .exams__meta {
+  margin: 0;
+}
+
+/* Under the two dates of the "Edit exam period" dialog (which is drawn on the page body). */
+p.exams__period-note {
+  margin: 0 0 8px;
+  color: #7c7767;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+p.exams__period-note--warning {
+  color: #93000a;
+}
+
+.exams__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Without tabs the head already leaves its own space, so the panel adds none on top of it. */
+.exams__head + .exams__panel.exams__panel--student {
+  padding-top: 0;
+}
+
+/* The voting tab: what voting is doing, then the results. */
+.exams__voting-text {
+  min-width: 0;
+  margin: 0;
+  color: #4b4739;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* The student's lines above the grid while voting is on (closing time, how to swap) read as one note. */
+.exams__voting-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* How long voting stays open, in the "Turn voting on?" dialog (which is drawn on the page body). */
+.exams__duration {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.exams__duration legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.exams__duration-fields {
+  display: flex;
+  gap: 16px;
+}
+
+.exams__duration label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b4739;
+  font-size: 14px;
+}
+
+.exams__duration input {
+  width: 72px;
+  padding: 8px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+}
+
+.exams__duration input:focus {
+  outline: none;
+  border-color: #6d5e0f;
+  box-shadow: 0 0 0 1px #6d5e0f;
+}
+
+.exams__duration p {
+  margin: 8px 0 0;
+  color: #7c7767;
+  font-size: 13px;
+}
+
+.exams__summary {
+  margin: 0;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .exams__head {
+    padding: 16px 16px 12px;
+  }
+}
+
+/* The schedule's grids: the course picker is the widest field, a clashing exam is marked in red. */
+.filter-bar .filter-bar__field.exams__course-field {
+  flex: 2 1 260px;
+  min-width: 0;
+}
+
+.admin-slot-schedule__card.exams__clash,
+.template-builder__grid .admin-slot-schedule__card.exams__clash {
+  border: 1.5px solid #ba1a1a;
+  background: #ffdad6;
+}
+
+.admin-slot-schedule__meta.exams__clash-note {
+  color: #93000a;
+  font-weight: 600;
+}
+
+/* Narrower cells than the weekly grid, so every exam slot fits without sideways scrolling on a laptop screen. */
+.exams__panel .admin-schedule__table.exams__timetable {
+  min-width: 680px;
+}
+
+.exams__panel .exams__timetable th,
+.exams__panel .exams__timetable td,
+.exams__panel .exams__timetable .admin-schedule__day-heading,
+.exams__panel .exams__timetable .admin-schedule__day {
+  min-width: 112px;
+  padding: 12px;
+}
+
+/* The publish switch is centred on the title line of the schedule's head. */
+/* The publish switch in the head, with what turning it on does beside it. */
+.exams__head .exams__publish {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* "Add CSEN 501" appears under a slot's exams while the slot is hovered or focused (always on touch screens). */
+.exams__add {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1.5px dashed #7c7767;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.admin-slot-schedule__stack + .exams__add {
+  margin-top: 8px;
+}
+
+.exams__timetable td:hover .exams__add,
+.exams__add:focus-visible {
+  opacity: 1;
+}
+
+.exams__add:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
+.exams__add:disabled {
+  border-color: #cdc6b4;
+  color: #7c7767;
+  cursor: not-allowed;
+}
+
+@media (hover: none) {
+  .exams__add {
+    opacity: 1;
+  }
+}
+
+.admin-slot-schedule__card.exams__chosen {
+  border: 1.5px solid #6d5e0f;
+}
+
+/* Moving or swapping an exam: the icons of a card, Swap on the other cards and the Cancel link. */
+.exams__card-tools {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.admin-slot-schedule__card-delete.exams__moving {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+  color: #6d5e0f;
+}
+
+/* Swap looks and appears like Move here (.exams__add), under the exam it trades places with. */
+.exams__swap {
+  margin-top: 8px;
+}
+
+/* The student's Swap and Withdraw: the dashed line of the Coordinator's Swap, with the card showing through. */
+.exams__add.exams__add--clear {
+  background: transparent;
+}
+
+.exams__add.exams__add--clear:hover:not(:disabled) {
+  background: #faf3e5;
+}
+
+.exams__cancel-move {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6d5e0f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exams__cancel-move:hover {
+  text-decoration: underline;
+}
+
+/* The student's vote on an exam card: the swap icon, or a green check once the exam is in a swap, with Swap or Withdraw
+   (.exams__add) under the exam while the slot is hovered. */
+.exams__vote-mark {
+  display: inline-flex;
+  padding: 0 8px;
+  color: #43664e;
+}
+
+.exams__withdraw {
+  margin-top: 8px;
+}
+
+/* The create and edit-period dialogs let the calendar of a date field float over them, past their edges, so opening it
+   does not change their size. */
+.confirm-dialog:has(#create-exam-schedule-title),
+.confirm-dialog:has(#exam-period-title) {
+  max-height: none;
+  overflow: visible;
+}
+
+.exams__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.exams__dates .date-picker__popup {
+  padding: 8px 12px;
+  box-shadow: none;
+}
+
+.exams__dates .date-picker__day {
+  height: 28px;
+}
+
+/* The calendar of the last date ends at its field's right edge. */
+.exams__dates > :last-child .date-picker__popup {
+  right: 0;
+  left: auto;
+}
+
+/* Short screens: a tighter calendar, so it stays on the screen. */
+@media (max-height: 700px) {
+  .exams__dates .date-picker__day {
+    height: 24px;
+  }
+
+  .exams__dates .date-picker__head,
+  .exams__dates .date-picker__foot {
+    margin-block: 0;
+    padding-top: 0;
+  }
+}
+
+/* Phones: the filters wrap instead of pushing the page wider than the screen. */
+@media (max-width: 600px) {
+  .exams .filter-bar {
+    flex-wrap: wrap;
+  }
+}
+
+/* Voting results: the requested swaps, filtered by semester. */
+.exams__results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.exams__results-filter {
+  max-width: 240px;
+}
+
+.exams__result-when {
+  display: block;
+  margin-top: 4px;
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 400;
+}

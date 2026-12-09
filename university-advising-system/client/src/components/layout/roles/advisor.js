@@ -4,12 +4,17 @@ const navigationGroups = [
   {
     key: 'overview',
     label: 'Overview',
-    items: [{ to: '/advisor/dashboard', label: 'Dashboard' }, { to: '/advisor/calendar', label: 'Calendar Sync' }],
+    items: [
+      { to: '/advisor/dashboard', label: 'Dashboard' },
+    ],
   },
   {
     key: 'people',
     label: 'Students',
-    items: [{ to: '/advisor/students', label: 'Advisees' }],
+    items: [
+      { to: '/advisor/students', label: 'Advisees' },
+      { to: '/advisor/meetings', label: 'Coordinator Meetings' },
+    ],
   },
   {
     key: 'academic',
@@ -22,12 +27,25 @@ const navigationGroups = [
     ],
   },
   {
+    key: 'exams',
+    label: 'Exams',
+    items: [{ to: '/advisor/exams', label: 'Exam Schedule' }],
+  },
+  {
     key: 'requests',
     label: 'Manage Requests',
     items: [
       { to: '/advisor/requests/slot-changes', label: 'Slot Change' },
       { to: '/advisor/requests/extra-hours', label: 'Extra Hours' },
       { to: '/advisor/requests/exit-exams', label: 'Exit Exam' },
+    ],
+  },
+  {
+    key: 'food',
+    label: 'Extra Services',
+    items: [
+      { to: '/advisor/orders', label: 'My Orders' },
+      { to: '/advisor/food-orders', label: 'Order Food' },
     ],
   },
 ];
@@ -86,12 +104,36 @@ function handleBack({ navigate, pathname, search, locationState }) {
     navigate('/advisor/students');
     return;
   }
+  if (pathname.startsWith('/advisor/orders/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/orders');
+    return;
+  }
+  // Outlet menu page goes back to the food orders page (or browser history if navigated from there).
+  if (pathname.startsWith('/advisor/food-orders/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/food-orders');
+    return;
+  }
+  // Step 2 (?step=menu) and Step 3 (?step=checkout) on Food Orders step back through the wizard.
+  if (pathname === '/advisor/food-orders' && search) {
+    const step = new URLSearchParams(search).get('step');
+    if (step === 'checkout') {
+      navigate('/advisor/food-orders?step=menu');
+      return;
+    }
+    if (step === 'menu') {
+      navigate('/advisor/food-orders');
+      return;
+    }
+  }
   navigate('/advisor/dashboard');
 }
 
 function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/dashboard') return 'Dashboard';
   if (pathname === '/advisor/calendar') return 'Calendar Sync';
+  if (pathname === '/advisor/exams') return 'Exam Schedule';
   if (pathname === '/advisor/office-hours') return 'Office Hours';
   if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';
@@ -99,6 +141,7 @@ function getPageTitle(pathname, search = '') {
   if (/^\/advisor\/students\/[^/]+\/academic-records$/.test(pathname)) return 'Academic Records';
   if (/^\/advisor\/students\/[^/]+$/.test(pathname)) return 'Student Details';
   if (pathname === '/advisor/notifications') return 'Notifications';
+  if (pathname === '/advisor/meetings') return 'Coordinator Meetings';
   if (pathname === '/advisor/schedule-builder') return 'Advising Schedules';
   if (pathname === '/advisor/graduation-plans') return 'Graduation Plans';
   if (pathname === '/advisor/graduation-plans/new') return 'New Graduation Plan';
@@ -114,6 +157,9 @@ function getPageTitle(pathname, search = '') {
     return search.includes('request=') ? 'Extra Hours Request Details' : 'Extra Hours Requests';
   }
   if (pathname === '/advisor/summer-schedules') return 'Summer Schedules';
+  if (pathname === '/advisor/orders') return 'My Orders';
+  if (pathname.startsWith('/advisor/orders/')) return 'Order Details';
+  if (pathname.startsWith('/advisor/food-orders')) return 'Order Food';
   return 'Advisor Portal';
 }
 
@@ -131,7 +177,11 @@ const advisorShellConfig = {
       return item.to === '/advisor/schedule-builder';
     }
     if (item.to === '/advisor/requests') return pathname === '/advisor/requests';
+    if (pathname.startsWith('/advisor/food-orders')) {
+      return item.to === '/advisor/food-orders';
+    }
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
+    
   },
   endPaths: ['/advisor/dashboard', '/advisor/requests'],
   syncOpenGroup: false,

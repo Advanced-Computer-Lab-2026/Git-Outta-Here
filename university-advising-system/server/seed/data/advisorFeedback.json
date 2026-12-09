@@ -1,0 +1,400 @@
+{
+  "_comment": "Requirements 153-160 demo data. Students and advisors by email. Ahmed Ali and Fares Medhat have not rated their advisor for Winter 2026, so they can submit one in the demo.",
+  "ratings": [
+    {
+      "student": "ahmed.ali@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        5,
+        5,
+        4,
+        5
+      ],
+      "comment": "Always replied the same day and explained every prerequisite."
+    },
+    {
+      "student": "salma.elghroury@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        4,
+        4,
+        4,
+        5
+      ],
+      "comment": ""
+    },
+    {
+      "student": "youssef.ayman@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        4,
+        5,
+        4,
+        4
+      ],
+      "comment": "Helped me fit my elective around my internship."
+    },
+    {
+      "student": "marwan.tamer@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        4,
+        4,
+        3,
+        4
+      ],
+      "comment": ""
+    },
+    {
+      "student": "hazem.magdy@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        2,
+        3,
+        2,
+        3
+      ],
+      "comment": "Took over a week to answer my emails."
+    },
+    {
+      "student": "dina.hatem@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        1,
+        2,
+        3,
+        3
+      ],
+      "comment": ""
+    },
+    {
+      "student": "nadine.karim@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        2,
+        2,
+        2,
+        3
+      ],
+      "comment": "Hard to reach during the advising period."
+    },
+    {
+      "student": "adham.ehab@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "comment": ""
+    },
+    {
+      "student": "omar.samy@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "scores": [
+        5,
+        4,
+        4,
+        5
+      ],
+      "comment": ""
+    },
+    {
+      "student": "salma.elghroury@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        5,
+        4,
+        5,
+        5
+      ],
+      "comment": "Very clear about which slots clash."
+    },
+    {
+      "student": "youssef.ayman@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        4,
+        5,
+        4,
+        5
+      ],
+      "comment": ""
+    },
+    {
+      "student": "marwan.tamer@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "comment": ""
+    },
+    {
+      "student": "seif.amr@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        5,
+        5,
+        5,
+        4
+      ],
+      "comment": "Sent my schedule for review early, which gave me time to plan."
+    },
+    {
+      "student": "hazem.magdy@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        2,
+        3,
+        3,
+        3
+      ],
+      "comment": "Better than last term but replies are still slow."
+    },
+    {
+      "student": "dina.hatem@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        2,
+        3,
+        2,
+        4
+      ],
+      "comment": ""
+    },
+    {
+      "student": "nadine.karim@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "comment": ""
+    },
+    {
+      "student": "sara.hassan@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        4,
+        4,
+        5,
+        5
+      ],
+      "comment": ""
+    },
+    {
+      "student": "nour.essam@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "scores": [
+        3,
+        4,
+        4,
+        4
+      ],
+      "comment": ""
+    }
+  ],
+  "feedback": [
+    {
+      "key": "hazem-unresponsive",
+      "student": "hazem.magdy@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "PROBLEM",
+      "category": "UNRESPONSIVE",
+      "description": "I emailed twice about my schedule since 20 November and have not had a reply.",
+      "createdAt": "2026-11-28T09:15:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "dina-advice",
+      "student": "dina.hatem@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "PROBLEM",
+      "category": "INCORRECT_ADVICE",
+      "description": "I was told CSEN 702 has no prerequisite, but registration blocked it because of CSEN 601.",
+      "createdAt": "2026-12-01T13:40:00.000Z"
+    },
+    {
+      "key": "salma-positive",
+      "student": "salma.elghroury@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "Dr. Mina helped me rebuild my schedule within a day after a slot was cancelled.",
+      "createdAt": "2026-11-20T10:00:00.000Z"
+    },
+    {
+      "key": "layla-other",
+      "student": "layla.fouad@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "PROBLEM",
+      "category": "OTHER",
+      "description": "Office hours were moved twice without notice.",
+      "createdAt": "2026-11-15T08:30:00.000Z",
+      "reviewed": true,
+      "flagged": true
+    },
+    {
+      "key": "nadine-thanks",
+      "student": "nadine.karim@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "She helped me fit Physics III into my plan without a clash.",
+      "createdAt": "2026-11-24T11:00:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "sara-thanks",
+      "student": "sara.hassan@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "Dr. Mariam explained my graduation plan clearly and answered within a day.",
+      "createdAt": "2026-11-18T09:30:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "nour-thanks",
+      "student": "nour.essam@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "Very patient when I changed my schedule twice.",
+      "createdAt": "2026-11-22T14:10:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "adham-thanks",
+      "student": "adham.ehab@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "Quick replies and good advice on electives.",
+      "createdAt": "2026-11-19T12:00:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "hesham-thanks",
+      "student": "hesham.sameh@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "He sent my schedule early and checked every slot with me.",
+      "createdAt": "2026-11-21T10:45:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "marwan-thanks",
+      "student": "marwan.tamer@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "POSITIVE",
+      "description": "Always available during office hours.",
+      "createdAt": "2026-11-23T13:20:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "mariam-alaa-late",
+      "student": "mariam.alaa@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "PROBLEM",
+      "category": "UNRESPONSIVE",
+      "description": "My schedule review took over a week.",
+      "createdAt": "2026-11-26T08:50:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "omar-advice",
+      "student": "omar.samy@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "kind": "PROBLEM",
+      "category": "INCORRECT_ADVICE",
+      "description": "I was told a lab was optional, but it is required for my major.",
+      "createdAt": "2026-11-27T15:05:00.000Z",
+      "reviewed": true
+    }
+  ],
+  "meetings": [
+    {
+      "participantRole": "ADVISOR",
+      "advisor": "nourhan.ahmed@guc.edu.eg",
+      "term": "Spring 2026",
+      "scheduledAt": "2026-05-10T10:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "Room C7.201",
+      "status": "COMPLETED",
+      "outcome": "Agreed to answer student emails within two working days and to hold weekly office hours.",
+      "completedAt": "2026-05-10T11:00:00.000Z",
+      "flagsAtMeeting": [
+        {
+          "code": "LOW_OVERALL",
+          "value": 2.3
+        },
+        {
+          "code": "LOW_RESPONSIVENESS",
+          "value": 1.7
+        }
+      ]
+    },
+    {
+      "participantRole": "ADVISOR",
+      "advisor": "nourhan.ahmed@guc.edu.eg",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-09T10:00:00.000Z",
+      "mode": "ONLINE",
+      "status": "PENDING",
+      "flagsAtMeeting": [
+        {
+          "code": "LOW_OVERALL",
+          "value": 2.8
+        },
+        {
+          "code": "LOW_RESPONSIVENESS",
+          "value": 2.3
+        }
+      ]
+    },
+    {
+      "participantRole": "STUDENT",
+      "feedback": "hazem-unresponsive",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-10T11:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "Coordinator office, C3.110",
+      "status": "TIME_PROPOSED",
+      "proposedAt": "2026-12-11T13:00:00.000Z"
+    },
+    {
+      "participantRole": "ADVISOR",
+      "advisor": "kirollos.emad@guc.edu.eg",
+      "feedback": "layla-other",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-01T12:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "",
+      "status": "CONFIRMED"
+    },
+    {
+      "participantRole": "ADVISOR",
+      "advisor": "mariam.fahmy@guc.edu.eg",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-11-30T10:00:00.000Z",
+      "mode": "ONLINE",
+      "status": "COMPLETED",
+      "outcome": "Agreed to review schedules within three days.",
+      "completedAt": "2026-11-30T11:00:00.000Z",
+      "flagsAtMeeting": []
+    },
+    {
+      "participantRole": "ADVISOR",
+      "advisor": "hadwa.hassan@guc.edu.eg",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-02T12:00:00.000Z",
+      "mode": "ONLINE",
+      "status": "COMPLETED",
+      "outcome": "Went over the lab requirements for each major.",
+      "completedAt": "2026-12-02T13:00:00.000Z",
+      "flagsAtMeeting": []
+    }
+  ]
+}

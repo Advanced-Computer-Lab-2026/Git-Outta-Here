@@ -14,14 +14,17 @@ university-advising-system/server/
 │   ├── db.js                             # MongoDB connection and database configuration
 │   └── env.js                            # Environment variable management
 ├── constants/                            # Shared constants (status values from the requirements)
+│   ├── examSlots.js                      # The midterm and final exam slots and their pairing (Req. 168, 169)
 │   └── statuses.js                       # Status values copied from requirements.xlsx (workflow, swap, slot-change, settlement, schedule)
 ├── controllers/                          # Request handlers (orchestrate services and responses)
 │   ├── activityController.js             # Handles activity history and logging requests
 │   ├── advisorController.js              # Manages advisor-student assignments and advisor profiles
+│   ├── advisorFeedbackController.js      # Reqs 153-160 advisor ratings, feedback, Coordinator meetings, dashboard and history
 │   ├── authController.js                 # Handles user login, registration, and password resets
 │   ├── calendarController.js             # Handles Google Calendar OAuth connection and schedule synchronization (Req. 116)
 │   ├── courseController.js               # CRUD operations for academic courses
 │   ├── deferredChargeController.js       # Deferred extra-hours charges added to the next installment (Req. 92, 94, 97, 98)
+│   ├── examScheduleController.js         # Exam schedules: build, publish, vote, decide, history (Req. 166-183)
 │   ├── exitExamController.js             # Handles exit exam applications and approvals
 │   ├── extraHoursController.js           # Manages requests for extra academic hours
 │   ├── graduationController.js           # Logic for graduation plans and tracking
@@ -54,12 +57,18 @@ university-advising-system/server/
 │   ├── AcademicTerm.js                   # Schema for academic terms (e.g., Fall 2026)
 │   ├── ActivityLog.js                    # Newer activity-log schema with scheduleSnapshot (not loaded at runtime, see ActivityLog above)
 │   ├── Advisor.js                        # Schema for advisor-specific data
+│   ├── AdvisorFeedback.js                # Req 154 positive feedback or problem report about the assigned advisor
+│   ├── AdvisorRating.js                  # Req 153 one rating per student per term (four criteria, 1-5, optional comment)
 │   ├── CalendarIntegration.js            # Schema for encrypted third-party calendar OAuth links
 │   ├── Course.js                         # Schema for course definitions
 │   ├── CourseOffering.js                 # Schema for courses offered in a specific term
 │   ├── CourseSlot.js                     # Schema for specific time slots of a course
+│   ├── CoordinatorMeeting.js             # Reqs 155-156, 160 Coordinator meeting with an advisor or a student, outcome and improvement
 │   ├── DeferredCharge.js                 # Schema for pending payments
 │   ├── DraftSchedule.js                  # Schema for advising draft schedules (Req. 62-82)
+│   ├── ExamSchedule.js                   # Schema for an exam schedule: working copy, published versions, voting, decisions (Req. 166-183)
+│   ├── ExamScheduleLog.js                # Schema for the history of exam schedule changes (API only)
+│   ├── ExamVote.js                       # Schema for a student's vote on an exam schedule (Req. 178)
 │   ├── ExitExamRequest.js                # Schema for graduation exit exam requests
 │   ├── ExtraHoursRequest.js              # Schema for extra hours requests
 │   ├── GraduationPlan.js                 # Schema for tracking a student's path to graduation
@@ -85,10 +94,12 @@ university-advising-system/server/
 ├── routes/                               # API endpoint definitions (map URLs to controllers)
 │   ├── activityRoutes.js                 # Routes for /api/activity
 │   ├── advisorRoutes.js                  # Routes for /api/advisor
+│   ├── advisorFeedbackRoutes.js          # Routes for /api/advisor-feedback (Reqs 153-160)
 │   ├── authRoutes.js                     # Routes for /api/auth
 │   ├── calendarRoutes.js                 # Routes for /api/calendar
 │   ├── courseRoutes.js                   # Routes for /api/courses
 │   ├── deferredChargeRoutes.js           # Routes for /api/deferred-charges
+│   ├── examScheduleRoutes.js             # Routes for /api/exam-schedules (Req. 166-183)
 │   ├── exitExamRoutes.js                 # Routes for /api/exit-exam
 │   ├── extraHoursRoutes.js               # Routes for /api/extra-hours
 │   ├── graduationRoutes.js               # Routes for /api/graduation
@@ -116,6 +127,7 @@ university-advising-system/server/
 ├── services/                             # Core business logic used by controllers
 │   ├── advisingReminderService.js        # Req. 121 advising-deadline reminder evaluation, mail + notification, scheduler
 │   ├── advisingService.js                # Advising schedule building, validation, processing and reopening
+│   ├── advisorFeedbackService.js         # Reqs 153-160 averages, measures, Needs attention flags, meetings, improvement check
 │   ├── authService.js                    # Logic for password hashing and token generation
 │   ├── calendarService.js                # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js                   # Sends transactional emails via SMTP
@@ -126,6 +138,7 @@ university-advising-system/server/
 │   ├── meetingReminderService.js         # Reminder preferences and the timed meeting jobs (every minute)
 │   ├── meetingRules.js                   # Shared rules of office hours and meetings
 │   ├── meetingService.js                 # Booking, changes, cancellation and records of meetings (Req. 150-155)
+│   ├── examScheduleRules.js              # Pure rules of the exam schedules: placing, pairing, swaps, checks, results (Req. 168-172, 181)
 │   ├── notificationService.js            # Dispatch/retrieval of user + advisor notifications (Reqs 117/119/121)
 │   ├── notificationTemplates.js          # Pure message builders for every Req. 117/119/120/121 notification type
 │   ├── offeringService.js                # Logic for managing course availability
@@ -141,6 +154,7 @@ university-advising-system/server/
 │   ├── summerRequestService.js           # Add summer course requests (Req. 142-144)
 │   ├── summerRules.js                    # Summer term settings, phases, eligibility and price
 │   ├── summerSchedulerService.js         # Timed Summer events: notices, seat releases, warnings (every minute)
+│   ├── examVotingService.js              # Closes exam voting at its deadline and sends the exam notices (Req. 173, 174, 179, 180)
 │   ├── summerSeating.js                  # Pure choice of a clash-free group (Req. 137)
 │   ├── summerVotingService.js            # Summer voting and vote totals (Req. 130, 132, 136)
 │   ├── swapExpiryService.js              # Expires open whole-schedule swaps after the swap deadline, expiration scheduler (Req. 6, 38)

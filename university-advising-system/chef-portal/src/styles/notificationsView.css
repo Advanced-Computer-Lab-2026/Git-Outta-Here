@@ -1,0 +1,236 @@
+.notifications-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+  color: #1e1b13;
+  font-family: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.notifications-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+.notifications-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.notifications-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.notifications-page__list > li + li {
+  border-top: 1px solid #e6dfcc;
+}
+
+.notifications-page__item {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.notifications-page__item:hover,
+.notifications-page__item:focus-visible {
+  background: #faf3e5;
+}
+
+.notifications-page__item:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: -2px;
+}
+
+/* Unread dot: solid olive. Read dot: hollow outline. No yellow. */
+.notifications-page__status {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  margin-top: 9px;
+  border: 1px solid #cdc6b4;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.notifications-page__item.is-unread .notifications-page__status {
+  border-color: #6d5e0f;
+  background: #6d5e0f;
+}
+
+.notifications-page__copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-right: 20px;
+  box-sizing: border-box;
+  gap: 6px;
+}
+
+.notifications-page__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  min-height: 28px;
+}
+
+.notifications-page__title {
+  color: #1e1b13;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.notifications-page__item.is-unread .notifications-page__title {
+  font-weight: 650;
+}
+
+.notifications-page__time {
+  color: #7c7767;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Per-row mark-as-read tick. */
+.notifications-page__mark-read {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.notifications-page__mark-read:hover {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+}
+
+.notifications-page__mark-read:focus-visible {
+  outline: 2px solid #6d5e0f;
+  outline-offset: 2px;
+}
+
+.notifications-page__message {
+  display: block;
+  width: 100%;
+  color: #7c7767;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* "Mark all as read" in the toolbar — same size as the primary CTA buttons. */
+.notifications-page__toolbar .notifications-page__mark-all {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.notifications-page__empty {
+  display: flex;
+  min-height: 320px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 44px 36px;
+  border: 1px solid #cdc6b4;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+  box-shadow: none;
+}
+
+/* Empty-state icon: outlined circle with an olive checkmark. No fill = no yellow. */
+.notifications-page__empty-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border: 1px solid #cdc6b4;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #6d5e0f;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.notifications-page__empty h3,
+.notifications-page__empty p {
+  margin: 0;
+}
+
+.notifications-page__empty h3 {
+  color: #1e1b13;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.notifications-page__empty p {
+  margin-top: 10px;
+  color: #7c7767;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .notifications-page__item {
+    gap: 12px;
+    padding: 12px 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .notifications-page__item {
+    flex-wrap: wrap;
+  }
+}

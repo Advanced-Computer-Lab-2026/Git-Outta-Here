@@ -1,4 +1,4 @@
-// Requirements: 16, 17, 118, 129 — academic terms
+// Requirements: 16, 17, 118, 129, 166 — academic terms
 
 const mongoose = require('mongoose');
 
@@ -17,6 +17,15 @@ const SummerSettingsSchema = new mongoose.Schema({
   registrationReminderSentAt: { type: Date, default: null },
   registrationEndNotifiedAt: { type: Date, default: null },
   finalizedAt: { type: Date, default: null },
+}, { _id: false });
+
+// Req. 166 — the dates by which the Coordinator must publish the draft and the final version of the Midterms and of the
+// Finals exam schedule. All optional: a schedule without a date has no deadline.
+const ExamDatesSchema = new mongoose.Schema({
+  midtermDraft: { type: Date, default: null },
+  midtermFinal: { type: Date, default: null },
+  finalsDraft: { type: Date, default: null },
+  finalsFinal: { type: Date, default: null },
 }, { _id: false });
 
 // Academic terms, semester codes, registration windows, and active state
@@ -60,6 +69,9 @@ const AcademicTermSchema = new mongoose.Schema({
   // Deadlines (Actions blocked after these dates)
   advisingDeadline: { type: Date, required: true },
   scheduleSwapDeadline: { type: Date, required: true },
+
+  // Req. 166 — exam schedule submission dates (draft and final version, Midterms and Finals).
+  examDates: { type: ExamDatesSchema, default: undefined },
 
   // Req. 118 — end-of-term probation evaluation stamp.
   // Set once the term's `termEnd` has passed and every advising student's

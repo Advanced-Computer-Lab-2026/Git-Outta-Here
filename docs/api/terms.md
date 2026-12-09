@@ -20,10 +20,18 @@ Creates and maintains the academic terms (Winter, Spring, Summer) with their dat
   "teachingEnd": "2026-12-31T00:00:00.000Z",
   "advisingDeadline": "2026-09-30T00:00:00.000Z",
   "scheduleSwapDeadline": "2026-10-15T00:00:00.000Z",
+  "examDates": {
+    "midtermDraft": "2026-10-12T23:59:59.000Z",
+    "midtermFinal": "2026-10-26T23:59:59.000Z",
+    "finalsDraft": null,
+    "finalsFinal": null
+  },
   "probationEvaluatedAt": null,
   "probationEvaluatedCount": 0
 }
 ```
+
+`examDates` (Req. 166) is optional: the dates by which the Coordinator publishes the draft and the final version of the Midterms and of the Finals exam schedule (see [exam_schedules.md](exam_schedules.md)). Each is a date or `null` (no deadline). They must fall inside the term and be in the order midtermDraft, midtermFinal, finalsDraft, finalsFinal (a date sent alone is compared with the ones already saved), otherwise `400`. A request that does not send `examDates` leaves them as they are.
 A Summer term (`termType: "SUMMER"`, set from the name) also has:
 ```json
 {
