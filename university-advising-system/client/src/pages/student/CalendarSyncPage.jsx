@@ -88,12 +88,12 @@ export default function CalendarSyncPage() {
         setStatus(response.data);
         showSuccess(
           isStudent
-            ? 'Your calendar is linked. Choose Synchronize schedule to copy your classes into it.'
+            ? 'Your calendar is linked. Choose Sync schedule to copy your classes into it.'
             : 'Your calendar is linked. Your upcoming meetings are added to it.',
           'Google Calendar connected'
         );
       } catch (err) {
-        showError(err.response?.data?.message || 'Google did not complete the connection. Choose Connect Google Calendar to try again.', 'Could not connect');
+        showError(err.response?.data?.message || 'Google did not complete the connection. Choose Connect to try again.', 'Could not connect');
       } finally {
         setBusy(null);
         setLoading(false);
@@ -291,14 +291,54 @@ export default function CalendarSyncPage() {
         <>
           <section className="acct-card calendar-sync__card" aria-label="Calendar">
             <div className="calendar-sync__head">
-              <h3 className="calendar-sync__title">Google Calendar</h3>
-              <StatusText tone={connectionTone}>{connectionLabel}</StatusText>
+              <div className="calendar-sync__heading">
+                <h3 className="calendar-sync__title">Google Calendar</h3>
+                <StatusText tone={connectionTone}>{connectionLabel}</StatusText>
+              </div>
+              <div className="calendar-sync__actions">
+                {connected ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn calendar-sync__danger"
+                      onClick={() => setConfirmingDisconnect(true)}
+                      disabled={busy !== null}
+                    >
+                      {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
+                    </button>
+                    {preview && (
+                      <button
+                        type="button"
+                        className="btn calendar-sync__primary"
+                        onClick={handleSync}
+                        disabled={syncDisabled}
+                        title={preview.readyToSync ? undefined : preview.reason || undefined}
+                      >
+                        {busy === 'sync' ? 'Syncing…' : 'Sync schedule'}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn calendar-sync__primary"
+                    onClick={handleConnect}
+                    disabled={!configured || busy !== null}
+                  >
+                    {busy === 'connect' ? 'Redirecting…' : needsReauth ? 'Reconnect' : 'Connect'}
+                  </button>
+                )}
+                {/* The calendar file (.ics) needs no account, so it is always next to the main button. */}
+                {preview && (
+                  <DownloadIconButton
+                    onClick={handleExport}
+                    disabled={busy !== null || !preview.readyToSync}
+                    title="Download calendar file (.ics)"
+                    label="Download your schedule as a calendar file"
+                  />
+                )}
+              </div>
             </div>
-            <p className="calendar-sync__intro">
-              {!hasMeetings && 'Sync with Google Calendar or download your classes as a calendar file and import it into any calendar app.'}
-              {hasMeetings && 'A connected calendar receives your meetings with their reminders. Without it, download the calendar file from each meeting.'}
-              {hasMeetings && isStudent && preview && ' Your class schedule can also be synchronized or downloaded here.'}
-            </p>
 
             {connected && (
               <dl className="calendar-sync__facts">
@@ -332,51 +372,6 @@ export default function CalendarSyncPage() {
                 {status?.lastSyncError || 'Try again in a moment.'}
               </Message>
             )}
-
-            <div className="calendar-sync__actions">
-              {connected ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn calendar-sync__danger"
-                    onClick={() => setConfirmingDisconnect(true)}
-                    disabled={busy !== null}
-                  >
-                    {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}
-                  </button>
-                  {preview && (
-                    <button
-                      type="button"
-                      className="btn calendar-sync__primary"
-                      onClick={handleSync}
-                      disabled={syncDisabled}
-                      title={preview.readyToSync ? undefined : preview.reason || undefined}
-                    >
-                      {busy === 'sync' ? 'Synchronizing…' : 'Synchronize schedule'}
-                    </button>
-                  )}
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="btn calendar-sync__primary"
-                  onClick={handleConnect}
-                  disabled={!configured || busy !== null}
-                >
-                  {busy === 'connect' ? 'Redirecting…' : needsReauth ? 'Reconnect Google Calendar' : 'Connect Google Calendar'}
-                </button>
-              )}
-              {/* The calendar file (.ics) needs no account, so it is always next to the main button. */}
-              {preview && (
-                <DownloadIconButton
-                  onClick={handleExport}
-                  disabled={busy !== null || !preview.readyToSync}
-                  title="Download calendar file (.ics)"
-                  label="Download your schedule as a calendar file"
-                  className="icon-btn--outlined calendar-sync__download"
-                />
-              )}
-            </div>
           </section>
 
           {preview && (

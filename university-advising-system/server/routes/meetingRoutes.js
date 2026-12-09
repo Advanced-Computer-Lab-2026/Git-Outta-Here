@@ -30,8 +30,6 @@ router.get('/:meetingId/reschedule-slots', controller.getRescheduleSlots);
 router.get('/:meetingId/calendar.ics', controller.downloadCalendarFile);
 router.post('/:meetingId/cancel', controller.cancel);
 router.post('/:meetingId/change-requests', controller.requestChange);
-router.post('/:meetingId/change-requests/decision', controller.decideChange);
-router.delete('/:meetingId/change-requests', controller.withdrawChange);
 router.put('/:meetingId/record', staff, controller.record);
 
 module.exports = router;

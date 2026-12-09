@@ -81,6 +81,8 @@ const EVENT = Object.freeze({
   // Reqs. 150–154 — meeting lifecycle events.
   BOOKED: 'BOOKED',
   CHANGE_REQUESTED: 'CHANGE_REQUESTED',
+  RESCHEDULED: 'RESCHEDULED',
+  SWITCHED: 'SWITCHED',
   DECLINED: 'DECLINED',
   FOLLOW_UP: 'FOLLOW_UP',
   // Reqs. 179, 180, 183 — exam schedule events.

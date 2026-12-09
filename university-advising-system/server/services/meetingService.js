@@ -33,17 +33,12 @@ function accessOf(actor, meeting, student, now) {
   const isParticipant = isGuest || isHost;
   const canView = isParticipant || assigned || actor.role === 'COORDINATOR';
   const canChange = isParticipant && meeting.status === 'Scheduled' && meeting.startsAt > now;
-  const request = meeting.changeRequest;
-  const mine = request ? same(request.requestedBy, actor.id) : false;
   return {
     isGuest,
     isHost,
     isParticipant,
     canView,
     canChange,
-    canRequestChange: canChange && !request,
-    canDecide: canChange && Boolean(request) && !mine,
-    canWithdrawRequest: canChange && mine,
     canRecord: isHost && meeting.status === 'Scheduled' && meeting.startsAt <= now,
     canSeeNotes: canView && actor.role !== 'STUDENT',
   };
@@ -97,17 +92,25 @@ function summaryView(meeting, names, student, access, now) {
     guest: { ...person(meeting.guest, meeting.guestRole), studentId: student?.studentId || null },
     // The other person, as seen by whoever is looking.
     withName: names.get(String(hostSide ? meeting.guest : meeting.host)) || '—',
-    changePending: Boolean(meeting.changeRequest),
-    needsMyAnswer: access.canDecide,
   };
 }
 
+/**
+ * The other mode, and why it cannot be chosen when it cannot. Online needs the host's calendar; in person needs an
+ * office, which the host can name when the time has none.
+ */
+async function switchOptionOf(meeting, access, slot) {
+  const mode = meeting.mode === 'online' ? 'in_person' : 'online';
+  let reason = '';
+  if (mode === 'online' && !(await calendarService.isConnected(meeting.host))) reason = 'Online needs the host to connect Google Calendar.';
+  if (mode === 'in_person' && !slot?.location && !access.isHost) reason = 'This time has no office location, so only the host can switch it.';
+  return { mode, available: !reason, reason, needsLocation: mode === 'in_person' && access.isHost && !slot?.location };
+}
+
 async function detailView(actor, meeting, student, access, now) {
-  const request = meeting.changeRequest;
-  const ids = [meeting.host, meeting.guest, meeting.cancelledBy, request?.requestedBy, ...meeting.history.map((h) => h.by)];
+  const ids = [meeting.host, meeting.guest, meeting.cancelledBy, ...meeting.history.map((h) => h.by)];
   const names = await namesFor(ids);
   const slot = await OfficeHourSlot.findById(meeting.slot).select('location').lean();
-  const otherMode = meeting.mode === 'online' ? 'in_person' : 'online';
   return {
     ...summaryView(meeting, names, student, { ...access, actorId: actor.id }, now),
     timezone: rules.TIMEZONE,
@@ -115,21 +118,7 @@ async function detailView(actor, meeting, student, access, now) {
     meetStatus: meeting.meetStatus,
     cancelledByName: meeting.status === 'Cancelled' ? names.get(String(meeting.cancelledBy)) || 'The system' : null,
     cancelReason: meeting.cancelReason,
-    changeRequest: request ? {
-      type: request.type,
-      requestedByName: names.get(String(request.requestedBy)) || '—',
-      requestedByMe: same(request.requestedBy, actor.id),
-      startsAt: request.startsAt,
-      endsAt: request.endsAt,
-      mode: request.mode,
-      location: request.location,
-      needsLocation: access.canDecide && access.isHost && request.mode === 'in_person' && !request.location,
-    } : null,
-    switchOption: access.canRequestChange ? {
-      mode: otherMode,
-      available: otherMode === 'in_person' || await calendarService.isConnected(meeting.host),
-      needsLocation: otherMode === 'in_person' && access.isHost && !slot?.location,
-    } : null,
+    switchOption: access.canChange ? await switchOptionOf(meeting, access, slot) : null,
     attendance: access.canSeeNotes || access.isGuest ? meeting.attendance : null,
     notes: access.canSeeNotes ? meeting.notes : undefined,
     followUps: meeting.followUps.map((f) => ({ id: String(f._id), text: f.text, dueDate: f.dueDate, status: f.status })),
@@ -140,9 +129,6 @@ async function detailView(actor, meeting, student, access, now) {
       isHost: access.isHost,
       isParticipant: access.isParticipant,
       canChange: access.canChange,
-      canRequestChange: access.canRequestChange,
-      canDecide: access.canDecide,
-      canWithdrawRequest: access.canWithdrawRequest,
       canRecord: access.canRecord,
       canSeeNotes: access.canSeeNotes,
     },
@@ -280,8 +266,6 @@ async function applyCancel(meeting, { by, reason, slotStatus, now }) {
   const claimed = await Meeting.updateOne({ _id: meeting._id, status: 'Scheduled' }, { $set: { status: 'Cancelled' } });
   if (!claimed.modifiedCount) return null;
   const fresh = await Meeting.findById(meeting._id);
-  if (fresh.changeRequest?.slot) await releaseSlot(fresh.changeRequest.slot);
-  fresh.changeRequest = null;
   fresh.cancelledBy = by;
   fresh.cancelReason = reason;
   fresh.cancelledAt = now;
@@ -314,7 +298,19 @@ async function rescheduleSlots(userId, meetingId, now = new Date()) {
   return officeHours.openSlots([meeting.host], now);
 }
 
-async function rescheduleRequest(actor, meeting, body, now) {
+/**
+ * Moves a meeting to another time, in memory: the new time is booked and the old one released. A time the host asked to
+ * leave is withdrawn, otherwise it can be booked again (like a cancellation).
+ */
+async function moveTo(meeting, { slot, startsAt, endsAt }, movedBy, now) {
+  const oldSlot = meeting.slot;
+  Object.assign(meeting, { slot, startsAt, endsAt, timeSetAt: now, reminders: [] });
+  await OfficeHourSlot.updateOne({ _id: slot }, { $set: { status: 'Booked', meeting: meeting._id } });
+  await releaseSlot(oldSlot, same(movedBy, meeting.host) ? 'Withdrawn' : 'Open');
+}
+
+// Req. 151 — either side moves the meeting to another open time of the host at once; the other is told.
+async function reschedule(actor, meeting, body, now) {
   const target = await OfficeHourSlot.findById(rules.requireId(body.slotId, 'Office hour time')).lean();
   if (!target || !same(target.host, meeting.host)) fail(404, 'Office hour time not found.');
   if (target.status !== 'Open' || target.startsAt <= now) fail(409, 'This time is no longer available.');
@@ -329,16 +325,32 @@ async function rescheduleRequest(actor, meeting, body, now) {
       fail(409, 'One of you already has a meeting at the new time.');
     }
   }
-  // The new time is held so nobody else books it while the answer is awaited.
-  const held = await OfficeHourSlot.updateOne({ _id: target._id, status: 'Open' }, { $set: { status: 'Held', meeting: meeting._id } });
-  if (!held.modifiedCount) fail(409, 'This time is no longer available.');
-  return {
-    type: 'RESCHEDULE', requestedBy: actor.id, slot: target._id, startsAt: target.startsAt, endsAt: target.endsAt,
-    mode, location: mode === 'in_person' ? target.location : '', createdAt: now,
-  };
+  const claimed = await OfficeHourSlot.updateOne({ _id: target._id, status: 'Open' }, { $set: { status: 'Booked', meeting: meeting._id } });
+  if (!claimed.modifiedCount) fail(409, 'This time is no longer available.');
+  // Nothing may have changed the meeting since it was read.
+  const fresh = await Meeting.findOne({ _id: meeting._id, status: 'Scheduled', slot: meeting.slot });
+  if (!fresh) {
+    await releaseSlot(target._id);
+    fail(409, 'This meeting was just changed. Reload it and try again.');
+  }
+  const previous = fresh.startsAt;
+  await moveTo(fresh, { slot: target._id, startsAt: target.startsAt, endsAt: target.endsAt }, actor.id, now);
+  fresh.mode = mode;
+  fresh.location = mode === 'in_person' ? target.location : '';
+  fresh.revision += 1;
+  fresh.calendarAttempts = 0;
+  addHistory(fresh, 'Rescheduled', actor.id, `${modeLabel(mode)}, ${formatDateTime(target.startsAt)}`);
+  await fresh.save();
+
+  const synced = await calendar.syncMeeting(fresh._id);
+  await notices.toUser(otherSide(synced, actor.id), templates.meetingRescheduled({
+    name: actor.user.fullName, previous: formatDateTime(previous), when: formatDateTime(synced.startsAt),
+    mode: modeLabel(synced.mode), where: calendar.whereText(synced),
+  }), synced);
 }
 
-async function switchRequest(actor, meeting, access, body, now) {
+// Req. 151 — either side switches between online and in person at once; the other is told.
+async function switchMode(actor, meeting, access, body, now) {
   const { mode } = body;
   if (!['online', 'in_person'].includes(mode) || mode === meeting.mode) fail(400, 'Choose the other meeting mode.');
   let location = '';
@@ -349,157 +361,53 @@ async function switchRequest(actor, meeting, access, body, now) {
   } else {
     const slot = await OfficeHourSlot.findById(meeting.slot).select('location').lean();
     location = slot?.location || '';
-    // The host knows the office; when the time has none, the host gives it now or on accepting.
-    if (access.isHost) {
-      location = cleanText(body.location || location, 120, 'An office location', { required: true });
-    }
+    // The host knows the office and may name it; the other side can only use the one the time has.
+    if (access.isHost) location = cleanText(body.location || location, 120, 'An office location', { required: true });
+    else if (!location) fail(409, 'This time has no office location, so only the host can switch it to in person.');
   }
-  return { type: 'SWITCH', requestedBy: actor.id, mode, location, createdAt: now };
-}
-
-const changeText = (request) => (request.type === 'RESCHEDULE'
-  ? `move it to ${formatDateTime(request.startsAt)} (${modeLabel(request.mode)})`
-  : `switch it to ${modeLabel(request.mode)}`);
-
-// Req. 151 — a reschedule or a mode switch waits for the other side's answer.
-async function requestChange(userId, meetingId, body, now = new Date()) {
-  const { actor, meeting, access } = await load(userId, meetingId, now);
-  assertChangeable(access);
-  if (!CHANGE_REQUEST_TYPES.includes(body.type)) fail(400, 'Choose to reschedule or to switch the mode.');
-  if (meeting.changeRequest) fail(409, 'A change is already waiting for an answer.');
-  const request = body.type === 'RESCHEDULE'
-    ? await rescheduleRequest(actor, meeting, body, now)
-    : await switchRequest(actor, meeting, access, body, now);
-
-  const saved = await Meeting.findOneAndUpdate(
-    { _id: meeting._id, status: 'Scheduled', changeRequest: null },
-    { $set: { changeRequest: request }, $push: { history: { action: 'Change requested', by: actor.id, at: now, detail: changeText(request) } } },
-    { new: true }
-  );
-  if (!saved) {
-    if (request.slot) await releaseSlot(request.slot);
-    fail(409, 'A change is already waiting for an answer.');
-  }
-  await notices.toUser(otherSide(saved, actor.id), templates.meetingChangeRequested({
-    name: actor.user.fullName, when: formatDateTime(saved.startsAt), change: changeText(request),
-  }), saved);
-  return getOne(userId, meetingId, now);
-}
-
-/** Removes the pending request and frees the time it held. Returns the request, or null when someone was faster. */
-async function takeRequest(meeting) {
-  const before = await Meeting.findOneAndUpdate(
-    { _id: meeting._id, status: 'Scheduled', 'changeRequest.createdAt': meeting.changeRequest.createdAt },
-    { $set: { changeRequest: null } }
-  );
-  return before ? before.changeRequest : null;
-}
-
-async function checkAccept(meeting, access, body, now) {
-  const request = meeting.changeRequest;
-  if (request.mode === 'online' && !(await calendarService.isConnected(meeting.host))) {
-    fail(409, 'This cannot be accepted: the host has no connected Google Calendar for an online meeting.');
-  }
-  let { location } = request;
-  if (request.mode === 'in_person' && !location) {
-    if (!access.isHost) fail(409, 'The host has to give the office location.');
-    location = cleanText(body.location, 120, 'An office location', { required: true });
-  }
-  if (request.type === 'RESCHEDULE') {
-    if (request.startsAt <= now) fail(409, 'The requested time has already passed.');
-    for (const userId of [meeting.host, meeting.guest]) {
-      // eslint-disable-next-line no-await-in-loop
-      if (await rules.isBusy(userId, request.startsAt, request.endsAt, meeting._id)) {
-        fail(409, 'One of you already has a meeting at the requested time.');
-      }
-    }
-  }
-  return location;
-}
-
-// Req. 151 — the other side accepts or declines.
-async function decideChange(userId, meetingId, body, now = new Date()) {
-  const { actor, meeting, access } = await load(userId, meetingId, now);
-  assertChangeable(access);
-  if (!meeting.changeRequest) fail(409, 'No change is waiting for an answer.');
-  if (!access.canDecide) fail(403, 'The other person has to answer your request.');
-  if (!['accept', 'decline'].includes(body.decision)) fail(400, 'Choose accept or decline.');
-  const accepting = body.decision === 'accept';
-  const location = accepting ? await checkAccept(meeting, access, body, now) : '';
-
-  const request = await takeRequest(meeting);
-  if (!request) fail(409, 'This request was already answered.');
-  const requester = request.requestedBy;
-  const fresh = await Meeting.findById(meeting._id);
-
-  if (!accepting) {
-    if (request.slot) await releaseSlot(request.slot);
-    addHistory(fresh, 'Change declined', actor.id, changeText(request));
-    await fresh.save();
-    await notices.toUser(requester, templates.meetingChangeDeclined({ name: actor.user.fullName, when: formatDateTime(fresh.startsAt) }), fresh);
-    return getOne(userId, meetingId, now);
-  }
-
-  if (request.type === 'RESCHEDULE') {
-    const oldSlot = fresh.slot;
-    fresh.slot = request.slot;
-    fresh.startsAt = request.startsAt;
-    fresh.endsAt = request.endsAt;
-    fresh.timeSetAt = now;
-    fresh.reminders = [];
-    await OfficeHourSlot.updateOne({ _id: request.slot }, { $set: { status: 'Booked', meeting: fresh._id } });
-    // Like a cancellation: a time the host asked to leave is withdrawn, otherwise it can be booked again.
-    await releaseSlot(oldSlot, same(requester, fresh.host) ? 'Withdrawn' : 'Open');
-  }
-  fresh.mode = request.mode;
-  fresh.location = request.mode === 'in_person' ? location : '';
+  const fresh = await Meeting.findOne({ _id: meeting._id, status: 'Scheduled', mode: meeting.mode, slot: meeting.slot });
+  if (!fresh) fail(409, 'This meeting was just changed. Reload it and try again.');
+  fresh.mode = mode;
+  fresh.location = location;
   fresh.revision += 1;
   fresh.calendarAttempts = 0;
-  addHistory(fresh, request.type === 'RESCHEDULE' ? 'Rescheduled' : 'Mode switched', actor.id,
-    `${modeLabel(fresh.mode)}, ${formatDateTime(fresh.startsAt)}`);
+  addHistory(fresh, 'Mode switched', actor.id, `${modeLabel(mode)}, ${formatDateTime(fresh.startsAt)}`);
   await fresh.save();
 
   const synced = await calendar.syncMeeting(fresh._id);
-  await notices.toUser(requester, templates.meetingChangeAccepted({
+  await notices.toUser(otherSide(synced, actor.id), templates.meetingModeSwitched({
     name: actor.user.fullName, when: formatDateTime(synced.startsAt), mode: modeLabel(synced.mode), where: calendar.whereText(synced),
   }), synced);
-  return getOne(userId, meetingId, now);
 }
 
-// Req. 151 — the requester takes the request back.
-async function withdrawChange(userId, meetingId, now = new Date()) {
+// Req. 151 — a reschedule or a mode switch takes effect at once.
+async function changeMeeting(userId, meetingId, body, now = new Date()) {
   const { actor, meeting, access } = await load(userId, meetingId, now);
   assertChangeable(access);
-  if (!access.canWithdrawRequest) fail(409, 'You have no pending request to withdraw.');
-  const request = await takeRequest(meeting);
-  if (!request) fail(409, 'This request was already answered.');
-  if (request.slot) await releaseSlot(request.slot);
-  await Meeting.updateOne({ _id: meeting._id }, { $push: { history: { action: 'Change withdrawn', by: actor.id, at: now, detail: changeText(request) } } });
-  await notices.toUser(otherSide(meeting, actor.id), templates.meetingChangeClosed({
-    name: actor.user.fullName, when: formatDateTime(meeting.startsAt), reason: 'was withdrawn',
-  }), meeting);
+  if (!CHANGE_REQUEST_TYPES.includes(body.type)) fail(400, 'Choose to reschedule or to switch the mode.');
+  if (body.type === 'RESCHEDULE') await reschedule(actor, meeting, body, now);
+  else await switchMode(actor, meeting, access, body, now);
   return getOne(userId, meetingId, now);
 }
 
-// Req. 151 — a request nobody answered before either time started lapses.
-async function expireRequests(now = new Date()) {
-  const due = await Meeting.find({
-    status: 'Scheduled',
-    changeRequest: { $ne: null },
-    $or: [{ startsAt: { $lte: now } }, { 'changeRequest.startsAt': { $ne: null, $lte: now } }],
-  });
-  for (const meeting of due) {
+/**
+ * Changes no longer wait for approval. A request saved before that is dropped: the meeting stays as it was, a held time
+ * is freed and whoever asked is told.
+ */
+async function closeLeftoverRequests(now = new Date()) {
+  const left = await Meeting.find({ changeRequest: { $ne: null } });
+  for (const meeting of left) {
+    const request = meeting.changeRequest;
     // eslint-disable-next-line no-await-in-loop
-    const request = await takeRequest(meeting);
-    if (!request) continue;
+    const taken = await Meeting.updateOne({ _id: meeting._id, changeRequest: { $ne: null } }, { $set: { changeRequest: null } });
+    if (!taken.modifiedCount) continue;
     // eslint-disable-next-line no-await-in-loop
     if (request.slot) await releaseSlot(request.slot);
-    // eslint-disable-next-line no-await-in-loop
-    await Meeting.updateOne({ _id: meeting._id }, { $push: { history: { action: 'Change expired', at: now, detail: changeText(request) } } });
+    if (meeting.status !== 'Scheduled' || meeting.startsAt <= now) continue;
     // eslint-disable-next-line no-await-in-loop
     await notices.toUser(request.requestedBy, templates.meetingChangeClosed({
       // eslint-disable-next-line no-await-in-loop
-      name: await nameOf(otherSide(meeting, request.requestedBy)), when: formatDateTime(meeting.startsAt), reason: 'was not answered in time',
+      name: await nameOf(otherSide(meeting, request.requestedBy)), when: formatDateTime(meeting.startsAt),
     }), meeting);
   }
 }
@@ -594,6 +502,6 @@ async function calendarFile(userId, meetingId, now = new Date()) {
 }
 
 module.exports = {
-  list, getOne, followUps, book, cancel, rescheduleSlots, requestChange, decideChange, withdrawChange,
-  expireRequests, cancelInvalid, record, calendarFile,
+  list, getOne, followUps, book, cancel, rescheduleSlots, changeMeeting,
+  closeLeftoverRequests, cancelInvalid, record, calendarFile,
 };

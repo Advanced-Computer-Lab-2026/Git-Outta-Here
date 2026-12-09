@@ -46,6 +46,7 @@ const MeetingSchema = new mongoose.Schema(
     location: { type: String, default: '' },
     reason: { type: String, required: true, trim: true, maxlength: 500 },
     status: { type: String, enum: MEETING_STATUSES, default: 'Scheduled' },
+    // Only set on meetings saved when changes waited for approval; the meeting jobs clear it.
     changeRequest: { type: ChangeRequestSchema, default: null },
 
     cancelledBy: ref('User', { default: null }),

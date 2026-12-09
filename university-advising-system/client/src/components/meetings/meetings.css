@@ -7,17 +7,59 @@
   min-width: 0;
 }
 
-/* The tabs of the Office Hours page sit on the page, not in a card, so they start at the page edge. */
-.meetings > .acct-tabs {
-  padding: 0;
+/* The tab row of the Office Hours page sits on the page, with the tab's main button at its right end. */
+.meetings__tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  border-bottom: 1px solid #cdc6b4;
 }
 
-.meetings__toolbar {
+.meetings__tabbar > .acct-tabs {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.meetings__tabactions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.meetings__tabactions:empty {
+  padding: 0;
+}
+
+/* The main button of these views: olive, like Apply Filters. */
+.btn.meetings__primary {
+  gap: 8px;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
+}
+
+.btn.meetings__primary:hover:not(:disabled) {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
+.meetings__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.meetings__heading {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .meetings__note {
@@ -35,6 +77,10 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.meetings__tabactions .meetings__link {
+  font-size: 14px;
 }
 
 .meetings__link:hover {
@@ -73,8 +119,8 @@
 .meetings__card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: 12px;
+  padding: 16px;
 }
 
 .meetings__head {
@@ -105,40 +151,108 @@
   gap: 12px;
 }
 
-.meetings__buttons .icon-btn {
-  width: 40px;
-  height: 40px;
-  margin-right: auto;
+.meetings__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
 }
 
-.meetings__buttons .btn.meetings__danger {
-  border-color: #ba1a1a;
-  background: #ffffff;
-  color: #93000a;
+.meetings__icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.meetings__buttons .btn.meetings__danger:hover:not(:disabled) {
-  border-color: #93000a;
-  background: #ffdad6;
-  color: #410002;
+.meetings__card .acct-grid.meetings__facts {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
-.meetings__list {
+/* ---------- History bubbles ---------- */
+
+.meetings__history {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.meetings__list li {
+.meetings__history li {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
+  max-width: min(100%, 520px);
+}
+
+.meetings__bubble {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 16px;
+  border-radius: 16px 16px 16px 4px;
+  background: #f4eddf;
   color: #1e1b13;
   font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.meetings__bubble span::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- Follow-up actions ---------- */
+
+.meetings__followups {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meetings__followups li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid #cdc6b4;
+}
+
+.meetings__followup-text {
+  display: block;
+  color: #1e1b13;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.meetings__followup-due {
+  display: block;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+.meetings__followup-title {
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.meetings__subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meetings__followup-table .data-table td {
+  font-size: 15px;
 }
 
 .meetings__text {
@@ -223,6 +337,29 @@
   overflow-y: auto;
 }
 
+.meetings-form__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.meetings-reminders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.meetings-reminders__custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meetings-reminders__custom .meetings-field {
+  width: 120px;
+}
+
 .meetings-form__check {
   display: flex;
   align-items: center;
@@ -255,10 +392,6 @@
 }
 
 @media (max-width: 640px) {
-  .meetings__card {
-    padding: 16px;
-  }
-
   .meetings-followup {
     grid-template-columns: minmax(0, 1fr);
   }

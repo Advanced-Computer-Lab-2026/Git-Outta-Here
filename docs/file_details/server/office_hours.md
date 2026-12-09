@@ -13,7 +13,7 @@ Contract: [`docs/api/meetings.md`](../../api/meetings.md). Requirements and work
 | :--- | :--- |
 | `services/meetingRules.js` | Shared rules: `loadActor` (refuses Normal Students, Administrators and removed advisors), `bookableHostIds`, `isBusy`, date and text helpers. |
 | `services/officeHourService.js` | `listMine`, `publish`, `update`, `withdraw`, `openSlots` (online only while the host is connected), `listAvailable`. |
-| `services/meetingService.js` | Access rules, lists and detail views, `book` (atomic claim of the time), `cancel`, change requests (`requestChange`, `decideChange`, `withdrawChange`, `expireRequests`), `cancelInvalid`, `record`, `followUps`, `calendarFile`. |
+| `services/meetingService.js` | Access rules, lists and detail views, `book` (atomic claim of the time), `cancel`, `changeMeeting` (`reschedule` claims the new time and moves the meeting; `switchMode` changes the mode; both at once), `closeLeftoverRequests`, `cancelInvalid`, `record`, `followUps`, `calendarFile`. |
 | `services/meetingCalendarService.js` | `syncMeeting` (never throws; the host's event holds the Meet link), `retryPending`, `syncUserMeetings`, `removeUserEvents`, `buildIcs`. |
 | `services/meetingReminderService.js` | `getPreferences`, `setPreferences`, `sendReminders` (each claimed before sending), `runMeetingJobs(now)`; `startScheduler` runs it every minute (never in tests). |
 | `services/meetingNotificationService.js` | `toUser`: in-app notice, and email unless turned off; failures are logged, never thrown. |

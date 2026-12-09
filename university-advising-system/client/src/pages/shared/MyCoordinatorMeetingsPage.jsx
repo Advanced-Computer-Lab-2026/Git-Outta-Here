@@ -1,5 +1,5 @@
 // Requirement 156: the advisor or advising student sees Coordinator meetings, accepts them or proposes another time.
-// Meetings cannot be declined. Layout matches the student Extra Hours list: filter chips with counts, the table under them.
+// Meetings cannot be declined. Underlined tabs with counts, like Office Hours, with the table under them.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Table from '../../components/common/Table/Table';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
@@ -40,7 +40,7 @@ export default function MyCoordinatorMeetingsPage({ service = advisorFeedbackSer
     const isPast = (m) => m.status === 'COMPLETED' || new Date(m.scheduledAt).getTime() < now;
     return {
       upcoming: list.filter((m) => !isPast(m)).sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)),
-      past: list.filter(isPast),
+      past: list.filter(isPast).sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt)),
     };
   }, [meetings, now]);
 
@@ -112,13 +112,14 @@ export default function MyCoordinatorMeetingsPage({ service = advisorFeedbackSer
 
   return (
     <div className="af-page">
-      <div className="af-chips" role="group" aria-label="Upcoming or past meetings">
+      <div className="af-tabs" role="tablist" aria-label="Upcoming or past meetings">
         {[{ key: 'upcoming', label: 'Upcoming', count: upcoming.length }, { key: 'past', label: 'Past', count: past.length }].map((t) => (
           <button
             key={t.key}
             type="button"
-            className={tab === t.key ? 'chip is-active' : 'chip'}
-            aria-pressed={tab === t.key}
+            role="tab"
+            className={tab === t.key ? 'af-tab is-active' : 'af-tab'}
+            aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
           >
             {t.label} ({t.count})

@@ -474,19 +474,16 @@ const meetingCancelled = ({ name, when, reason }) =>
   build(TYPE.MEETING, EVENT.CANCELLED, 'Meeting cancelled',
     `The meeting with ${name} on ${when} was cancelled.${reason ? ` Reason: ${reason}` : ''}`);
 
-const meetingChangeRequested = ({ name, when, change }) =>
-  build(TYPE.MEETING, EVENT.CHANGE_REQUESTED, 'A meeting change needs your answer',
-    `${name} asks to ${change}, for your meeting on ${when}. Accept or decline it on the meeting page.`);
+const meetingRescheduled = ({ name, previous, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.RESCHEDULED, 'Meeting rescheduled',
+    `${name} moved your meeting of ${previous}. It is now ${mode} on ${when}. ${where}`);
 
-const meetingChangeAccepted = ({ name, when, mode, where }) =>
-  build(TYPE.MEETING, EVENT.ACCEPTED, 'Meeting changed', `${name} accepted the change. Your meeting is now ${mode} on ${when}. ${where}`);
+const meetingModeSwitched = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.SWITCHED, 'Meeting mode switched', `${name} switched your meeting on ${when} to ${mode}. ${where}`);
 
-const meetingChangeDeclined = ({ name, when }) =>
-  build(TYPE.MEETING, EVENT.DECLINED, 'Meeting change declined', `${name} declined the change. Your meeting on ${when} stays as it was.`);
-
-const meetingChangeClosed = ({ name, when, reason }) =>
+const meetingChangeClosed = ({ name, when }) =>
   build(TYPE.MEETING, EVENT.WITHDRAWN, 'Meeting change closed',
-    `The requested change to your meeting with ${name} on ${when} ${reason}. The meeting stays as it was.`);
+    `Changes no longer wait for approval, so your pending request about your meeting with ${name} on ${when} was closed. The meeting stays as it was.`);
 
 const meetingReminder = ({ name, when, mode, where }) =>
   build(TYPE.MEETING, EVENT.REMINDER, 'Meeting reminder', `Reminder: your ${mode} meeting with ${name} is on ${when}. ${where}`);
@@ -639,9 +636,8 @@ module.exports = {
   meetingBooked,
   meetingBookingConfirmed,
   meetingCancelled,
-  meetingChangeRequested,
-  meetingChangeAccepted,
-  meetingChangeDeclined,
+  meetingRescheduled,
+  meetingModeSwitched,
   meetingChangeClosed,
   meetingReminder,
   meetingFollowUps,

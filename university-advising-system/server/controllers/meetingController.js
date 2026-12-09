@@ -44,14 +44,8 @@ exports.getRescheduleSlots = handle(async (req) => ({ data: await meetings.resch
 // Req. 151
 exports.requestChange = handle(async (req) => ({
   status: 201,
-  data: await meetings.requestChange(req.user.id, req.params.meetingId, body(req)),
+  data: await meetings.changeMeeting(req.user.id, req.params.meetingId, body(req)),
 }));
-
-// Req. 151
-exports.decideChange = handle(async (req) => ({ data: await meetings.decideChange(req.user.id, req.params.meetingId, body(req)) }));
-
-// Req. 151
-exports.withdrawChange = handle(async (req) => ({ data: await meetings.withdrawChange(req.user.id, req.params.meetingId) }));
 
 // Req. 154
 exports.record = handle(async (req) => ({ data: await meetings.record(req.user.id, req.params.meetingId, body(req)) }));

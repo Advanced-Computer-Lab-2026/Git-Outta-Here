@@ -50,7 +50,7 @@ const SUMMER_REGISTRATION_STATUSES = ['Waitlisted', 'Pending_Payment', 'Paid', '
 const SUMMER_SEAT_STATUSES = ['Pending_Payment', 'Paid'];
 const SUMMER_ACTIVE_STATUSES = ['Waitlisted', ...SUMMER_SEAT_STATUSES];
 
-// Reqs. 149–151: a published office hour time. Held means a pending reschedule request is keeping it.
+// Reqs. 149–151: a published office hour time. Held is only found on data from when a reschedule waited for approval.
 const OFFICE_SLOT_STATUSES = ['Open', 'Held', 'Booked', 'Withdrawn'];
 const MEETING_STATUSES = ['Scheduled', 'Cancelled'];
 const MEETING_MODES = ['online', 'in_person'];

@@ -22,7 +22,7 @@ Publishing office hours, booking, changes, reminders, calendar files and records
 
 **Publish rules**: end after start, at most 60 minutes, in the future, not a Friday, a location when in person is offered, a connected calendar when online is offered (`409`), no overlap with own times (`409`), weekly repeat up to 26 weeks.
 
-**Time statuses**: `Open`, `Held` (by a pending reschedule), `Booked`, `Withdrawn`.
+**Time statuses**: `Open`, `Booked`, `Withdrawn` (`Held` only on data from when a reschedule waited for approval; the meeting jobs free it).
 
 ## Meetings
 
@@ -34,29 +34,27 @@ Publishing office hours, booking, changes, reminders, calendar files and records
 | 9 | `GET /follow-ups` (155) | Student | none | `[{ id, meetingId, meetingStartsAt, withName, text, dueDate, status }]` |
 | 10 | `GET /:meetingId/reschedule-slots` (151) | participants | none | Open times of the same host. |
 | 11 | `POST /:meetingId/cancel` (151) | participants | `{ reason }` (required from the host) | Cancels at once. A time the student gives up reopens; one the host gives up is withdrawn. |
-| 12 | `POST /:meetingId/change-requests` (151) | participants | `{ type: "RESCHEDULE", slotId, mode? }` or `{ type: "SWITCH", mode, location? }` | `201`. One pending request at a time; a reschedule holds the new time. |
-| 13 | `POST /:meetingId/change-requests/decision` (151) | the other participant | `{ decision: "accept" \| "decline", location? }` | Applies or drops the request. The host gives the location when a switch to in person has none. |
-| 14 | `DELETE /:meetingId/change-requests` (151) | the requester | none | Withdraws the request and frees the held time. |
-| 15 | `PUT /:meetingId/record` (154) | the host | `{ attendance: "Attended" \| "No-show" \| null, notes, followUps: [{ id?, text, dueDate, status: "Open" \| "Done" }] }` | From the start time, not when cancelled. New follow-ups notify the guest in app. |
-| 16 | `GET /:meetingId/calendar.ics` (153) | participants | none | `text/calendar` attachment with the caller's reminders as alarms; `METHOD:CANCEL` for a cancelled meeting. |
+| 12 | `POST /:meetingId/change-requests` (151) | participants | `{ type: "RESCHEDULE", slotId, mode? }` or `{ type: "SWITCH", mode, location? }` | `201`. Takes effect at once and notifies the other person. A reschedule reopens the old time, or withdraws it when the host moved the meeting. A switch to in person without an office on the time is for the host, who sends `location`; the guest gets `409`. `409` also when the time is taken or online is not available. |
+| 13 | `PUT /:meetingId/record` (154) | the host | `{ attendance: "Attended" \| "No-show" \| null, notes, followUps: [{ id?, text, dueDate, status: "Open" \| "Done" }] }` | From the start time, not when cancelled. New follow-ups notify the guest in app. |
+| 14 | `GET /:meetingId/calendar.ics` (153) | participants | none | `text/calendar` attachment with the caller's reminders as alarms; `METHOD:CANCEL` for a cancelled meeting. |
 
 Changes (11–14) need a `Scheduled` meeting that has not started.
 
-**Summary**: `{ id, startsAt, endsAt, mode, location, reason, status, displayStatus, host: { id, name, role }, guest: { id, name, role, studentId }, withName, changePending, needsMyAnswer }`. `status` is `Scheduled` or `Cancelled`; `displayStatus` is `Scheduled`, `Awaiting record`, `Attended`, `No-show` or `Cancelled`.
+**Summary**: `{ id, startsAt, endsAt, mode, location, reason, status, displayStatus, host: { id, name, role }, guest: { id, name, role, studentId }, withName }`. `status` is `Scheduled` or `Cancelled`; `displayStatus` is `Scheduled`, `Awaiting record`, `Attended`, `No-show` or `Cancelled`.
 
-**Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `changeRequest` (`{ type, requestedByName, requestedByMe, startsAt, endsAt, mode, location, needsLocation }` or `null`), `switchOption` (`{ mode, available, needsLocation }` or `null`), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRequestChange, canDecide, canWithdrawRequest, canRecord, canSeeNotes`).
+**Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `switchOption` (`{ mode, available, reason, needsLocation }` or `null`), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRecord, canSeeNotes`).
 
 ## Reminder preferences (152)
 
 | # | Method and path | Input | Returns |
 | :-- | :--- | :--- | :--- |
-| 17 | `GET /reminder-preferences` | none | `{ minutes, limits: { min: 5, max: 10080, count: 5 } }`; default `[1440, 60]`. |
-| 18 | `PUT /reminder-preferences` | `{ minutes: [..] }` whole numbers from 5 to 10080, at most 5; `[]` turns reminders off | As above. Upcoming calendar events are updated. |
+| 15 | `GET /reminder-preferences` | none | `{ minutes, limits: { min: 5, max: 10080, count: 5 } }`; default `[1440, 60]`. |
+| 16 | `PUT /reminder-preferences` | `{ minutes: [..] }` whole numbers from 5 to 10080, at most 5; `[]` turns reminders off | As above. Upcoming calendar events are updated. |
 
 ## Timed jobs
 
-`meetingReminderService` runs once a minute (not in tests): cancels upcoming meetings made invalid by a deactivation, a removed advisor or a reassignment; expires unanswered change requests; retries failed calendar updates (up to 5 times); sends due reminders once each.
+`meetingReminderService` runs once a minute (not in tests): cancels upcoming meetings made invalid by a deactivation, a removed advisor or a reassignment; closes change requests left from when changes waited for approval; retries failed calendar updates (up to 5 times); sends due reminders once each.
 
 ## Notifications
 
-Type `MEETING`: booked, cancelled, change requested, accepted, declined, withdrawn or expired, and reminders go in app and by email (template `MEETING_NOTICE`); new follow-up actions go in app only.
+Type `MEETING`: booked, cancelled, rescheduled, mode switched, and reminders go in app and by email (template `MEETING_NOTICE`); new follow-up actions go in app only.

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Dropdown from '../common/Dropdown/Dropdown';
+import { PlusIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
@@ -45,29 +46,30 @@ function Form({ saved, limits, onSaved }) {
   };
 
   return (
-    <div className="meetings-form">
-      {options.map((value) => (
-        <label key={value} className="meetings-form__check">
-          <input type="checkbox" checked={chosen.includes(value)} disabled={full && !chosen.includes(value)} onChange={() => toggle(value)} />
-          {reminderLabel(value)} before
-        </label>
-      ))}
-      <div className="meetings-form__row">
-        <label className="meetings-field">
-          Custom time before
-          <input type="number" min="1" step="1" value={amount} placeholder="e.g. 3" onChange={(event) => setAmount(event.target.value)} />
-        </label>
-        <div className="meetings-field">
-          <label htmlFor="reminder-unit">Unit</label>
-          <Dropdown id="reminder-unit" options={UNITS} value={unit} onChange={(value) => setUnit(Number(value))} />
+    <>
+      <div className="meetings__head">
+        <h3 className="meetings__title">Meeting reminders</h3>
+        <button type="button" className="btn btn--sm meetings__primary" disabled={!changed || busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+      </div>
+      <div className="meetings-reminders">
+        {options.map((value) => (
+          <label key={value} className="meetings-form__check">
+            <input type="checkbox" checked={chosen.includes(value)} disabled={full && !chosen.includes(value)} onChange={() => toggle(value)} />
+            {reminderLabel(value)} before
+          </label>
+        ))}
+        <div className="meetings-reminders__custom">
+          <div className="meetings-field">
+            <input type="number" min="1" step="1" value={amount} aria-label="Custom time before" placeholder="e.g. 3" onChange={(event) => setAmount(event.target.value)} />
+          </div>
+          <div className="meetings-field">
+            <Dropdown id="reminder-unit" options={UNITS} value={unit} onChange={(value) => setUnit(Number(value))} />
+          </div>
+          <button type="button" className="icon-btn" title="Add reminder" aria-label="Add reminder" disabled={!valid || full} onClick={add}><PlusIcon /></button>
         </div>
-        <button type="button" className="btn btn--outline" disabled={!valid || full} onClick={add}>Add</button>
       </div>
-      <p className="meetings__note">Up to {limits.count} reminders, from 5 minutes to 7 days before. Untick all of them to turn reminders off.</p>
-      <div className="meetings__buttons">
-        <button type="button" className="btn btn--primary" disabled={!changed || busy} onClick={save}>{busy ? 'Saving…' : 'Save Reminders'}</button>
-      </div>
-    </div>
+      <p className="meetings__note">Up to {limits.count}, from 5 minutes to 7 days before.</p>
+    </>
   );
 }
 
@@ -75,8 +77,6 @@ export default function ReminderPreferencesCard() {
   const { data, setData, error, reload } = useLoad(meetingService.getReminderPreferences, 'Your reminder times could not be loaded.');
   return (
     <section className="acct-card meetings__card" aria-label="Meeting reminders">
-      <h3 className="meetings__title">Meeting reminders</h3>
-      <p className="meetings__note">Sent by email and in the app, and used for the reminders of your connected calendar and calendar files.</p>
       {data
         ? <Form key={data.minutes.join()} saved={data.minutes} limits={data.limits} onSaved={setData} />
         : <LoadState error={error} reload={reload} label="reminders" />}

@@ -1,6 +1,6 @@
 /*
- * Calendar sync page: one card for adding the schedule to a calendar (Google Calendar, with the calendar file download
- * next to its main button), then the schedule that will be added.
+ * Calendar sync page: one compact card for Google Calendar (title and status on the left, its buttons and the calendar
+ * file download on the right), then the schedule that will be added.
  */
 
 .calendar-sync {
@@ -86,19 +86,34 @@
   overflow-wrap: anywhere;
 }
 
-/* The action sits at the bottom of the card, right aligned: Apply Filters shape (40px, 6px radius, 14px text). */
+.calendar-sync__card {
+  padding: 16px;
+}
+
+.calendar-sync__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .calendar-sync__actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
+}
+
+/* The empty card keeps its button at the bottom. */
+.calendar-sync__empty .calendar-sync__actions {
   margin-top: auto;
   padding-top: 4px;
 }
 
 .calendar-sync__actions .btn {
-  min-height: 40px;
-  padding: 0 20px;
+  min-height: 34px;
+  padding: 0 16px;
   border-radius: 6px;
   font-size: 14px;
 }
@@ -108,14 +123,6 @@
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: var(--color-on-ink);
-}
-
-/* The calendar file download: the bordered icon button, the same height as the buttons next to it. */
-.calendar-sync__actions .icon-btn.calendar-sync__download {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  background: #fff;
 }
 
 /* Disconnect: white with a red outline, like the destructive button of a dialog. */
@@ -139,21 +146,12 @@
 }
 
 @media (max-width: 520px) {
-  .calendar-sync__card,
   .calendar-sync__empty {
     padding: 16px;
   }
 
-  .calendar-sync__actions {
-    flex-direction: column-reverse;
-  }
-
-  .calendar-sync__actions .btn {
+  .calendar-sync__empty .calendar-sync__actions .btn {
     width: 100%;
-  }
-
-  .calendar-sync__actions .icon-btn.calendar-sync__download {
-    align-self: flex-end;
   }
 }
 

@@ -5,6 +5,7 @@
 | :--- | :--- | :--- |
 | `/student/office-hours`, `/advisor/office-hours`, `/coordinator/office-hours` | `components/meetings/OfficeHoursView.jsx` | tabs, selected by `?tab=` |
 | `/<role>/office-hours/:meetingId` | `components/meetings/MeetingDetails.jsx` | one meeting |
+| `/<role>/office-hours/:meetingId/reschedule` | `components/meetings/RescheduleView.jsx` | the host's open times; picking one moves the meeting |
 | `/advisor/calendar`, `/coordinator/calendar`, `/student/calendar` | `pages/student/CalendarSyncPage.jsx` | connection and reminders |
 | `/student/calendar/callback` | `routes/CalendarCallback.jsx` | forwards Google's one return address to the signed-in role's Calendar Sync page, keeping the query |
 
@@ -14,22 +15,26 @@
 | Role | Tabs |
 | :--- | :--- |
 | Advising Student | Book a Meeting, My Meetings, Follow-up Actions |
-| Advisor | Meetings, My Availability, Book a Coordinator |
+| Advisor | Meetings, My Availability, Book a Meeting |
 | Coordinator | My Meetings, My Availability, Advising Meetings (every student meeting, read-only) |
 
 ## Components (`components/meetings/`)
 | File | What it does |
 | :--- | :--- |
-| `AvailabilityTab.jsx` | My upcoming times in the shared table; publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, mode, location, weekly repeat); edit and withdraw icons in the Actions column. |
-| `BookingTab.jsx` | Open times; the booking dialog asks for the mode and a reason. |
+| `AvailabilityTab.jsx` | My upcoming times in the shared table; **Publish** (and, while not connected, **Connect Google Calendar**) sits on the tab row. Publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, two mode checkboxes In person and Online, location, weekly repeat); edit and withdraw icons in the Actions column. |
+| `BookingTab.jsx` | A student first sees **Upcoming meetings** (nearest first), then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. |
 | `MeetingsTab.jsx` | Search, the filter drawer (When, Status, Mode), filter tags, rows that open a meeting. |
 | `FollowUpsTab.jsx` | The student's follow-up actions, open ones first. |
-| `MeetingDetails.jsx` | Meeting card (facts, pending request, calendar file, cancel, switch, reschedule, accept, decline, withdraw), record card, history card. |
-| `MeetingDialogs.jsx` | Cancel, reschedule, switch and accept-with-location dialogs. |
-| `MeetingRecordCard.jsx` | The host's record form; read-only notes for other staff; follow-ups for the student. |
-| `ReminderPreferencesCard.jsx` | 24 hours, 1 hour and custom times; shown on Calendar Sync. |
+| `MeetingDetails.jsx` | Meeting card (name, status and the icons reschedule, switch mode, calendar file and cancel on one row; facts), record card, history card with one bubble per entry. |
+| `RescheduleView.jsx` | Open times of the host; a row or its icon opens a confirmation, which asks for the mode only when the time offers both. |
+| `MeetingDialogs.jsx` | Cancel and switch dialogs. |
+| `MeetingRecordCard.jsx` | The host's record form (Notes, follow-ups added with a plus icon); read-only notes for other staff; follow-ups for the student in larger text. |
+| `ReminderPreferencesCard.jsx` | 24 hours, 1 hour and custom times on one row, Save in the card head; shown on Calendar Sync. |
 | `LoadState.jsx` | Shared loading and retry states (`useLoad`). |
 | `meetings.css` | Styles of these views. |
+
+## Buttons
+The main buttons of these views are olive (`.btn.meetings__primary`); row and card actions are icon buttons (`components/common/Icons`). Calendar Sync keeps its Google Calendar title, status and buttons on one row.
 
 ## Service and utility
 - `services/meetingService.js`: the calls of [`docs/api/meetings.md`](../../api/meetings.md).

@@ -88,7 +88,7 @@ async function sendReminders(now = new Date()) {
 /** One pass over everything about meetings that happens by time. Safe to run repeatedly. */
 async function runMeetingJobs(now = new Date()) {
   await meetings.cancelInvalid(now);
-  await meetings.expireRequests(now);
+  await meetings.closeLeftoverRequests(now);
   await calendar.retryPending(now);
   return { reminders: await sendReminders(now) };
 }

@@ -27,12 +27,14 @@ export default function FollowUpsTab({ basePath }) {
   ];
 
   return (
-    <Table
-      columns={columns}
-      data={rows}
-      emptyMessage="You have no follow-up actions. Your advisor adds them after a meeting."
-      onRowClick={(row) => navigate(`${basePath}/office-hours/${row.meetingId}`)}
-      rowTitle="Open the meeting"
-    />
+    <div className="meetings__followup-table">
+      <Table
+        columns={columns}
+        data={rows}
+        emptyMessage="You have no follow-up actions. Your advisor adds them after a meeting."
+        onRowClick={(row) => navigate(`${basePath}/office-hours/${row.meetingId}`)}
+        rowTitle="Open the meeting"
+      />
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Dropdown from '../common/Dropdown/Dropdown';
 import DatePicker from '../common/DatePicker/DatePicker';
 import StatusText from '../common/StatusText/StatusText';
-import { TrashIcon } from '../common/Icons/Icons';
+import { PlusIcon, TrashIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
@@ -17,11 +17,13 @@ const dueText = (dueDate) => (dueDate ? `Due ${formatDay(`${dueDate}T12:00:00Z`)
 function FollowUpList({ items }) {
   if (!items.length) return <p className="meetings__note">No follow-up actions.</p>;
   return (
-    <ul className="meetings__list">
+    <ul className="meetings__followups">
       {items.map((item) => (
         <li key={item.id}>
-          <span>{item.text}</span>
-          <span className="meetings__sub">{dueText(item.dueDate)}</span>
+          <div>
+            <span className="meetings__followup-text">{item.text}</span>
+            <span className="meetings__followup-due">{dueText(item.dueDate)}</span>
+          </div>
           <StatusText tone={item.status === 'Done' ? 'active' : 'pending'}>{item.status}</StatusText>
         </li>
       ))}
@@ -57,10 +59,21 @@ function RecordForm({ meeting, onSaved }) {
         <Dropdown id="meeting-attendance" options={ATTENDANCE} value={attendance} onChange={setAttendance} />
       </div>
       <label className="meetings-field">
-        Notes (staff only)
+        Notes
         <textarea value={notes} maxLength={4000} placeholder="e.g. Reviewed the study plan and the elective options" onChange={(event) => setNotes(event.target.value)} />
       </label>
-      <span className="confirm-dialog__label">Follow-up actions</span>
+      <div className="meetings__subhead">
+        <span className="meetings__followup-title">Follow-up actions</span>
+        <button
+          type="button"
+          className="icon-btn"
+          title="Add follow-up"
+          aria-label="Add follow-up"
+          onClick={() => setItems((list) => [...list, { key: `new-${Date.now()}`, text: '', dueDate: null, status: 'Open' }])}
+        >
+          <PlusIcon />
+        </button>
+      </div>
       {items.map((item, index) => (
         <div key={item.key} className="meetings-followup">
           <label className="meetings-field">
@@ -81,11 +94,8 @@ function RecordForm({ meeting, onSaved }) {
         </div>
       ))}
       <div className="meetings__buttons">
-        <button type="button" className="btn btn--outline" onClick={() => setItems((list) => [...list, { key: `new-${Date.now()}`, text: '', dueDate: null, status: 'Open' }])}>
-          Add Follow-up
-        </button>
-        <button type="button" className="btn btn--primary" disabled={busy || items.some((item) => !item.text.trim())} onClick={save}>
-          {busy ? 'Saving…' : 'Save Record'}
+        <button type="button" className="btn meetings__primary" disabled={busy || items.some((item) => !item.text.trim())} onClick={save}>
+          {busy ? 'Saving…' : 'Save'}
         </button>
       </div>
     </div>

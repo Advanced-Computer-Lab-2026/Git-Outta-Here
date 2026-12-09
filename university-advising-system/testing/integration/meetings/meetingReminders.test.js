@@ -82,7 +82,6 @@ describe('Req. 152 — reminder preferences', () => {
     await jobs(at(first.data.startsAt, 24 * HOUR));
     const target = await m.slotFor(A.advisorMina.email, { startsIn: 4 * m.DAY });
     await api.post(`/api/meetings/${first.id}/change-requests`, t.ahmed, { type: 'RESCHEDULE', slotId: String(target._id) });
-    await api.post(`/api/meetings/${first.id}/change-requests/decision`, t.mina, { decision: 'accept' });
     expect((await jobs(at(target.startsAt, 24 * HOUR))).reminders).toBe(2);
     await api.post(`/api/meetings/${first.id}/cancel`, t.ahmed, {});
     expect((await jobs(at(target.startsAt, HOUR))).reminders).toBe(0);

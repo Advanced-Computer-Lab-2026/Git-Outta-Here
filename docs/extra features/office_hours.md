@@ -7,7 +7,7 @@ These requirements continue the numbering after 148, are also listed in `require
 1. An **Advisor** or **Coordinator** publishes office hour times (online, in person, or both) in **Office Hours → My Availability**.
 2. An **Advising Student** books a time of their assigned advisor; an **Advisor** books a time of a coordinator. They choose the mode and give a reason.
 3. The system adds the meeting to the connected Google Calendars (with a Google Meet link when online) and tells both sides.
-4. Before the meeting, either side may cancel, or ask to reschedule or to switch the mode. A request waits for the other side's answer.
+4. Before the meeting, either side may cancel, reschedule to another open time of the host, or switch the mode. Every change takes effect at once and the other side is told.
 5. Both sides are reminded at the times each of them chose.
 6. From the start time, the **host** records attendance or a no-show, notes and follow-up actions.
 7. The student sees their meeting history and follow-up actions.
@@ -17,7 +17,7 @@ These requirements continue the numbering after 148, are also listed in `require
 - **Who meets whom:** an Advising Student with their assigned advisor; an Advisor with a coordinator. Normal Students and Administrators have no meetings. Coordinators do not book.
 - **One time, one meeting:** a published time has any start and end up to 1 hour, is never on a Friday, and takes one booking.
 - **Timezone:** times are entered and shown in university time (`UNIVERSITY_TIMEZONE`, default `Africa/Cairo`).
-- **Online needs the host's Google Calendar:** publishing, booking, rescheduling, switching and accepting an online meeting all require it, because the Meet link is created in that calendar. A link is only ever the one Google returned. If Google fails, the booking stays with the link pending and is retried (at most 5 times).
+- **Online needs the host's Google Calendar:** publishing, booking, rescheduling, and switching to an online meeting all require it, because the Meet link is created in that calendar. A link is only ever the one Google returned. If Google fails, the booking stays with the link pending and is retried (at most 5 times).
 - **Privacy:** notes are seen by coordinators and the student's assigned advisor only. A student meeting stays with the student's current advisor.
 
 ## Requirements
@@ -26,7 +26,7 @@ These requirements continue the numbering after 148, are also listed in `require
 | :--- | :--- | :--- | :--- | :--- |
 | 149 | 1 | Advisor / Coordinator | publish my available office hour times, specifying if they are online, in person, or both | In-person times need an office location. At most 1 hour, in the future, not on a Friday, not overlapping my other times. A weekly repeat covers at most 26 weeks. An unbooked time can be edited or withdrawn. |
 | 150 | 116, 149 | Advising Student | book an available office hour slot, choose between online or in-person mode, and provide a reason | An online booking creates a calendar event with a Google Meet link; an in-person booking creates an event with the office location and no link. Overlapping meetings are refused. Advisors book coordinator times in the same way. |
-| 151 | 150 | Advising Student / Advisor / Coordinator | reschedule, cancel, or request to switch a booking between online and in-person | The other party is notified of every change (in app and by email). Cancelling takes effect at once; a host must give a reason. A reschedule or switch takes effect when accepted; a reschedule holds the new time meanwhile. A request not answered before either time starts expires. Deactivating an account, removing an advisor or reassigning the student cancels the upcoming meeting. |
+| 151 | 150 | Advising Student / Advisor / Coordinator | reschedule, cancel, or switch a booking between online and in-person | Every change takes effect at once and the other party is notified (in app and by email). A host must give a reason when cancelling. A reschedule moves the meeting to another open time of the same host. A switch to in person uses the office of the time; when it has none, only the host can switch, naming one. Deactivating an account, removing an advisor or reassigning the student cancels the upcoming meeting. |
 | 152 | 150 | Advising Student / Advisor / Coordinator | set my own flexible email reminder preferences for upcoming meetings | Default 24 hours and 1 hour. Up to 5 reminders, from 5 minutes to 7 days before; an empty list turns them off. Sent by email and in app, once each. A reminder whose time had passed when the meeting time or the preference was set is skipped. |
 | 153 | 116 | Advising Student / Advisor / Coordinator | receive calendar reminders via a connected Google Calendar, or download a calendar file | Connected on **Calendar Sync**. The events carry my reminder times and follow every change; disconnecting removes them. The `.ics` file of each meeting works with no Google account; the file of a cancelled meeting cancels the earlier entry. |
 | 154 | 149, 150 | Advisor / Coordinator | record notes, follow-up actions, attendance and no-shows for office hour and coordinator meetings | The host only, from the start time, never for a cancelled meeting. Attendance is Attended or No-show. Follow-ups have a text, an optional due date and Open or Done. |
