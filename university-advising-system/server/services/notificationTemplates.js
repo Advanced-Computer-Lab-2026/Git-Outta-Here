@@ -390,7 +390,7 @@ const summerVotingEndedAdmin = ({ term }) =>
 
 const summerVotingEndedCoordinator = ({ term }) =>
   build(TYPE.SUMMER_VOTING, EVENT.COMPLETED, `${term} voting has ended`,
-    `The ${term} vote totals are available in Summer Finalization.`,
+    `The ${term} vote totals are available in Summer Courses.`,
     { term });
 
 const summerRegistrationOpened = ({ term, deadline }) =>
@@ -405,7 +405,7 @@ const summerRegistrationReminder = ({ term, deadline }) =>
 
 const summerRegistrationEnded = ({ term }) =>
   build(TYPE.SUMMER_REGISTRATION, EVENT.COMPLETED, `${term} registration has closed`,
-    `Review ${term} enrolment and finalize the offerings in Summer Finalization.`,
+    `Review ${term} enrolment and finalize the offerings in Summer Courses.`,
     { term });
 
 const summerSeatWarning = ({ courseCode, deadline, amount }) =>

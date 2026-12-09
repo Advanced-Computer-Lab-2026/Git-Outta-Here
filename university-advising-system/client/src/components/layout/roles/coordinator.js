@@ -27,7 +27,7 @@ const navigationGroups = [
       { to: '/coordinator/office-hours', label: 'Office Hours' },
       { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
-       { to: '/coordinator/summer-finalize', label: 'Summer Finalization' },
+       { to: '/coordinator/summer-finalize', label: 'Summer Courses' },
     ],
   },
   {
