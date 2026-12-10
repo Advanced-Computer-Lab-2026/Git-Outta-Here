@@ -95,6 +95,9 @@ export default function StudentSummerRegistration() {
     );
   }
 
+  const hasPendingPayment = registrations.some((r) => r.status === 'Pending_Payment');
+  const hasPendingRequest = requests.some(r => r.status === 'AWAITING_ADVISOR' || r.status === 'PENDING');
+
   const register = async (offering, waitlist) => {
     setBusyId(offering.id);
     const code = offering.course.courseCode;
@@ -155,7 +158,7 @@ export default function StudentSummerRegistration() {
   const mine = registrations.filter((r) => LIVE.includes(r.status)
     || !registrations.some((other) => other !== r && String(other.offeringId) === String(r.offeringId) && LIVE.includes(other.status)));
 
-  // --- FIRST TABLE: Your Summer Courses ---
+  // --- FIRST TABLE: Your Summer Courses (Registrations) ---
   const registrationColumns = [
     {
       key: 'course',
@@ -206,7 +209,7 @@ export default function StudentSummerRegistration() {
     },
   ];
 
-  // --- SECOND TABLE: Open Courses ---
+  // --- SECOND TABLE: Open Courses (Offerings) ---
   const offeringColumns = [
     {
       key: 'course',
@@ -237,8 +240,9 @@ export default function StudentSummerRegistration() {
       key: 'status',
       title: 'Status',
       render: (_, offering) => {
-        // Determine the status label and tone for this offering
         const [tone, label] = REQUEST_STATUS[offering.requestStatus] || [];
+        
+        if (offering.state === 'CLASH' || offering.message?.toLowerCase().includes('clash')) return <StatusText tone="danger">Time clash</StatusText>;
         
         if (offering.state === 'REGISTERED') {
           const reg = registrations.find((r) => String(r.offeringId) === String(offering.id));
@@ -247,18 +251,14 @@ export default function StudentSummerRegistration() {
         }
         if (offering.state === 'WAITLISTED') return <StatusText tone="pending">On waiting list</StatusText>;
         if (offering.state === 'CLOSED') return <StatusText tone="muted">Registration closed</StatusText>;
-        if (offering.state === 'CLASH') return <StatusText tone="danger">Time clash</StatusText>;
         
         if (offering.state === 'OVER_LIMIT') {
           if (label && offering.requestStatus !== 'APPROVED') return <StatusText tone={tone}>{label}</StatusText>;
           if (onProbation) return <StatusText tone="muted">Over your limit</StatusText>;
-          return '—'; // Status for over-limit is handled by the action button
+          return '—';
         }
         
-        // If there is a request status (e.g., AWAITING_ADVISOR) but we haven't returned yet
         if (label) return <StatusText tone={tone}>{label}</StatusText>;
-
-        // Default to dash if no status applies
         return '—';
       },
     },
@@ -269,26 +269,22 @@ export default function StudentSummerRegistration() {
       render: (_, offering) => {
         const busy = busyId === offering.id;
         
-        if (['REGISTERED', 'WAITLISTED', 'CLOSED', 'CLASH'].includes(offering.state)) return '—';
+        if (offering.state === 'CLASH' || offering.message?.toLowerCase().includes('clash')) return '—';
+        if (['REGISTERED', 'WAITLISTED', 'CLOSED'].includes(offering.state)) return '—';
         
+        const isRequestPending = offering.requestStatus === 'AWAITING_ADVISOR' || offering.requestStatus === 'PENDING';
+        if (isRequestPending) return '—';
+
         if (offering.state === 'OVER_LIMIT') {
-          if (offering.requestStatus && offering.requestStatus !== 'APPROVED') return '—'; // Handled in status column
+          if (offering.requestStatus && offering.requestStatus !== 'APPROVED') return '—';
           if (onProbation) return '—';
+          
           return (
             <button 
               type="button" 
-              className="btn btn--sm" 
-              style={{
-                border: '1px solid #6d5e0f',
-                background: '#ffffff',
-                color: '#6d5e0f',
-                fontWeight: '600',
-                borderRadius: '6px',
-                padding: '6px 12px',
-                cursor: busy ? 'not-allowed' : 'pointer',
-                opacity: busy ? 0.6 : 1
-              }}
-              disabled={busy} 
+              className="btn btn--sm student-summer__btn-dark" 
+              disabled={busy || hasPendingPayment || hasPendingRequest} 
+              title={hasPendingRequest ? "You cannot request new courses while a request is pending" : (hasPendingPayment ? "Pay for your registered courses before requesting new ones" : "")}
               onClick={() => openRequest(offering)}
             >
               Request Course
@@ -300,18 +296,9 @@ export default function StudentSummerRegistration() {
           <div className="student-summer__actions">
             <button
               type="button"
-              className="btn btn--sm"
-              style={{
-                border: '1px solid #6d5e0f',
-                background: '#ffffff',
-                color: '#6d5e0f',
-                fontWeight: '600',
-                borderRadius: '6px',
-                padding: '6px 12px',
-                cursor: busy ? 'not-allowed' : 'pointer',
-                opacity: busy ? 0.6 : 1
-              }}
-              disabled={busy}
+              className="btn btn--sm student-summer__btn-dark"
+              disabled={busy || hasPendingRequest}
+              title={hasPendingRequest ? "You cannot register for new courses while a request is pending" : ""}
               onClick={() => register(offering, offering.state === 'FULL')}
             >
               {offering.state === 'FULL' ? 'Join Waiting List' : 'Register'}
@@ -337,6 +324,7 @@ export default function StudentSummerRegistration() {
           <p className="student-summer__note">
             {countedHours} of {term.maxSummerCreditHours} credit hours used.
             {onProbation ? ' Students on academic probation cannot request courses above the limit.' : ''}
+            {hasPendingPayment ? ' You must pay for your pending courses before you can request new ones above your limit.' : ''}
           </p>
           <Table columns={registrationColumns} data={mine} keyField="id" />
         </div>

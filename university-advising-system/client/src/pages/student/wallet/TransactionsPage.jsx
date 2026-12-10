@@ -407,7 +407,7 @@ export default function TransactionsPage() {
         ? (
           <>
             {value}
-            <span className="wallet-cell__meta wallet-cell__meta--block">Pay before {dateTime(req.summer.paymentDeadline)}</span>
+            {/* <span className="wallet-cell__meta wallet-cell__meta--block">Pay before {dateTime(req.summer.paymentDeadline)}</span> */}
           </>
         )
         : value),
