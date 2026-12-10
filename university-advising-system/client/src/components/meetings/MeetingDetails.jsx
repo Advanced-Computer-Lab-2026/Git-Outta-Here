@@ -1,19 +1,19 @@
-// Requirements: 150, 151, 153–155 — one meeting: how to attend, changes, calendar file, record and history
+// Requirements: 151, 153–155 — one meeting: how to attend, calendar file, record, follow-up actions and history
 
-import React, { useCallback, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import Message from '../common/Message/Message';
 import MessageSlot from '../common/Toast/MessageSlot';
 import StatusText from '../common/StatusText/StatusText';
 import DownloadIconButton from '../common/DownloadIconButton/DownloadIconButton';
-import { CalendarXIcon, MapPinIcon, RescheduleIcon, VideoIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
-import { MODE_LABELS, ROLE_LABELS, STATUS_TONES, formatWhen, saveBlob } from '../../utils/meetingFormat';
+import { MODE_LABELS, ROLE_LABELS, STATUS_TONES, formatDay, formatRange, formatTime, saveBlob } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
-import MeetingRecordCard from './MeetingRecordCard';
-import { CancelDialog, SwitchDialog } from './MeetingDialogs';
+import { MeetingFollowUps, MeetingRecord } from './MeetingRecordCard';
 import '../common/ProfileView/AccountProfileView.css';
+import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
+import '../common/ExtraHours/extraHoursFinancials.css';
 import './meetings.css';
 
 const Field = ({ label, children }) => (
@@ -34,13 +34,39 @@ function howToAttend(meeting) {
   );
 }
 
+const initials = (name) => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return `${parts[0][0]}${parts.length > 1 ? parts[parts.length - 1][0] : ''}`.toUpperCase();
+};
+
+/** The same look as the history of an extra hours financial record, the latest step first. */
+function History({ entries }) {
+  return (
+    <ul className="eh-financials__events meetings__history">
+      {[...entries].reverse().map((entry, index) => (
+        <li key={`${entry.at}-${index}`} className={`eh-financials__event${index === 0 ? ' is-latest' : ''}`}>
+          <span className="eh-financials__event-dot" aria-hidden="true" />
+          <div className="eh-financials__event-copy">
+            <div className="eh-financials__event-head">
+              <span className="eh-financials__event-title">{entry.action} · {entry.by}</span>
+              <time className="eh-financials__event-time" dateTime={entry.at}>{formatDay(entry.at)}, {formatTime(entry.at)}</time>
+            </div>
+            <p className="eh-financials__event-note">{entry.detail || '—'}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function MeetingDetails({ role }) {
   const { meetingId } = useParams();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const { showSuccess, showError } = useToast();
   const load = useCallback(() => meetingService.getOne(meetingId), [meetingId]);
   const { data: meeting, setData, error, reload } = useLoad(load, 'The meeting could not be loaded.');
-  const [dialog, setDialog] = useState('');
 
   if (!meeting) {
     return error ? (
@@ -52,11 +78,6 @@ export default function MeetingDetails({ role }) {
   }
 
   const { permissions } = meeting;
-  const done = (title, message) => (updated) => {
-    setDialog('');
-    setData(updated);
-    showSuccess(message, title);
-  };
 
   const download = async () => {
     try {
@@ -70,78 +91,72 @@ export default function MeetingDetails({ role }) {
   const people = permissions.isParticipant ? meeting.withName : `${meeting.guest.name} with ${meeting.host.name}`;
   const other = permissions.isHost ? meeting.guest : meeting.host;
   const about = permissions.isParticipant ? other.studentId || ROLE_LABELS[other.role] : meeting.guest.studentId;
-  const switchTo = meeting.switchOption && MODE_LABELS[meeting.switchOption.mode].toLowerCase();
+
+  const tabs = [
+    ['details', 'Meeting details'],
+    (permissions.canRecord || (permissions.canSeeNotes && (meeting.notes || meeting.attendance))) && ['record', 'Meeting record'],
+    (permissions.canRecord || meeting.followUps.length > 0) && ['follow-ups', 'Follow-up actions'],
+    ['history', 'History'],
+  ].filter(Boolean);
+  const tab = tabs.some(([id]) => id === params.get('tab')) ? params.get('tab') : 'details';
 
   return (
     <div className="acct-page meetings">
       <MessageSlot inline />
-      <section className="acct-card meetings__card" aria-label="Meeting">
-        <div className="meetings__head">
-          <div className="meetings__who">
-            <h3 className="meetings__title">{people}</h3>
-            <span className="meetings__sub">{about}</span>
-            <StatusText tone={STATUS_TONES[meeting.displayStatus]}>{meeting.displayStatus}</StatusText>
-          </div>
-          {permissions.isParticipant && (
-            <div className="meetings__icons">
-              {permissions.canChange && (
-                <>
-                  <button type="button" className="icon-btn" title="Reschedule" aria-label="Reschedule" onClick={() => navigate(`/${role}/office-hours/${meeting.id}/reschedule`)}>
-                    <RescheduleIcon />
-                  </button>
-                  {meeting.switchOption && (
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      title={meeting.switchOption.available ? `Switch to ${switchTo}` : meeting.switchOption.reason}
-                      aria-label={`Switch to ${switchTo}`}
-                      disabled={!meeting.switchOption.available}
-                      onClick={() => setDialog('switch')}
-                    >
-                      {meeting.switchOption.mode === 'online' ? <VideoIcon /> : <MapPinIcon />}
-                    </button>
-                  )}
-                </>
-              )}
-              <DownloadIconButton onClick={download} title="Download calendar file (.ics)" label="Download this meeting as a calendar file" />
-              {permissions.canChange && (
-                <button type="button" className="icon-btn is-danger" title="Cancel meeting" aria-label="Cancel meeting" onClick={() => setDialog('cancel')}>
-                  <CalendarXIcon />
-                </button>
-              )}
+      <article className="acct-card">
+        <div className="acct-identity acct-identity--in-card">
+          <div className="acct-identity__avatar" aria-hidden="true">{initials(permissions.isParticipant ? meeting.withName : meeting.guest.name)}</div>
+          <div className="acct-identity__copy slot-request__identity-copy">
+            <div className="slot-request__name-row">
+              <h3 className="acct-identity__name">{people}</h3>
+              <div className="meetings__icons">
+                <StatusText tone={STATUS_TONES[meeting.displayStatus]}>{meeting.displayStatus}</StatusText>
+                {/* A no-show has nothing left to put in a calendar. */}
+                {permissions.isParticipant && meeting.displayStatus !== 'No-show' && (
+                  <DownloadIconButton onClick={download} title="Download calendar file (.ics)" label="Download this meeting as a calendar file" />
+                )}
+              </div>
             </div>
-          )}
+            <p className="acct-identity__meta">{about}</p>
+          </div>
         </div>
-        <dl className="acct-grid meetings__facts">
-          <Field label="Date and time">{formatWhen(meeting.startsAt, meeting.endsAt)}</Field>
-          <Field label="Mode">{MODE_LABELS[meeting.mode]}</Field>
-          {howToAttend(meeting)}
-          <Field label="Reason">{meeting.reason}</Field>
-          {meeting.status === 'Cancelled' && (
-            <Field label="Cancelled by">{meeting.cancelledByName}{meeting.cancelReason ? `: ${meeting.cancelReason}` : ''}</Field>
-          )}
-        </dl>
-      </section>
 
-      <MeetingRecordCard key={meeting.id} meeting={meeting} onSaved={setData} />
-
-      <section className="acct-card meetings__card" aria-label="History">
-        <h3 className="meetings__title">History</h3>
-        <ol className="meetings__timeline">
-          {meeting.history.map((entry, index) => (
-            <li key={`${entry.at}-${index}`}>
-              <span className="meetings__step" aria-hidden="true"><span className="meetings__bubble">{index + 1}</span></span>
-              <strong>{entry.action}</strong>
-              <span className="meetings__stepdetail">{entry.detail}</span>
-              <span>{entry.by}</span>
-              <span className="meetings__sub">{formatWhen(entry.at, entry.at).split(' – ')[0]}</span>
-            </li>
+        <div className="acct-tabs" role="tablist" aria-label="Meeting sections">
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === tab}
+              className={`acct-tab${id === tab ? ' is-active' : ''}`}
+              onClick={() => setParams({ tab: id }, { replace: true })}
+            >
+              {label}
+            </button>
           ))}
-        </ol>
-      </section>
+        </div>
 
-      {dialog === 'cancel' && <CancelDialog meeting={meeting} onClose={() => setDialog('')} onDone={done('Meeting cancelled', 'The other person was told.')} />}
-      {dialog === 'switch' && <SwitchDialog meeting={meeting} onClose={() => setDialog('')} onDone={done('Meeting switched', 'The other person was told.')} />}
+        <div className="acct-panel" role="tabpanel">
+          {tab === 'details' && (
+            <dl className="acct-grid">
+              <Field label="Date">{formatDay(meeting.startsAt)}</Field>
+              <Field label="Time">{formatRange(meeting.startsAt, meeting.endsAt)}</Field>
+              <Field label="Mode">{MODE_LABELS[meeting.mode]}</Field>
+              {howToAttend(meeting)}
+              <Field label="Reason">{meeting.reason}</Field>
+              {meeting.status === 'Cancelled' && (
+                <Field label="Cancelled by">{meeting.cancelledByName}{meeting.cancelReason ? `: ${meeting.cancelReason}` : ''}</Field>
+              )}
+            </dl>
+          )}
+          {/* The record stays mounted while another tab is open, so what is typed and not saved is kept. */}
+          {tabs.some(([id]) => id === 'record') && (
+            <div hidden={tab !== 'record'}><MeetingRecord key={meeting.id} meeting={meeting} onSaved={setData} /></div>
+          )}
+          {tab === 'follow-ups' && <MeetingFollowUps meeting={meeting} onSaved={setData} />}
+          {tab === 'history' && <History entries={meeting.history} />}
+        </div>
+      </article>
     </div>
   );
 }

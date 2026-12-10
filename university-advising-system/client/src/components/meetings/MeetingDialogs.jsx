@@ -25,7 +25,7 @@ function useAction(run, onDone, fallback) {
 
 export function CancelDialog({ meeting, onClose, onDone }) {
   const [reason, setReason] = useState('');
-  const required = meeting.permissions.isHost;
+  const required = meeting.isHost;
   const { busy, error, act } = useAction(() => meetingService.cancel(meeting.id, reason.trim()), onDone, 'The meeting could not be cancelled.');
   return (
     <ConfirmDialog

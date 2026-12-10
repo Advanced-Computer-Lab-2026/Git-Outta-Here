@@ -2230,5 +2230,8 @@
  {"id": "TC-612", "req": "190", "type": "Positive", "pre": "A submitted action", "steps": "Run the job, then complete it", "expected": "The reviewer is reminded; none once completed", "priority": "High"},
  {"id": "TC-613", "req": "190", "type": "Negative", "pre": "Custom days, none, no due date, past due", "steps": "Run the job", "expected": "Only the chosen days send", "priority": "High"},
  {"id": "TC-614", "req": "190", "type": "Positive", "pre": "An open action with a due date", "steps": "Set 18:30, send invalid times, run the job around 18:30", "expected": "Invalid refused; sent only after 18:30", "priority": "High"},
- {"id": "TC-615", "req": "153", "type": "Positive", "pre": "An advisor with hosted and booked meetings", "steps": "Download all upcoming meetings, cancel one, download again", "expected": "Two entries then one; students and an empty list refused", "priority": "Medium"}
+ {"id": "TC-615", "req": "153", "type": "Positive", "pre": "An advisor with hosted and booked meetings", "steps": "Download all upcoming meetings, cancel one, download again", "expected": "Two entries then one; students and an empty list refused", "priority": "Medium"},
+ {"id": "TC-616", "req": "154", "type": "Negative", "pre": "A started meeting", "steps": "Save and reject with a past due date, then save an action that already has one", "expected": "New past dates refused; an existing one is kept", "priority": "High"},
+ {"id": "TC-617", "req": "154", "type": "Negative", "pre": "A started meeting", "steps": "Record No-show, then try Attended and Not recorded", "expected": "Both refused; notes can still change", "priority": "High"},
+ {"id": "TC-618", "req": "151", "type": "Positive", "pre": "An upcoming and a started meeting", "steps": "List the meetings", "expected": "Only the upcoming one can change and offers the other mode", "priority": "Medium"}
 ]

@@ -79,7 +79,7 @@ export default function BookingTab({ basePath, role }) {
   if (!data.hasHost) {
     return (
       <>
-        <UpcomingMeetings upcoming={upcoming} basePath={basePath} />
+        <UpcomingMeetings upcoming={upcoming} basePath={basePath} onChanged={reload} />
         <div className="meetings__empty">
           <p>{role === 'student' ? 'You have no assigned advisor yet, so there is nobody to book.' : 'There is no active coordinator to book.'}</p>
           <button type="button" className="btn meetings__primary" onClick={() => navigate(`${basePath}/notifications`)}>View Notifications</button>
@@ -116,7 +116,7 @@ export default function BookingTab({ basePath, role }) {
 
   return (
     <>
-      <UpcomingMeetings upcoming={upcoming} basePath={basePath} />
+      <UpcomingMeetings upcoming={upcoming} basePath={basePath} onChanged={reload} />
       <section className="meetings__section" aria-label="Open times">
         {upcoming.meetings.length > 0 && <h3 className="meetings__heading">Open times</h3>}
         <Table

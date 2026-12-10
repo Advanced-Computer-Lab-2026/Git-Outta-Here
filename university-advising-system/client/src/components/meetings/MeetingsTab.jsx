@@ -9,6 +9,7 @@ import { useSessionState } from '../../hooks/useSessionState';
 import { meetingService } from '../../services/meetingService';
 import { MODE_LABELS, STATUS_TONES, formatDay, formatRange, formatWhen } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
+import useMeetingActions from './MeetingActions';
 
 const asOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 const GROUPS = [
@@ -16,8 +17,8 @@ const GROUPS = [
   { key: 'status', label: 'Status', options: Object.keys(STATUS_TONES).map((value) => ({ value, label: value })) },
   { key: 'mode', label: 'Mode', options: asOptions(MODE_LABELS) },
 ];
-const EMPTY = { when: '', status: '', mode: '' };
-const asDraft = (applied) => Object.fromEntries(GROUPS.map(({ key }) => [key, applied[key] ? [applied[key]] : []]));
+const EMPTY = { when: '', status: '', mode: '', advisor: '' };
+const asDraft = (applied) => Object.fromEntries(Object.keys(EMPTY).map((key) => [key, applied[key] ? [applied[key]] : []]));
 
 /** scope: 'mine' | 'students' (the coordinator's read-only view of every student meeting). */
 export default function MeetingsTab({ basePath, scope = 'mine' }) {
@@ -28,8 +29,15 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
   const [filters, setFilters] = useSessionState(`${basePath}:meetings:${scope}:filters`, EMPTY);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => asDraft(EMPTY));
+  const { column: actions, dialogs } = useMeetingActions(basePath, reload);
 
   if (!data) return <LoadState error={error} reload={reload} label="meetings" />;
+
+  // The coordinator's view of all student meetings can also be narrowed to one advisor.
+  const advisors = [...new Map(data.map((m) => [m.host.id, m.host.name]))].sort((a, b) => a[1].localeCompare(b[1]));
+  const groups = scope === 'students'
+    ? [...GROUPS, { key: 'advisor', label: 'Advisor', options: advisors.map(([value, label]) => ({ value, label })) }]
+    : GROUPS;
 
   const now = Date.now();
   const upcoming = (m) => new Date(m.startsAt).getTime() > now;
@@ -38,16 +46,17 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
     .filter((m) => (!filters.when || (filters.when === 'upcoming') === upcoming(m))
       && (!filters.status || m.displayStatus === filters.status)
       && (!filters.mode || m.mode === filters.mode)
-      && (!term || [m.host.name, m.guest.name, m.guest.studentId, m.reason].some((v) => String(v || '').toLowerCase().includes(term))))
+      && (!filters.advisor || m.host.id === filters.advisor)
+      && (!term || [m.host.name, m.guest.name, m.guest.studentId].some((v) => String(v || '').toLowerCase().includes(term))))
     // Upcoming meetings first, the nearest at the top; then the past, the latest at the top.
     .sort((a, b) => {
       if (upcoming(a) !== upcoming(b)) return upcoming(a) ? -1 : 1;
       return (upcoming(a) ? 1 : -1) * (new Date(a.startsAt) - new Date(b.startsAt));
     });
 
-  const active = GROUPS.filter(({ key }) => filters[key]);
+  const active = groups.filter(({ key }) => filters[key]);
   const count = active.length + (term ? 1 : 0);
-  const canApply = GROUPS.some(({ key }) => (draft[key][0] || '') !== filters[key]);
+  const canApply = groups.some(({ key }) => (draft[key][0] || '') !== (filters[key] || ''));
   const clearAll = () => {
     setSearch('');
     setFilters(EMPTY);
@@ -55,17 +64,8 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
   };
 
   const columns = [
-    {
-      key: 'startsAt',
-      title: 'Date',
-      nowrap: true,
-      render: (_, m) => (
-        <>
-          {formatDay(m.startsAt)}
-          <span className="meetings__sub">{formatRange(m.startsAt, m.endsAt)}</span>
-        </>
-      ),
-    },
+    { key: 'startsAt', title: 'Date', nowrap: true, render: (value) => formatDay(value) },
+    { key: 'time', title: 'Time', nowrap: true, render: (_, m) => formatRange(m.startsAt, m.endsAt) },
     ...(scope === 'students'
       ? [
         { key: 'guest', title: 'Student', render: (guest) => <>{guest.name}<span className="meetings__sub">{guest.studentId}</span></> },
@@ -73,13 +73,14 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
       ]
       : [{ key: 'withName', title: 'With' }]),
     { key: 'mode', title: 'Mode', nowrap: true, render: (mode) => MODE_LABELS[mode] },
-    { key: 'reason', title: 'Reason', minWidth: 160 },
     {
       key: 'displayStatus',
       title: 'Status',
       nowrap: true,
       render: (status) => <StatusText tone={STATUS_TONES[status]}>{status}</StatusText>,
     },
+    // The coordinator only reads other people's meetings.
+    ...(scope === 'students' ? [] : [actions]),
   ];
 
   return (
@@ -87,7 +88,7 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
       <section className="filter-bar" aria-label="Meeting filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor={`meeting-search-${scope}`}>Search</label>
-          <input id={`meeting-search-${scope}`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, student ID or reason" autoComplete="off" />
+          <input id={`meeting-search-${scope}`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name or student ID" autoComplete="off" />
         </div>
         <div className="filter-bar__actions">
           <FilterTrigger count={count} onClick={() => { setDraft(asDraft(filters)); setOpen(true); }} />
@@ -96,10 +97,10 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
       <FilterDrawer
         isOpen={open}
         onClose={() => setOpen(false)}
-        groups={GROUPS}
+        groups={groups}
         selected={draft}
         onToggle={(key, value) => setDraft((current) => ({ ...current, [key]: current[key].includes(value) ? [] : [value] }))}
-        onApply={() => { setFilters(Object.fromEntries(GROUPS.map(({ key }) => [key, draft[key][0] || '']))); setOpen(false); }}
+        onApply={() => { setFilters(Object.fromEntries(Object.keys(EMPTY).map((key) => [key, draft[key][0] || '']))); setOpen(false); }}
         onClear={() => setDraft(asDraft(EMPTY))}
         canApply={canApply}
       />
@@ -127,6 +128,7 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
         onRowClick={(m) => navigate(`${basePath}/office-hours/${m.id}`)}
         rowTitle={(m) => `Open the meeting of ${formatWhen(m.startsAt, m.endsAt)}`}
       />
+      {dialogs}
     </>
   );
 }

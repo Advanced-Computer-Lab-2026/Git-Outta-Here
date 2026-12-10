@@ -205,7 +205,8 @@ university-advising-system/client/
 │   │   │   ├── LoadState.jsx                       # Loading and retry states of the meeting views
 │   │   │   ├── MeetingDetails.jsx                  # One meeting: facts, changes, calendar file, record, history
 │   │   │   ├── MeetingDialogs.jsx                  # Cancel and mode-switch dialogs
-│   │   │   ├── MeetingRecordCard.jsx               # Attendance, notes and follow-up actions
+│   │   │   ├── MeetingActions.jsx                  # Reschedule, switch and cancel icons of meeting tables
+│   │   │   ├── MeetingRecordCard.jsx               # Record and follow-up actions tabs of a meeting
 │   │   │   ├── meetings.css                        # Styles: meetings
 │   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
 │   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role

@@ -77,10 +77,10 @@ describe('Reqs. 186–188 — reviewing', () => {
     const { id, followUpId } = await assigned();
     await submit(t.ahmed, id, followUpId);
     expect((await review(t.mina, id, followUpId, { decision: 'reject' })).status).toBe(400);
-    const res = await review(t.mina, id, followUpId, { decision: 'reject', feedback: 'Two courses are missing', nextText: 'Send the full list', nextDueDate: '2027-02-01' });
+    const res = await review(t.mina, id, followUpId, { decision: 'reject', feedback: 'Two courses are missing', nextText: 'Send the full list', nextDueDate: m.futureDate(60) });
     expect(res.body.data.followUps).toEqual([
       expect.objectContaining({ id: followUpId, status: 'Rejected', feedback: 'Two courses are missing' }),
-      expect.objectContaining({ text: 'Send the full list', dueDate: '2027-02-01', status: 'Open' }),
+      expect.objectContaining({ text: 'Send the full list', dueDate: m.futureDate(60), status: 'Open' }),
     ]);
   });
 

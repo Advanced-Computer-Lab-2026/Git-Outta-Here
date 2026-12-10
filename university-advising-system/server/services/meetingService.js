@@ -170,11 +170,20 @@ async function list(userId, { scope = 'mine' } = {}, now = new Date()) {
   const students = await Student.find({ _id: { $in: meetings.map((m) => m.student).filter(Boolean) } })
     .select('studentId advisor').lean();
   const byId = new Map(students.map((s) => [String(s._id), s]));
-  return meetings.map((meeting) => {
+  const rows = meetings.map((meeting) => {
     const student = byId.get(String(meeting.student)) || null;
-    const access = accessOf(actor, meeting, student, now);
-    return summaryView(meeting, names, student, { ...access, actorId: actor.id }, now);
+    return { meeting, student, access: accessOf(actor, meeting, student, now) };
   });
+  // What the tables need for their reschedule, switch and cancel icons, read once for the meetings that can change.
+  const changeable = rows.filter((row) => row.access.canChange);
+  const slots = await OfficeHourSlot.find({ _id: { $in: changeable.map((row) => row.meeting.slot) } }).select('modes').lean();
+  const slotById = new Map(slots.map((slot) => [String(slot._id), slot]));
+  return Promise.all(rows.map(async ({ meeting, student, access }) => ({
+    ...summaryView(meeting, names, student, { ...access, actorId: actor.id }, now),
+    isHost: access.isHost,
+    canChange: access.canChange,
+    switchOption: access.canChange ? await switchOptionOf(meeting, slotById.get(String(meeting.slot))) : null,
+  })));
 }
 
 // ------------------------------------------------------------------ follow-ups
@@ -322,7 +331,7 @@ async function reviewFollowUp(userId, meetingId, followUpId, body, now = new Dat
     if (meeting.followUps.length >= MAX_FOLLOW_UPS) fail(409, `A meeting has at most ${MAX_FOLLOW_UPS} follow-up actions.`);
     next = {
       text: cleanText(body.nextText, 500, 'The new follow-up action', { required: true }),
-      dueDate: readDueDate(body.nextDueDate),
+      dueDate: readDueDate(body.nextDueDate, now),
     };
   }
   Object.assign(followUp, { status: decision.to, feedback, reviewedAt: now, ...(body.decision === 'meeting' && { linkedMeeting: null }) });
@@ -607,11 +616,14 @@ async function cancelInvalid(now = new Date()) {
 
 // ------------------------------------------------------------------ records
 
-function readDueDate(value) {
+/** A new or changed due date is today or later (university time); one an action already has may have passed. */
+function readDueDate(value, now, current = null) {
   const dueDate = value || null;
   if (dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate)))) {
     fail(400, 'A follow-up due date must be a date (YYYY-MM-DD).');
   }
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: rules.TIMEZONE }).format(now);
+  if (dueDate && dueDate !== current && dueDate < today) fail(400, 'A follow-up due date cannot be in the past.');
   return dueDate;
 }
 
@@ -619,7 +631,7 @@ function readDueDate(value) {
  * The record sets the open actions. One that was submitted or reviewed is kept as it is: its status changes only
  * through a submission or a review (Reqs. 184–188).
  */
-function readFollowUps(value, current) {
+function readFollowUps(value, current, now) {
   if (!Array.isArray(value) || value.length > MAX_FOLLOW_UPS) fail(400, `Follow-up actions must be a list of at most ${MAX_FOLLOW_UPS}.`);
   const known = new Map(current.map((f) => [String(f._id), f]));
   const next = value.map((item) => {
@@ -629,7 +641,7 @@ function readFollowUps(value, current) {
     return {
       ...(before && { _id: before._id, reminders: before.reminders }),
       text: cleanText(item?.text, 500, 'The text of a follow-up action', { required: true }),
-      dueDate: readDueDate(item.dueDate),
+      dueDate: readDueDate(item.dueDate, now, before?.dueDate),
     };
   });
   return [...next, ...[...known.values()].filter((f) => statusOf(f) !== 'Open').map((f) => f.toObject())];
@@ -642,8 +654,9 @@ async function record(userId, meetingId, body, now = new Date()) {
   if (!access.canRecord) fail(409, 'A meeting can be recorded once it has started, unless it was cancelled.');
   const attendance = body.attendance || null;
   if (attendance && !MEETING_ATTENDANCE.includes(attendance)) fail(400, 'Attendance is Attended or No-show.');
+  if (meeting.attendance && attendance !== meeting.attendance) fail(409, 'Attendance cannot be changed once it is recorded.');
   const notes = cleanText(body.notes, 4000, 'Notes');
-  const next = readFollowUps(body.followUps || [], meeting.followUps);
+  const next = readFollowUps(body.followUps || [], meeting.followUps, now);
   const added = next.filter((f) => !f._id).length;
 
   meeting.attendance = attendance;

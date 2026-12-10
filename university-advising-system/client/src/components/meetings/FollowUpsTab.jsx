@@ -48,7 +48,7 @@ export default function FollowUpsTab({ basePath, role }) {
       ]}
       data={rows}
       emptyMessage={emptyMessage}
-      onRowClick={(row) => navigate(`${basePath}/office-hours/${row.meetingId}`)}
+      onRowClick={(row) => navigate(`${basePath}/office-hours/${row.meetingId}?tab=follow-ups`)}
       rowTitle="Open the meeting"
     />
   );

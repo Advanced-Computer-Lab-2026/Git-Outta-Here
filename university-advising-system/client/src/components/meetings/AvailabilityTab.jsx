@@ -194,15 +194,15 @@ export default function AvailabilityTab({ role, basePath, actionsSlot }) {
       {actionsSlot && createPortal(
         <>
           {!data.calendarConnected && (
-            <button type="button" className="meetings__link" onClick={() => navigate(`${basePath}/calendar`)}>Connect Google Calendar</button>
+            <button type="button" className="btn btn--sm meetings__outline" onClick={() => navigate(`${basePath}/calendar`)}>Connect Google Calendar</button>
           )}
-          <button type="button" className="btn btn--sm meetings__primary" onClick={() => setEditing('new')}>
-            <PlusIcon /> Publish
+          <button type="button" className="icon-btn" title="Publish office hours" aria-label="Publish office hours" onClick={() => setEditing('new')}>
+            <PlusIcon size={20} />
           </button>
         </>,
         actionsSlot
       )}
-      {role === 'coordinator' && <UpcomingMeetings upcoming={upcoming} basePath={basePath} />}
+      {role === 'coordinator' && <UpcomingMeetings upcoming={upcoming} basePath={basePath} onChanged={reload} />}
       <section className="meetings__section" aria-label="My times">
         {role === 'coordinator' && upcoming.meetings.length > 0 && <h3 className="meetings__heading">My times</h3>}
         <Table

@@ -7,14 +7,13 @@ import { CalendarCheckIcon, CalendarPlusIcon, ReviewIcon, SendIcon } from '../co
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
-import { formatDay } from '../../utils/meetingFormat';
+import { formParts, formatDay } from '../../utils/meetingFormat';
 import FollowUpTimeDialog from './FollowUpTimeDialog';
 
-/** The note, the feedback and the discussion, under the text of an action. */
+/** The feedback and the discussion, under the text of an action. The submission note is shown when reviewing. */
 export function FollowUpDetails({ item }) {
   return (
     <>
-      {item.note && <span className="meetings__sub">Note: {item.note}</span>}
       {item.feedback && <span className="meetings__sub">Feedback: {item.feedback}</span>}
       {item.linkedMeetingAt && <span className="meetings__sub">Discussion on {formatDay(item.linkedMeetingAt)}</span>}
     </>
@@ -130,7 +129,7 @@ function DecisionDialog({ target, onClose, onDone }) {
             </label>
             <div className="meetings-field meetings-field--up">
               <label htmlFor="follow-up-next-due">Due date</label>
-              <DatePicker id="follow-up-next-due" value={nextDueDate} onChange={(value) => setNextDueDate(value || '')} placeholder="None" />
+              <DatePicker id="follow-up-next-due" value={nextDueDate} min={formParts(Date.now()).date} onChange={(value) => setNextDueDate(value || '')} placeholder="None" />
             </div>
           </>
         )}

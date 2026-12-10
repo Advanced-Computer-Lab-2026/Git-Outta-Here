@@ -19,7 +19,7 @@ const start = (id) => model('Meeting').updateOne({ _id: id }, { startsAt: new Da
 const save = (token, id, body) => api.put(`/api/meetings/${id}/record`, token, body);
 const entry = {
   attendance: 'Attended', notes: 'Discussed the graduation plan.',
-  followUps: [{ text: 'Send the course list', dueDate: '2027-01-10' }],
+  followUps: [{ text: 'Send the course list', dueDate: m.futureDate(30) }],
 };
 
 describe('Req. 154 — recording a meeting', () => {
@@ -101,8 +101,44 @@ describe('Req. 155 — history and follow-up actions', () => {
     await start(id);
     await save(t.mina, id, entry);
     const mine = await api.get('/api/meetings/follow-ups', t.ahmed);
-    expect(mine.body.data.assigned).toEqual([expect.objectContaining({ meetingId: id, text: 'Send the course list', dueDate: '2027-01-10', status: 'Open' })]);
+    expect(mine.body.data.assigned).toEqual([expect.objectContaining({ meetingId: id, text: 'Send the course list', dueDate: entry.followUps[0].dueDate, status: 'Open' })]);
     expect((await api.get('/api/meetings/follow-ups', t.sara)).body.data.assigned).toHaveLength(0);
     expect((await api.get('/api/meetings/follow-ups', t.admin)).status).toBe(403);
+  });
+});
+
+describe('Reqs. 154, 151 — what can no longer be changed', () => {
+  test('TC-616: a follow-up cannot get a due date in the past, but keeps one it already has', async () => {
+    const { id } = await m.bookedMeeting(t);
+    await start(id);
+    const yesterday = new Date(Date.now() - 2 * m.DAY).toISOString().slice(0, 10);
+    const past = { ...entry, followUps: [{ text: 'Too late', dueDate: yesterday }] };
+    expect((await save(t.mina, id, past)).body.message).toMatch(/past/);
+    const [followUp] = (await save(t.mina, id, entry)).body.data.followUps;
+    const rejected = await api.post(`/api/meetings/${id}/follow-ups/${followUp.id}/review`, t.mina, { decision: 'reject', nextText: 'Again', nextDueDate: yesterday });
+    expect(rejected.status).toBe(400);
+    await model('Meeting').updateOne({ _id: id }, { $set: { 'followUps.0.dueDate': yesterday } });
+    const again = await save(t.mina, id, { ...entry, notes: 'More', followUps: [{ ...followUp, dueDate: yesterday }] });
+    expect(again.status).toBe(200);
+  });
+
+  test('TC-617: attendance cannot be changed or cleared once it is recorded', async () => {
+    const { id } = await m.bookedMeeting(t);
+    await start(id);
+    expect((await save(t.mina, id, { ...entry, attendance: null })).status).toBe(200);
+    expect((await save(t.mina, id, { ...entry, attendance: 'No-show' })).status).toBe(200);
+    for (const attendance of ['Attended', null]) {
+      expect((await save(t.mina, id, { ...entry, attendance })).status).toBe(409);
+    }
+    expect((await save(t.mina, id, { ...entry, attendance: 'No-show', notes: 'Called later' })).status).toBe(200);
+  });
+
+  test('TC-618: the list says which meetings can still be changed and to which mode', async () => {
+    const upcoming = await m.bookedMeeting(t, { modes: ['in_person', 'online'], startsIn: 3 * m.DAY });
+    const past = await m.bookedMeeting(t, { startsIn: 4 * m.DAY });
+    await start(past.id);
+    const rows = Object.fromEntries((await api.get('/api/meetings', t.ahmed)).body.data.map((x) => [x.id, x]));
+    expect(rows[upcoming.id]).toMatchObject({ canChange: true, isHost: false, switchOption: { mode: 'online', available: false } });
+    expect(rows[past.id]).toMatchObject({ canChange: false, switchOption: null });
   });
 });
