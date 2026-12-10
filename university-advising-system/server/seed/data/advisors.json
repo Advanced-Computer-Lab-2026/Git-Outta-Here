@@ -35,13 +35,6 @@
     "status": "ACTIVE"
   },
   {
-    "name": "Hadwa Hassan",
-    "email": "hadwa.hassan@guc.edu.eg",
-    "password": "Password123!",
-    "role": "ADVISOR",
-    "status": "INACTIVE"
-  },
-  {
     "name": "Filius Flitwick",
     "email": "filius.flitwick@guc.edu.eg",
     "password": "Advisor@123",
