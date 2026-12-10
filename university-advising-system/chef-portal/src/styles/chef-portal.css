@@ -1854,12 +1854,12 @@ button.account-menu__trigger:hover {
   font-weight: 600;
 }
 
-.chef-status__dot {
+/* .chef-status__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-}
+} */
 
 .chef-status.is-active {
   color: var(--color-status-active);
@@ -1912,6 +1912,35 @@ button.account-menu__trigger:hover {
   border-bottom: 1px solid var(--color-divider-warm);
 }
 
+.acct-identity__info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.acct-identity__name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.acct-identity__status {
+  margin-left: auto;
+  flex-shrink: 0;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.acct-identity__status .chef-status__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .acct-identity__avatar {
   width: 52px;
   height: 52px;
@@ -1925,12 +1954,12 @@ button.account-menu__trigger:hover {
   overflow: hidden;
 }
 
-.acct-identity__name-row {
+/* .acct-identity__name-row {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
+} */
 
 .acct-identity__name {
   margin: 0;

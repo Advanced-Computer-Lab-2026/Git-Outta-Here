@@ -372,20 +372,20 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
           <div className="chef-card__head">
             <div>
               <h2 className="chef-card__title">Add Menu Item</h2>
-              <p className="chef-card__sub">
+              {/* <p className="chef-card__sub">
                 Publish a new item to {outlet?.name || 'your outlet'} ({outlet?.location || 'Campus'}).
-              </p>
+              </p> */}
             </div>
 
             <div className="chef-card__head-actions">
               <label htmlFor="chef-item-avail" className="chef-head-checkbox">
-                <input
+                {/* <input
                   id="chef-item-avail"
                   type="checkbox"
                   checked={form.isAvailable}
                   onChange={(e) => setForm((f) => ({ ...f, isAvailable: e.target.checked }))}
                 />
-                <span>Available immediately</span>
+                <span>Available immediately</span> */}
               </label>
 
               <button
@@ -467,9 +467,9 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
         <div className="chef-card__head">
           <div>
             <h2 className="chef-card__title">Outlet Menu ({filteredItems.length})</h2>
-            <p className="chef-card__sub">
+            {/* <p className="chef-card__sub">
               Toggle availability in real time, edit details, or remove items from your menu.
-            </p>
+            </p> */}
           </div>
 
           <div className="chef-chips">
@@ -525,9 +525,9 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
             </div> */}
 
             <div className="select-filter">
-              <label htmlFor="chef-menu-avail-filter" className="select-filter__label">
+              {/* <label htmlFor="chef-menu-avail-filter" className="select-filter__label">
                 Status
-              </label>
+              </label> */}
               <div style={{ minWidth: 150 }}>
                 <Dropdown
                   id="chef-menu-avail-filter"
@@ -548,7 +548,7 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
                 <th>Category</th>
                 <th>Prep Time</th>
                 <th>Price</th>
-                <th>Status</th>
+                {/* <th>Status</th> */}
                 <th>Supply</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
@@ -571,12 +571,12 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
                     <td className="chef-money">
                       <strong>EGP {Number(item.price).toFixed(2)}</strong>
                     </td>
-                    <td>
+                    {/* <td>
                       <span className={`chef-status ${item.isAvailable ? 'is-active' : 'is-danger'}`}>
                         <span className="chef-status__dot" aria-hidden="true" />
                         {item.isAvailable ? 'Available' : 'Sold Out'}
                       </span>
-                    </td>
+                    </td> */}
                     <td>
                       <button
                         type="button"
