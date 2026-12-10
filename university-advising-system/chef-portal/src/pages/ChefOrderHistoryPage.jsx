@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { chefOrderService } from '../services/chefApi';
-import Table from '../components/common/Table/Table'; // <-- Imported Table
+import Table from '../components/common/Table/Table';
+import SearchBar from '@shared/components/common/SearchBar/SearchBar';
+import Filter from '@shared/components/common/Filter/Filter';
+import StatusText from '@shared/components/common/StatusText/StatusText';
+import '@shared/components/common/ProfileView/AccountProfileView.css';
+import '@shared/styles/components/status-text.css';
+import '../styles/filter-bar.css';
 
 const PAGE_SIZE = 50;
 
@@ -17,13 +23,28 @@ const STATUS_LABELS = {
 
 const statusLabel = (s) => STATUS_LABELS[String(s || '').toUpperCase()] || String(s || '');
 
-const statusTone = (s) => {
-  const u = String(s || '').toUpperCase();
-  if (u === 'COMPLETED') return 'is-active';
-  if (u === 'REJECTED' || u === 'CANCELLED') return 'is-danger';
-  if (u === 'READY_FOR_PICKUP' || u === 'OUT_FOR_DELIVERY') return 'is-active';
-  return 'is-pending';
-};
+// Filter dropdown options, same shape the advisor page uses.
+const STATUS_OPTIONS = [
+  { label: 'All', value: '' },
+  { label: 'Placed', value: 'PLACED' },
+  { label: 'Received', value: 'RECEIVED' },
+  { label: 'Preparing', value: 'PREPARING' },
+  { label: 'Ready for Pickup', value: 'READY_FOR_PICKUP' },
+  { label: 'Out for Delivery', value: 'OUT_FOR_DELIVERY' },
+  { label: 'Completed', value: 'COMPLETED' },
+  { label: 'Cancelled', value: 'CANCELLED' },
+  { label: 'Rejected', value: 'REJECTED' },
+];
+
+// StatusText tone, matching the advisor page.
+function orderStatusTone(status) {
+  const s = String(status || '').toUpperCase();
+  if (s === 'COMPLETED') return 'active';
+  if (s === 'CANCELLED' || s === 'REJECTED') return 'danger';
+  if (s === 'READY_FOR_PICKUP' || s === 'OUT_FOR_DELIVERY') return 'active';
+  if (s === 'PREPARING' || s === 'RECEIVED') return 'pending';
+  return 'muted';
+}
 
 const formatDate = (iso) => {
   if (!iso) return '—';
@@ -34,18 +55,13 @@ const formatDate = (iso) => {
   });
 };
 
-const FILTERS = [
-  { key: 'ALL', label: 'All' },
-  { key: 'COMPLETED', label: 'Completed' },
-  { key: 'CANCELLED', label: 'Cancelled' },
-  { key: 'REJECTED', label: 'Rejected' },
-];
+const formatCurrency = (n) => `EGP ${Number(n || 0).toFixed(2)}`;
 
 export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('ALL');
+  const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
@@ -72,7 +88,7 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return orders.filter((o) => {
-      if (filter !== 'ALL' && String(o.status || '').toUpperCase() !== filter) return false;
+      if (status && String(o.status || '').toUpperCase() !== status) return false;
       if (!needle) return true;
       return [
         o.orderNumber,
@@ -84,9 +100,8 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
         .toLowerCase()
         .includes(needle);
     });
-  }, [orders, filter, search]);
+  }, [orders, status, search]);
 
-  // Setup the columns exactly like the Advisor "My Orders" page, but with Customer instead of Outlet
   const columns = [
     {
       key: 'orderNumber',
@@ -109,7 +124,7 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
     {
       key: 'totalAmount',
       title: 'Total',
-      render: (value) => `EGP ${Number(value || 0).toFixed(2)}`,
+      render: (value) => formatCurrency(value),
     },
     {
       key: 'fulfillmentType',
@@ -135,16 +150,38 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
       key: 'status',
       title: 'Status',
       render: (value) => (
-        <span className={`chef-status ${statusTone(value)}`}>
-          <span className="chef-status__dot" aria-hidden="true" />
-          {statusLabel(value)}
-        </span>
+        <StatusText tone={orderStatusTone(value)}>{statusLabel(value)}</StatusText>
       ),
     },
   ];
 
+  const nothingAtAll =
+    !loading && !error && orders.length === 0 && !status && !search.trim();
+  const filteredEmpty =
+    !loading && !error && visible.length === 0 && !nothingAtAll;
+
   return (
-    <div className="chef-page">
+    <div className="chef-page chef-orders-page">
+      {/* Filter bar — same shape as the advisor "My Orders" page. */}
+      <div className="filter-bar">
+        <div className="filter-bar__field filter-bar__field--grow">
+          <label htmlFor="chef-history-search">Search Orders</label>
+          <SearchBar
+            id="chef-history-search"
+            value={search}
+            onChange={setSearch}
+            placeholder="Search by order number, customer, or item"
+          />
+        </div>
+        <Filter
+          className="filter-bar__field filter-bar__field--fixed"
+          label="Status"
+          options={STATUS_OPTIONS}
+          selected={status}
+          onChange={setStatus}
+        />
+      </div>
+
       {error && (
         <div className="app-message app-message--error" role="alert">
           <span>{error}</span>
@@ -159,64 +196,25 @@ export default function ChefOrderHistoryPage({ outlet, onOpenOrder }) {
         </div>
       )}
 
-      <section className="chef-card">
-        <div className="chef-card__head">
-          <div>
-            <h2 className="chef-card__title">Order History ({visible.length})</h2>
-            <p className="chef-card__sub">
-              Every order for {outlet?.name || 'your outlet'} — completed, cancelled, rejected, and in-flight.
-            </p>
-          </div>
-          <div className="chef-card__head-actions">
-            <button
-              type="button"
-              className="btn btn--secondary"
-              onClick={load}
-              disabled={loading}
-            >
-              {loading ? 'Loading…' : 'Refresh'}
-            </button>
-          </div>
+      {loading ? (
+        <div className="admin-students__loading">Loading orders...</div>
+      ) : nothingAtAll ? (
+        <div className="admin-students__loading">
+          No orders have been placed for {outlet?.name || 'your outlet'} yet.
         </div>
-
-        <div className="chef-chips chef-order-filters">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={`chip${filter === f.key ? ' is-active' : ''}`}
-              onClick={() => setFilter(f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
+      ) : filteredEmpty ? (
+        <div className="admin-students__loading">
+          No orders match the current filters.
         </div>
-
-        <div className="chef-field" style={{ marginBottom: 12 }}>
-          <label htmlFor="chef-history-search">Search</label>
-          <input
-            id="chef-history-search"
-            type="search"
-            className="chef-search-input"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Order number, customer, or item"
-            autoComplete="off"
-          />
-        </div>
-
-        {visible.length === 0 && !loading ? (
-          <p className="chef-order-empty">No orders match the current filter.</p>
-        ) : (
-          <Table
-            columns={columns}
-            data={visible}
-            keyField="_id"
-            className="admin-students__table" // Uses the same table styles
-            onRowClick={(row) => onOpenOrder && onOpenOrder(row._id)}
-          />
-        )}
-      </section>
+      ) : (
+        <Table
+          columns={columns}
+          data={visible}
+          keyField="_id"
+          className="admin-students__table"
+          onRowClick={(row) => onOpenOrder && onOpenOrder(row._id)}
+        />
+      )}
     </div>
   );
 }

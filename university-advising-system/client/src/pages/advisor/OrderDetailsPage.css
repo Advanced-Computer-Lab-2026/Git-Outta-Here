@@ -16,6 +16,15 @@
   background: var(--color-surface);
 }
 
+/* Pin the history icon to the Subtotal header line of the Items table.
+   The client's offset (top: 28px, right: 40px) assumes its acct-panel has
+   24px top padding, but the chef card's acct-panel has 4px top padding, so
+   the icon would otherwise land 2–3px below the header row. */
+.eh-financials__history-btn {
+  top: 8px;
+  right: 50px;
+}
+
 /* Toolbar above the details grid: holds the "View status history" icon at
    the top-right of the panel. */
 .advisor-order-details-page__panel-toolbar {
