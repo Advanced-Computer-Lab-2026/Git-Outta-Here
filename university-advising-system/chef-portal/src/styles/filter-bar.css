@@ -1,0 +1,261 @@
+/*
+ * Shared list pages (students, users, advisors): filter bar and active-filter tags.
+ * Scoped to .filter-bar and .active-filters. The table itself is styles/components/table.css.
+ * Values follow the account profile cards: Material gold light roles, white canvas,
+ * 8px radius, 8px spacing scale, and the same table header and row styling as the profile tables.
+ */
+
+/* ---------- Filter bar ---------- */
+
+.filter-bar {
+  --filter-canvas: #ffffff;
+  --filter-ink: #1e1b13;
+  --filter-body: #4b4739;
+  --filter-muted: #7c7767;
+  --filter-border: #cdc6b4;
+  --filter-hover: #faf3e5;
+  --filter-primary: #6d5e0f;
+  --filter-control-height: 40px;
+  --filter-font: Inter Tight, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 16px 24px !important;
+  background: var(--filter-canvas) !important;
+  border: 1px solid var(--filter-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  font-family: var(--filter-font);
+  color: var(--filter-ink);
+}
+
+/* Every direct child starts on the same top line. */
+.filter-bar > * {
+  align-self: flex-start !important;
+  margin-top: 0 !important;
+}
+
+/* A field is a label above its control. */
+.filter-bar .filter-bar__field {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  min-width: 0;
+}
+
+/* Search takes the remaining width. Dropdowns keep a fixed width. */
+.filter-bar .filter-bar__field--grow {
+  flex: 1 1 0;
+  min-width: 160px;
+}
+
+.filter-bar .filter-bar__field--fixed {
+  flex: 0 0 130px;
+}
+
+/* The search component caps its own width inline, so lift that cap. */
+.filter-bar .filter-bar__field > div {
+  max-width: none !important;
+}
+
+.filter-bar label,
+.filter-bar .filter-bar__field > span {
+  display: block;
+  height: 18px;
+  margin: 0 0 6px !important;
+  line-height: 18px !important;
+  color: var(--filter-muted) !important;
+  font-family: var(--filter-font);
+  font-size: 13px !important;
+  font-weight: 550 !important;
+}
+
+/* Every control in the bar: one height, one border, one radius. */
+.filter-bar input[type='text'],
+.filter-bar input[type='search'],
+.filter-bar select,
+.filter-bar .filter-trigger {
+  box-sizing: border-box !important;
+  height: var(--filter-control-height) !important;
+  min-height: var(--filter-control-height) !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--filter-border) !important;
+  border-radius: 6px !important;
+  background: var(--filter-canvas) !important;
+  color: var(--filter-ink) !important;
+  font-family: var(--filter-font) !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  outline: none;
+}
+
+.filter-bar input[type='text']:focus,
+.filter-bar input[type='search']:focus,
+.filter-bar select:focus {
+  border-color: var(--filter-primary) !important;
+  box-shadow: 0 0 0 2px rgba(109, 94, 15, 0.18) !important;
+}
+
+.filter-bar input::placeholder {
+  color: var(--filter-muted);
+}
+
+.filter-bar select {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.filter-bar .filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  min-width: var(--filter-control-height);
+  padding: 0 10px !important;
+  color: var(--color-muted-warm) !important; /* grey like the other icons */
+  font-weight: 600 !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-bar .filter-trigger:hover {
+  background: var(--filter-hover) !important;
+}
+
+/* The filter button sits at the right edge, on the same line as the controls. */
+.filter-bar .filter-bar__actions {
+  display: flex;
+  align-items: flex-end;
+  align-self: flex-end !important;
+  margin-left: auto;
+  gap: 8px;
+}
+
+/* ---------- Active filter tags ---------- */
+
+/* Directly under the filter bar, the tags sit 8px below it and the page's section gap is removed. */
+div:has(> .filter-bar + .active-filters) {
+  row-gap: 0;
+}
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 24px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  font-family: var(--filter-font);
+}
+
+.active-filters .active-filters__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 4px 0 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #4b4739;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.active-filters .active-filters__chip button {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #7c7767;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.active-filters .active-filters__chip button:hover {
+  background: #faf3e5;
+  color: #1e1b13;
+}
+
+.active-filters .active-filters__clear {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.active-filters .active-filters__clear:hover {
+  text-decoration: underline;
+}
+
+/* Clear All: olive text, underlined on hover, like the Forgot Password link. */
+.active-filters .admin-students__clear-all-chips,
+.active-filters .active-filters__clear {
+  height: auto;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #6d5e0f !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+.active-filters .admin-students__clear-all-chips:hover,
+.active-filters .active-filters__clear:hover {
+  text-decoration: underline;
+}
+
+/* Status pills and row toggles stay on one line instead of breaking mid-word. */
+.data-table td:has(> .admin-users__status),
+.data-table td:has(> .coordinator-advisors__status),
+.data-table td:has(> .admin-users__toggle) {
+  white-space: nowrap;
+}
+
+/* A dropdown that needs more room than the default fixed width (term names, course types). */
+.filter-bar .filter-bar__field--wide {
+  flex: 0 0 200px;
+}
+
+/* Date field (opt-in): the shared DatePicker, 150px wide. */
+.filter-bar .filter-bar__field--date {
+  flex: 0 0 150px;
+}
+
+/* Icon button at the end of the bar (export, create, import): bordered and 40px tall like the filter fields. */
+.filter-bar .filter-bar__icon-btn {
+  width: var(--filter-control-height);
+  height: var(--filter-control-height);
+  border-color: var(--filter-border);
+  background: var(--filter-canvas);
+}
+
+.filter-bar .filter-bar__icon-btn:hover:not(:disabled) {
+  background: var(--filter-hover);
+  color: var(--filter-ink);
+}

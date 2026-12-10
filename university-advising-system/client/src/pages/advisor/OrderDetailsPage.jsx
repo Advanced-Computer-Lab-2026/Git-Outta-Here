@@ -360,7 +360,7 @@ export default function AdvisorOrderDetailsPage() {
                 <Field label="Estimated ready" value={`${order.estimatedMinutes} minutes`} />
               )}
               <Field label="Total" value={formatCurrency(order.totalAmount)} />
-              <div className="slot-request__rule" role="separator" />
+              {/* <div className="slot-request__rule" role="separator" /> */}
               {order.specialInstructions && (
                 <Field label="Special instructions" value={order.specialInstructions} wide />
               )}

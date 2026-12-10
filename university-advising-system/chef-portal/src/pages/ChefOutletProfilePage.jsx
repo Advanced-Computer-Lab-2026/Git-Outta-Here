@@ -21,13 +21,15 @@ export default function ChefOutletProfilePage({ outlet }) {
               getInitials(displayName)
             )}
           </div>
-          <div>
+          <div className="acct-identity__info">
             <div className="acct-identity__name-row">
               <h2 className="acct-identity__name">{outlet?.name || 'Assigned Outlet'}</h2>
-              <span className={`chef-status ${outlet?.isOpen ? 'is-active' : 'is-danger'}`}>
+              <strong><span
+                className={`chef-status acct-identity__status ${outlet?.isOpen ? 'is-active' : 'is-danger'}`}
+              >
                 <span className="chef-status__dot" aria-hidden="true" />
                 {outlet?.isOpen ? 'Open' : 'Closed'}
-              </span>
+              </span></strong>
             </div>
             <p className="acct-identity__meta">{chef.email || '—'}</p>
           </div>
