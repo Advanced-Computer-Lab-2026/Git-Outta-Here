@@ -374,10 +374,10 @@ export default function FoodOutletsPage() {
           aria-label={isEditPage ? 'Edit campus food outlet' : 'Create campus food outlet'}
         >
           <div className="admin-courses__section-header">
-            <div>
+            <div className="admin-courses__form-grid">
               <h3>
                 {isEditPage
-                  ? `Edit ${editingOutlet?.name || 'Food Outlet'}`
+                  ? `${'Outlet Details'}`
                   : 'Create Campus Food Outlet'}
               </h3>
               {/* <span className="admin-courses__section-hint">
