@@ -936,9 +936,11 @@ async function seedOfficeHours() {
 }
 
 /**
- * Advisor feedback (Reqs. 153-160): two terms of ratings (Spring 2026 and Winter 2026), feedback and Coordinator
- * meetings. Nourhan Ahmed is flagged in both terms and improved after her Spring meeting; Mariam Fahmy, Kirollos Emad
- * and Youssef El-Sherbiny have fewer than 3 ratings this term.
+ * Advisor ratings and reports (Reqs. 158-165): two terms of ratings (Spring 2026 and Winter 2026), problem reports and Coordinator
+ * meetings. Every advisor has 3 or more ratings in both terms except Youssef El-Sherbiny in Winter 2026, so the tables and the
+ * graph are full and the fewer-than-3 rule still shows once. Nourhan Ahmed is flagged in both terms and improved after her
+ * Spring meeting. A rating or report may name an "advisor" (a former advisor); otherwise it is about the student's current one.
+ * Winter 2026 advising schedules get the date they were first sent for review (Req. 163), so Days to send has values.
  */
 async function seedAdvisorFeedback() {
   const coordinator = await User.findOne({ role: 'COORDINATOR' });
@@ -946,32 +948,34 @@ async function seedAdvisorFeedback() {
     const user = await User.findOne({ email: email.toLowerCase() });
     return user ? Advisor.findOne({ user: user._id }) : null;
   };
+  const aboutAdvisor = async (entry, student) => (entry.advisor ? (await advisorByEmail(entry.advisor))?._id : student?.advisor);
   for (const r of advisorFeedbackData.ratings) {
     const student = await findStudentByEmail(r.student);
-    if (!student?.advisor) throw new Error(`Advisor rating of ${r.student} has no student or advisor`);
+    const advisor = await aboutAdvisor(r, student);
+    if (!student || !advisor) throw new Error(`Advisor rating of ${r.student} has no student or advisor`);
     const [responsiveness, helpfulness, clarity, attitude] = r.scores;
-    await AdvisorRating.create({ student: student._id, advisor: student.advisor, term: r.term, responsiveness, helpfulness, clarity, attitude, comment: r.comment });
+    await AdvisorRating.create({ student: student._id, advisor, term: r.term, responsiveness, helpfulness, clarity, attitude, comment: r.comment });
   }
-  const feedbackByKey = new Map();
-  for (const f of advisorFeedbackData.feedback) {
+  const reportByKey = new Map();
+  for (const f of advisorFeedbackData.reports) {
     const student = await findStudentByEmail(f.student);
-    if (!student?.advisor) throw new Error(`Advisor feedback of ${f.student} has no student or advisor`);
+    const advisor = await aboutAdvisor(f, student);
+    if (!student || !advisor) throw new Error(`Problem report of ${f.student} has no student or advisor`);
     const doc = await AdvisorFeedback.create({
       student: student._id,
-      advisor: student.advisor,
+      advisor,
       term: f.term,
-      kind: f.kind,
-      category: f.category || null,
+      kind: 'PROBLEM',
+      category: f.category,
       description: f.description,
       reviewed: Boolean(f.reviewed),
       reviewedAt: f.reviewed ? new Date(f.createdAt) : null,
-      flagged: Boolean(f.flagged),
       createdAt: new Date(f.createdAt),
     });
-    feedbackByKey.set(f.key, doc);
+    reportByKey.set(f.key, doc);
   }
   for (const m of advisorFeedbackData.meetings) {
-    const feedback = m.feedback ? feedbackByKey.get(m.feedback) : null;
+    const feedback = m.report ? reportByKey.get(m.report) : null;
     const advisor = m.advisor ? await advisorByEmail(m.advisor) : await Advisor.findById(feedback.advisor);
     if (!advisor) throw new Error('Coordinator meeting has no advisor');
     const student = m.participantRole === 'STUDENT' ? await Student.findById(feedback.student) : null;
@@ -986,14 +990,28 @@ async function seedAdvisorFeedback() {
       mode: m.mode,
       notes: m.notes || '',
       status: m.status,
-      proposedAt: m.proposedAt ? new Date(m.proposedAt) : null,
       outcome: m.outcome || '',
       completedAt: m.completedAt ? new Date(m.completedAt) : null,
       createdBy: coordinator?._id,
       flagsAtMeeting: m.flagsAtMeeting || [],
     });
   }
-  console.log(`Inserted ${advisorFeedbackData.ratings.length} advisor ratings, ${advisorFeedbackData.feedback.length} feedback entries and ${advisorFeedbackData.meetings.length} Coordinator meetings`);
+  // Req. 163: the date each Winter 2026 advising schedule was first sent for review, 3 to 9 days after the advisor was assigned.
+  const drafts = await DraftSchedule.find({ term: 'Winter 2026', sentForReviewAt: null });
+  let sent = 0;
+  for (const [i, draft] of drafts.entries()) {
+    const student = await Student.findById(draft.student).select('currentAdvisorAssignedAt').lean();
+    if (!student?.currentAdvisorAssignedAt) continue;
+    const days = 3 + ((i * 5) % 7);
+    await DraftSchedule.updateOne({ _id: draft._id }, { $set: { sentForReviewAt: new Date(new Date(student.currentAdvisorAssignedAt).getTime() + days * 86400000) } });
+    sent += 1;
+  }
+  console.log(`Inserted ${advisorFeedbackData.ratings.length} advisor ratings, ${advisorFeedbackData.reports.length} problem reports and ${advisorFeedbackData.meetings.length} Coordinator meetings; ${sent} schedules have a sent-for-review date`);
+
+  // Req. 160: save each finished meeting result now (the server also does this 30 seconds after it starts and every 6 hours),
+  // so the Result column on the Meetings page is filled right after seeding.
+  const evaluated = await require('../services/advisorFeedbackService').evaluateImprovements();
+  console.log(`Saved the result per reason for ${evaluated} completed advisor meetings`);
 }
 
 /**

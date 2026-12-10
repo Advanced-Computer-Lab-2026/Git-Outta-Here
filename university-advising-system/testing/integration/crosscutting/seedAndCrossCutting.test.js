@@ -63,9 +63,9 @@ describe('Seeding checks (DB-01 .. DB-07)', () => {
     expect(await model('AcademicRecord').countDocuments({ student: { $in: await idsOf('ADVISING') } })).toBeGreaterThan(0);
   });
 
-  test('DB-04, DB-05, DB-06: 7 advisor accounts (6 active, 1 inactive), 1 coordinator, 1 administrator', async () => {
-    expect(await model('User').countDocuments({ role: 'ADVISOR' })).toBe(7);
-    expect(await model('User').countDocuments({ role: 'ADVISOR', status: 'ACTIVE' })).toBe(6);
+  test('DB-04, DB-05, DB-06: 6 advisor accounts (5 active, 1 inactive), 1 coordinator, 1 administrator', async () => {
+    expect(await model('User').countDocuments({ role: 'ADVISOR' })).toBe(6);
+    expect(await model('User').countDocuments({ role: 'ADVISOR', status: 'ACTIVE' })).toBe(5);
     expect(await model('User').countDocuments({ role: 'COORDINATOR' })).toBe(1);
     expect(await model('User').countDocuments({ role: 'ADMINISTRATOR' })).toBe(1);
   });

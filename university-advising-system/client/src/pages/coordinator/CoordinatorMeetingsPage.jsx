@@ -1,10 +1,9 @@
-// Requirements 155, 156 and 160: the Coordinator's meetings. Confirm or reject a proposed time, record the outcome.
+// Requirements 160, 161 and 165: the Coordinator's meetings. Record the outcome after a meeting.
 // Same layout as the advisor's and student's meetings page: Upcoming / Past chips with counts, one table under them,
-// one icon per action column, fixed column widths. Search plus a Status filter drawer like the Feedback list.
+// one icon per action column, fixed column widths. Search plus a Status filter drawer like the Reports list.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Table from '../../components/common/Table/Table';
-import { goColumn } from '../../components/coordinator/goColumn';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import StatusText from '../../components/common/StatusText/StatusText';
@@ -17,12 +16,6 @@ import '../../styles/components/advisor-feedback.css';
 
 const STATUS_OPTIONS = Object.entries(MEETING_STATUS).map(([value, s]) => ({ value, label: s.label }));
 
-const CheckIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-);
-const XIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-);
 const NoteIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
 );
@@ -34,7 +27,7 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
   const [error, setError] = useState('');
   const [search, setSearch] = useSessionState('/coordinator/meetings:search', '');
   const [status, setStatus] = useSessionState('/coordinator/meetings:status', '');
-  const [dialog, setDialog] = useState(null); // { type: 'confirm' | 'reject' | 'outcome', meeting }
+  const [dialog, setDialog] = useState(null); // { type: 'outcome', meeting }
   const [outcome, setOutcome] = useState('');
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState('');
@@ -66,11 +59,8 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
     setBusy(true);
     setDialogError('');
     try {
-      const { type, meeting } = dialog;
-      if (type === 'confirm') await service.confirmProposal(meeting.id);
-      if (type === 'reject') await service.rejectProposal(meeting.id);
-      if (type === 'outcome') await service.recordOutcome(meeting.id, outcome);
-      showSuccess({ confirm: 'Proposed time confirmed.', reject: 'Proposed time rejected. The original time stands.', outcome: 'Outcome recorded.' }[type]);
+      await service.recordOutcome(dialog.meeting.id, outcome);
+      showSuccess('Outcome recorded.');
       setDialog(null);
       await load();
     } catch (err) {
@@ -80,9 +70,10 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
     }
   };
 
-  // Fixed widths that add up to the table width, so there is no sideways scroll.
+  // Fixed widths: the shared columns are 68%, and Past adds Result (14%) and Record outcome (18%) to make 100%,
+  // so there is no sideways scroll. Upcoming adds Status (32%).
   const shared = [
-    { key: 'participant', width: '24%', title: 'With', nowrap: true, render: (v, m) => (
+    { key: 'participant', width: '22%', title: 'With', nowrap: true, render: (v, m) => (
       <span title={m.participantRole === 'STUDENT' ? `About advisor ${m.advisor?.name || ''}` : undefined}>{v?.name || '—'}</span>
     ) },
     { key: 'participantRole', width: '12%', title: 'Role', nowrap: true, render: (v) => (v === 'STUDENT' ? 'Student' : 'Advisor') },
@@ -96,7 +87,6 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
     : '—');
 
   // A column shows only when at least one row has, or needs, something in it.
-  const anyProposed = upcoming.some((m) => m.status === 'TIME_PROPOSED');
   const anyToRecord = past.some((m) => m.status === 'CONFIRMED');
   const anyResult = past.some((m) => (m.improvement || []).some((i) => i.result));
 
@@ -110,29 +100,20 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
 
   const upcomingColumns = [
     ...shared,
-    { key: 'status', width: '20%', title: 'Status', nowrap: true, render: (v, m) => (
-      <span title={v === 'TIME_PROPOSED' ? `Proposed: ${formatDateTime(m.proposedAt)}` : undefined}>
-        <StatusText tone={MEETING_STATUS[v]?.tone || 'muted'}>{MEETING_STATUS[v]?.label || v}</StatusText>
-      </span>
+    { key: 'status', width: '32%', title: 'Status', nowrap: true, render: (v) => (
+      <StatusText tone={MEETING_STATUS[v]?.tone || 'muted'}>{MEETING_STATUS[v]?.label || v}</StatusText>
     ) },
-    ...(anyProposed ? [
-      { key: 'confirmTime', width: '8%', title: 'Confirm', render: (_, m) => iconCell(m.status === 'TIME_PROPOSED', 'Confirm proposed time', <CheckIcon />, () => open('confirm', m)) },
-      { key: 'rejectTime', width: '8%', title: 'Reject', render: (_, m) => iconCell(m.status === 'TIME_PROPOSED', 'Reject proposed time', <XIcon />, () => open('reject', m)) },
-    ] : []),
-    goColumn(),
   ];
 
   const pastColumns = [
     ...shared,
     ...(anyResult ? [{ key: 'result', width: '14%', title: 'Result', nowrap: true, render: (_, m) => resultWord(m) }] : []),
-    ...(anyToRecord ? [{ key: 'record', width: '14%', title: 'Record outcome', render: (_, m) => iconCell(m.status === 'CONFIRMED', 'Record outcome', <NoteIcon />, () => open('outcome', m)) }] : []),
-    goColumn(),
+    ...(anyToRecord ? [{ key: 'record', width: '18%', title: 'Outcome', render: (_, m) => iconCell(m.status === 'CONFIRMED', 'Record outcome', <NoteIcon />, () => open('outcome', m)) }] : []),
   ];
 
   const openMeeting = (m) => navigate(`/coordinator/meetings/${m.advisor?.id}/${m.id}`);
 
   const hasFilters = Boolean(search || status);
-  const titles = { confirm: 'Confirm the proposed time?', reject: 'Reject the proposed time?', outcome: 'Record the outcome' };
 
   return (
     <div className="af-page">
@@ -182,7 +163,7 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
               data={upcoming}
               onRowClick={openMeeting}
               rowTitle={() => 'Open this meeting'}
-              emptyMessage={hasFilters ? 'No upcoming meetings match these filters.' : 'No upcoming meetings. Schedule one from a feedback entry or an advisor history.'}
+              emptyMessage={hasFilters ? 'No upcoming meetings match these filters.' : 'No upcoming meetings. Schedule one from a report or an advisor history.'}
             />
           ) : (
             <Table
@@ -199,27 +180,20 @@ export default function CoordinatorMeetingsPage({ service = advisorFeedbackServi
       {dialog && (
         <ConfirmDialog
           idPrefix="af-coord-meeting"
-          title={titles[dialog.type]}
-          description={dialog.type === 'outcome'
-            ? `Meeting with ${dialog.meeting.participant?.name || 'the participant'} on ${formatDateTime(dialog.meeting.scheduledAt)}.`
-            : dialog.type === 'confirm'
-              ? `The meeting moves to ${formatDateTime(dialog.meeting.proposedAt)}.`
-              : `The original time, ${formatDateTime(dialog.meeting.scheduledAt)}, stands and ${dialog.meeting.participant?.name || 'the participant'} is asked again.`}
-          tone={dialog.type === 'reject' ? 'danger' : 'primary'}
-          confirmLabel={{ confirm: 'Confirm time', reject: 'Reject time', outcome: 'Save outcome' }[dialog.type]}
+          title="Record The Outcome"
+          description={`Meeting with ${dialog.meeting.participant?.name || 'the participant'} on ${formatDateTime(dialog.meeting.scheduledAt)}.`}
+          confirmLabel="Save Outcome"
           busy={busy}
           error={dialogError}
-          confirmDisabled={dialog.type === 'outcome' && !outcome.trim()}
+          confirmDisabled={!outcome.trim()}
           showClose
           onCancel={() => setDialog(null)}
           onConfirm={confirm}
         >
-          {dialog.type === 'outcome' && (
-            <div className="confirm-dialog__field af-field">
-              <label htmlFor="af-outcome">Outcome</label>
-              <textarea id="af-outcome" maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="For example: agreed to reply to students within two working days." />
-            </div>
-          )}
+          <div className="confirm-dialog__field af-field">
+            <label htmlFor="af-outcome">Outcome</label>
+            <textarea id="af-outcome" maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} placeholder="For example: agreed to reply to students within two working days." />
+          </div>
         </ConfirmDialog>
       )}
     </div>

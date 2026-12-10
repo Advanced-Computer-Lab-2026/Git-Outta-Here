@@ -10,8 +10,8 @@ import NotificationsView from '../components/common/NotificationsView/Notificati
 import StudentAdvisorFeedbackPage from '../pages/student/AdvisorFeedbackPage';
 import MyCoordinatorMeetingsPage from '../pages/shared/MyCoordinatorMeetingsPage';
 import AdvisorRatingsDashboardPage from '../pages/coordinator/AdvisorRatingsDashboardPage';
-import AdvisorFeedbackListPage from '../pages/coordinator/AdvisorFeedbackListPage';
-import AdvisorFeedbackDetailsPage from '../pages/coordinator/AdvisorFeedbackDetailsPage';
+import AdvisorReportsPage from '../pages/coordinator/AdvisorReportsPage';
+import AdvisorReportDetailsPage from '../pages/coordinator/AdvisorReportDetailsPage';
 import CoordinatorMeetingsPage from '../pages/coordinator/CoordinatorMeetingsPage';
 import AdvisorFeedbackHistoryPage from '../pages/coordinator/AdvisorFeedbackHistoryPage';
 import AdvisorMeetingDetailsPage from '../pages/coordinator/AdvisorMeetingDetailsPage';
@@ -254,9 +254,8 @@ export default function AppRoutes() {
           <Route path="/coordinator/advisor-ratings/history" element={<CoordinatorLayout>{gate(<AdvisorRatingsDashboardPage mode="history" />)}</CoordinatorLayout>} />
           <Route path="/coordinator/advisor-ratings/:advisorId/meetings/:meetingId" element={<CoordinatorLayout>{gate(<AdvisorMeetingDetailsPage />)}</CoordinatorLayout>} />
           <Route path="/coordinator/advisor-ratings/:advisorId" element={<CoordinatorLayout>{gate(<AdvisorFeedbackHistoryPage />)}</CoordinatorLayout>} />
-          <Route path="/coordinator/advisor-feedback" element={<CoordinatorLayout>{gate(<AdvisorFeedbackListPage kind="POSITIVE" />)}</CoordinatorLayout>} />
-          <Route path="/coordinator/advisor-reports" element={<CoordinatorLayout>{gate(<AdvisorFeedbackListPage kind="PROBLEM" />)}</CoordinatorLayout>} />
-          <Route path="/coordinator/advisor-feedback/:feedbackId" element={<CoordinatorLayout>{gate(<AdvisorFeedbackDetailsPage />)}</CoordinatorLayout>} />
+          <Route path="/coordinator/advisor-reports" element={<CoordinatorLayout>{gate(<AdvisorReportsPage />)}</CoordinatorLayout>} />
+          <Route path="/coordinator/advisor-reports/:reportId" element={<CoordinatorLayout>{gate(<AdvisorReportDetailsPage />)}</CoordinatorLayout>} />
           {/* Same meeting page reached from the Meetings list, so the Meetings menu item stays highlighted. */}
           <Route path="/coordinator/meetings/:advisorId/:meetingId" element={<CoordinatorLayout>{gate(<AdvisorMeetingDetailsPage />)}</CoordinatorLayout>} />
           <Route path="/coordinator/meetings" element={<CoordinatorLayout>{gate(<CoordinatorMeetingsPage />)}</CoordinatorLayout>} />

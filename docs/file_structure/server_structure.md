@@ -19,7 +19,7 @@ university-advising-system/server/
 ├── controllers/                          # Request handlers (orchestrate services and responses)
 │   ├── activityController.js             # Handles activity history and logging requests
 │   ├── advisorController.js              # Manages advisor-student assignments and advisor profiles
-│   ├── advisorFeedbackController.js      # Reqs 153-160 advisor ratings, feedback, Coordinator meetings, dashboard and history
+│   ├── advisorFeedbackController.js      # Reqs 158-165 advisor ratings, problem reports, Coordinator meetings, dashboard and history
 │   ├── authController.js                 # Handles user login, registration, and password resets
 │   ├── calendarController.js             # Handles Google Calendar OAuth connection and schedule synchronization (Req. 116)
 │   ├── courseController.js               # CRUD operations for academic courses
@@ -57,7 +57,7 @@ university-advising-system/server/
 │   ├── AcademicTerm.js                   # Schema for academic terms (e.g., Fall 2026)
 │   ├── ActivityLog.js                    # Newer activity-log schema with scheduleSnapshot (not loaded at runtime, see ActivityLog above)
 │   ├── Advisor.js                        # Schema for advisor-specific data
-│   ├── AdvisorFeedback.js                # Req 154 positive feedback or problem report about the assigned advisor
+│   ├── AdvisorFeedback.js                # Req 159 problem report about the assigned advisor
 │   ├── AdvisorRating.js                  # Req 153 one rating per student per term (four criteria, 1-5, optional comment)
 │   ├── CalendarIntegration.js            # Schema for encrypted third-party calendar OAuth links
 │   ├── Course.js                         # Schema for course definitions
@@ -94,7 +94,7 @@ university-advising-system/server/
 ├── routes/                               # API endpoint definitions (map URLs to controllers)
 │   ├── activityRoutes.js                 # Routes for /api/activity
 │   ├── advisorRoutes.js                  # Routes for /api/advisor
-│   ├── advisorFeedbackRoutes.js          # Routes for /api/advisor-feedback (Reqs 153-160)
+│   ├── advisorFeedbackRoutes.js          # Routes for /api/advisor-feedback (Reqs 158-165)
 │   ├── authRoutes.js                     # Routes for /api/auth
 │   ├── calendarRoutes.js                 # Routes for /api/calendar
 │   ├── courseRoutes.js                   # Routes for /api/courses
@@ -127,7 +127,7 @@ university-advising-system/server/
 ├── services/                             # Core business logic used by controllers
 │   ├── advisingReminderService.js        # Req. 121 advising-deadline reminder evaluation, mail + notification, scheduler
 │   ├── advisingService.js                # Advising schedule building, validation, processing and reopening
-│   ├── advisorFeedbackService.js         # Reqs 153-160 averages, measures, Needs attention flags, meetings, improvement check
+│   ├── advisorFeedbackService.js         # Reqs 158-165 averages, measures, Needs attention flags, meetings, improvement check
 │   ├── authService.js                    # Logic for password hashing and token generation
 │   ├── calendarService.js                # Google Calendar OAuth, recurring-event generation and .ics export
 │   ├── emailService.js                   # Sends transactional emails via SMTP

@@ -147,18 +147,17 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/office-hours/:meetingId/reschedule` | Coordinator | `RescheduleView` (`role="coordinator"`) | `CoordinatorLayout` | `ConfirmDialog`, `Icons`, `LoadState`, `Loading`, `Message`, `RescheduleView`, `Table`, `ToastContainer` | `meetingService`, `summerService` |
 | `/coordinator/calendar` | Coordinator | `CalendarSyncPage` | `CoordinatorLayout` | `ConfirmDialog`, `DownloadIconButton`, `Dropdown`, `Icons`, `LoadState`, `Loading`, `Message`, `ReminderPreferencesCard`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `meetingService`, `scheduleService`, `summerService` |
 | `/coordinator/profile` | Coordinator | `CoordinatorProfilePage` | `CoordinatorLayout` | `AccountProfileView`, `ProfileView`, `RecentActivityCard` | `activitylogService`, `profileService`, `termService` |
-| `/coordinator/advisor-ratings` | Coordinator | `AdvisorRatingsDashboardPage` | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `goColumn` | `advisorFeedbackService` |
-| `/coordinator/advisor-ratings/by-advisor` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="ratings"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `goColumn` | `advisorFeedbackService` |
-| `/coordinator/advisor-ratings/workload` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="workload"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `goColumn` | `advisorFeedbackService` |
-| `/coordinator/advisor-ratings/comments` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="comments"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `goColumn` | `advisorFeedbackService` |
-| `/coordinator/advisor-ratings/history` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="history"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table`, `goColumn` | `advisorFeedbackService` |
+| `/coordinator/advisor-ratings` | Coordinator | `AdvisorRatingsDashboardPage` | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table` | `advisorFeedbackService` |
+| `/coordinator/advisor-ratings/by-advisor` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="ratings"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table` | `advisorFeedbackService` |
+| `/coordinator/advisor-ratings/workload` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="workload"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table` | `advisorFeedbackService` |
+| `/coordinator/advisor-ratings/comments` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="comments"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table` | `advisorFeedbackService` |
+| `/coordinator/advisor-ratings/history` | Coordinator | `AdvisorRatingsDashboardPage` (`mode="history"`) | `CoordinatorLayout` | `Dropdown`, `FilterDrawer`, `Icons`, `StatusText`, `Table` | `advisorFeedbackService` |
 | `/coordinator/advisor-ratings/:advisorId/meetings/:meetingId` | Coordinator | `AdvisorMeetingDetailsPage` | `CoordinatorLayout` | `StatusText` | `advisorFeedbackService` |
-| `/coordinator/advisor-ratings/:advisorId` | Coordinator | `AdvisorFeedbackHistoryPage` | `CoordinatorLayout` | `ConfirmDialog`, `Message`, `ScheduleMeetingDialog`, `StatusText`, `Table`, `ToastContainer`, `goColumn` | `advisorFeedbackService`, `calendarService` |
-| `/coordinator/advisor-feedback` | Coordinator | `AdvisorFeedbackListPage` (`kind="POSITIVE"`) | `CoordinatorLayout` | `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer`, `goColumn` | `advisorFeedbackService` |
-| `/coordinator/advisor-reports` | Coordinator | `AdvisorFeedbackListPage` (`kind="PROBLEM"`) | `CoordinatorLayout` | `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer`, `goColumn` | `advisorFeedbackService` |
-| `/coordinator/advisor-feedback/:feedbackId` | Coordinator | `AdvisorFeedbackDetailsPage` | `CoordinatorLayout` | `ConfirmDialog`, `Message`, `ScheduleMeetingDialog`, `StatusText`, `ToastContainer` | `advisorFeedbackService`, `calendarService` |
+| `/coordinator/advisor-ratings/:advisorId` | Coordinator | `AdvisorFeedbackHistoryPage` | `CoordinatorLayout` | `ConfirmDialog`, `Message`, `ScheduleMeetingDialog`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService`, `calendarService` |
+| `/coordinator/advisor-reports` | Coordinator | `AdvisorReportsPage` | `CoordinatorLayout` | `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService` |
+| `/coordinator/advisor-reports/:reportId` | Coordinator | `AdvisorReportDetailsPage` | `CoordinatorLayout` | `ConfirmDialog`, `Message`, `ScheduleMeetingDialog`, `StatusText`, `ToastContainer` | `advisorFeedbackService`, `calendarService` |
 | `/coordinator/meetings/:advisorId/:meetingId` | Coordinator | `AdvisorMeetingDetailsPage` | `CoordinatorLayout` | `StatusText` | `advisorFeedbackService` |
-| `/coordinator/meetings` | Coordinator | `CoordinatorMeetingsPage` | `CoordinatorLayout` | `ConfirmDialog`, `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer`, `goColumn` | `advisorFeedbackService` |
+| `/coordinator/meetings` | Coordinator | `CoordinatorMeetingsPage` | `CoordinatorLayout` | `ConfirmDialog`, `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService` |
 | `/coordinator/notifications` | Coordinator | `NotificationsView` | `CoordinatorLayout` | `NotificationsView` | – |
 | `/coordinator/schedule-templates` | Coordinator | `ScheduleTemplate` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `Dropdown`, `Icons`, `Message`, `Notice`, `PageHeading`, `PillButton`, `ScheduleTemplate`, `StateBlock`, `Table`, `TemplateGrid`, `ToastContainer` | `offeringService`, `templateService`, `termService` |
 | `/coordinator/schedule-templates/:id/students` | Coordinator | `TemplateStudents` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `DeadlineNotice`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `TemplateStudents`, `ToastContainer` | `templateService`, `termService` |
@@ -259,18 +258,14 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `GET /advisor-feedback/advisors/:id/history`
 - `GET /advisor-feedback/dashboard`
-- `GET /advisor-feedback/feedback`
+- `GET /advisor-feedback/reports`
 - `GET /advisor-feedback/meetings`
 - `GET /advisor-feedback/meetings/mine`
 - `GET /advisor-feedback/mine`
-- `PATCH /advisor-feedback/feedback/:id/flagged`
-- `PATCH /advisor-feedback/feedback/:id/reviewed`
+- `PATCH /advisor-feedback/reports/:id/reviewed`
 - `PATCH /advisor-feedback/meetings/:id/accept`
-- `PATCH /advisor-feedback/meetings/:id/confirm-proposal`
 - `PATCH /advisor-feedback/meetings/:id/outcome`
-- `PATCH /advisor-feedback/meetings/:id/propose`
-- `PATCH /advisor-feedback/meetings/:id/reject-proposal`
-- `POST /advisor-feedback/feedback`
+- `POST /advisor-feedback/reports`
 - `POST /advisor-feedback/meetings`
 - `POST /advisor-feedback/ratings`
 

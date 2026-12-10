@@ -7,7 +7,7 @@ import advisorFeedbackService, { toLocalInput, errorMessage } from '../../servic
 import '../../styles/components/advisor-feedback.css';
 
 /**
- * feedback   optional feedback row ({ id, advisor, student }); with it the Coordinator may choose the student
+ * feedback   optional problem report row ({ id, advisor, student }); with it the Coordinator may choose the student
  * advisor    { id, name } when scheduling from the advisor history (advisor only)
  */
 export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onScheduled, service = advisorFeedbackService, google = calendarService }) {
@@ -56,9 +56,9 @@ export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onSc
   return (
     <ConfirmDialog
       idPrefix="af-schedule"
-      title="Schedule a meeting"
-      description="The person is notified and can accept or propose another time. The student and the advisor are never met together."
-      confirmLabel="Schedule meeting"
+      title="Schedule A Meeting"
+      description="The person is notified and asked to accept. The student and the advisor are never met together."
+      confirmLabel="Schedule Meeting"
       busy={busy}
       error={error}
       confirmDisabled={!valid}
@@ -84,7 +84,7 @@ export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onSc
         <div className="confirm-dialog__field af-field">
           <span className="af-field__label" id="af-mode-label">Mode</span>
           <div className="af-choice" role="group" aria-labelledby="af-mode-label">
-            <button type="button" aria-pressed={mode === 'IN_PERSON'} onClick={() => setMode('IN_PERSON')}>In person</button>
+            <button type="button" aria-pressed={mode === 'IN_PERSON'} onClick={() => setMode('IN_PERSON')}>In Person</button>
             <button type="button" aria-pressed={mode === 'ONLINE'} onClick={() => setMode('ONLINE')}>Online</button>
           </div>
         </div>

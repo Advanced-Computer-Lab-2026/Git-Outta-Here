@@ -1,10 +1,10 @@
 // Requirement 160: one meeting from an advisor's history, opened from the Meetings table.
-// Built like the Feedback details page: identity card with a tab, then a field grid with everything the table shortens.
+// Built like the Report Details page: identity block (no tab, as there is only one section), then a field grid with everything the table shortens.
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import StatusText from '../../components/common/StatusText/StatusText';
 import advisorFeedbackService, {
-  MEETING_STATUS, RESULT_LABEL, formatDateTime, modeLabel, errorMessage,
+  MEETING_STATUS, RESULT_LABEL, RESULT_TONE, formatDateTime, modeLabel, errorMessage,
 } from '../../services/advisorFeedbackService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../styles/components/advisor-feedback.css';
@@ -13,7 +13,12 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toFixed(1)
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
 // Short reason names for the Result field (the server label adds the limit, for example "below 3").
 const REASON_NAME = { LOW_OVERALL: 'Overall average', LOW_RESPONSIVENESS: 'Responsiveness', LOW_HELPFULNESS: 'Helpfulness', LOW_CLARITY: 'Clarity', LOW_ATTITUDE: 'Attitude' };
-const RESULT_CLASS = { IMPROVED: 'af-res af-res--up', NO_CHANGE: 'af-res', WORSE: 'af-res af-res--down' };
+const ArrowRight = () => (
+  <svg className="af-change__arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M5 12h14" />
+    <path d="M13 6l6 6-6 6" />
+  </svg>
+);
 
 function Field({ label, children, wide }) {
   return (
@@ -60,11 +65,8 @@ export default function AdvisorMeetingDetailsPage({ service = advisorFeedbackSer
             <p className="acct-identity__meta">{data.advisor.email}</p>
           </div>
         </div>
-        <div className="acct-tabs" role="tablist" aria-label="Meeting sections">
-          <button type="button" role="tab" aria-selected="true" className="acct-tab is-active is-fixed">Meeting</button>
-        </div>
         <div className="acct-panel">
-          <dl className="acct-grid">
+          <dl className="acct-grid af-grid-4">
             <Field label="Date and time">{formatDateTime(m.date)}</Field>
             <Field label="Coordinator met with">{m.participantRole === 'STUDENT' ? `${m.participant?.name || 'A student'}` : `${data.advisor.name}`}</Field>
             <Field label="Mode">{modeLabel(m.mode)}</Field>
@@ -74,12 +76,26 @@ export default function AdvisorMeetingDetailsPage({ service = advisorFeedbackSer
             <Field label="Outcome" wide>{m.outcome || 'Not recorded yet'}</Field>
             {results.length > 0 && (
               <Field label="Result" wide>
-                {results.map((i) => (
-                  <div key={i.code}>
-                    {REASON_NAME[i.code] || i.label}: {i.pending ? 'not compared yet'
-                      : <><span className={RESULT_CLASS[i.result]}>{RESULT_LABEL[i.result]}</span>, {fmt(i.before)} to {fmt(i.after)}</>}
-                  </div>
-                ))}
+                {/* One aligned row per flag reason: name, value before, arrow, value after, then the result as status text. */}
+                <ul className="af-change">
+                  {results.map((i) => (
+                    <li key={i.code} className="af-change__row">
+                      <span className="af-change__name">{REASON_NAME[i.code] || i.label}</span>
+                      {i.pending ? (
+                        <span className="af-change__pending">Not compared yet</span>
+                      ) : (
+                        <>
+                          <span className="af-change__values">
+                            <span className="af-change__before">{fmt(i.before)}</span>
+                            <ArrowRight />
+                            <span className="af-change__after">{fmt(i.after)}</span>
+                          </span>
+                          <StatusText tone={RESULT_TONE[i.result] || 'muted'}>{RESULT_LABEL[i.result]}</StatusText>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </Field>
             )}
           </dl>

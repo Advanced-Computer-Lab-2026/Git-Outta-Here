@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-// Requirements: 153-160 — advisor feedback: ratings, feedback and problem reports, Coordinator meetings,
+// Requirements: 158-165 — advisor ratings and problem reports, Coordinator meetings,
 // the advisor ratings dashboard, advisor workload measures, automatic flags and the advisor history
 
 const AcademicTerm = require('../models/AcademicTerm');
@@ -197,10 +197,8 @@ async function dashboard({ termName, advisorId } = {}) {
   const ids = overview.advisors.map((a) => new mongoose.Types.ObjectId(a.advisorId));
   const [fbCounts, meetingCounts] = await Promise.all([
     AdvisorFeedback.aggregate([
-      { $match: { advisor: { $in: ids } } },
-      { $group: { _id: '$advisor',
-        reports: { $sum: { $cond: [{ $eq: ['$kind', 'PROBLEM'] }, 1, 0] } },
-        feedback: { $sum: { $cond: [{ $eq: ['$kind', 'PROBLEM'] }, 0, 1] } } } },
+      { $match: { kind: 'PROBLEM', advisor: { $in: ids } } },
+      { $group: { _id: '$advisor', reports: { $sum: 1 } } },
     ]),
     CoordinatorMeeting.aggregate([
       { $match: { advisor: { $in: ids } } },
@@ -212,7 +210,7 @@ async function dashboard({ termName, advisorId } = {}) {
   overview.advisors = overview.advisors.map((a) => {
     const fb = fbBy.get(a.advisorId) || {};
     const m = mBy.get(a.advisorId) || {};
-    return { ...a, history: { reports: fb.reports || 0, feedback: fb.feedback || 0, meetings: m.meetings || 0 } };
+    return { ...a, history: { reports: fb.reports || 0, meetings: m.meetings || 0 } };
   });
 
   // Trend across terms: each term's overall average for every advisor and for all advisors
@@ -261,12 +259,12 @@ async function dashboard({ termName, advisorId } = {}) {
   };
 }
 
-// ---- Req. 153 / 154: the student's side ----
+// ---- Req. 158 / 159: the student's side ----
 
 async function studentByUser(userId) {
   const student = await Student.findOne({ user: userId }).populate({ path: 'advisor', populate: { path: 'user', select: 'fullName email' } });
   if (!student) throw httpError('Student profile not found', 404);
-  if (student.studentType !== 'ADVISING') throw httpError('Only advising students can give advisor feedback', 403);
+  if (student.studentType !== 'ADVISING') throw httpError('Only advising students can rate or report their advisor', 403);
   return student;
 }
 
@@ -281,16 +279,16 @@ function ratingWindow(term, now = new Date()) {
 async function myFeedback(userId) {
   const student = await studentByUser(userId);
   const term = await activeTerm();
-  const [rating, feedback] = await Promise.all([
+  const [rating, reports] = await Promise.all([
     term ? AdvisorRating.findOne({ student: student._id, term: term.name }).select('createdAt').lean() : null,
-    AdvisorFeedback.find({ student: student._id }).sort({ createdAt: -1 }).select('kind category description createdAt term').lean(),
+    AdvisorFeedback.find({ student: student._id, kind: 'PROBLEM' }).sort({ createdAt: -1 }).select('category description createdAt term').lean(),
   ]);
   const window = ratingWindow(term);
   return {
     advisor: student.advisor ? { id: String(student.advisor._id), name: student.advisor.user?.fullName || 'Your advisor' } : null,
     term: term ? { name: term.name, advisingDeadline: term.advisingDeadline } : null,
     rating: { open: window.open && Boolean(student.advisor), closedReason: window.reason, submittedAt: rating?.createdAt || null },
-    feedback: feedback.map((f) => ({ id: String(f._id), kind: f.kind, category: f.category, description: f.description, createdAt: f.createdAt, term: f.term })),
+    reports: reports.map((f) => ({ id: String(f._id), category: f.category, description: f.description, createdAt: f.createdAt, term: f.term })),
   };
 }
 
@@ -319,38 +317,32 @@ async function submitRating(userId, body = {}) {
   }
 }
 
-async function submitFeedback(userId, body = {}) {
+async function submitReport(userId, body = {}) {
   const student = await studentByUser(userId);
   if (!student.advisor) throw httpError('You do not have an assigned advisor yet.', 400);
-  const kind = String(body.kind || '').toUpperCase();
-  if (!AdvisorFeedback.FEEDBACK_KINDS.includes(kind)) throw httpError('Choose positive feedback or report a problem.', 400);
-  let category = null;
-  if (kind === 'PROBLEM') {
-    category = String(body.category || '').toUpperCase();
-    if (!AdvisorFeedback.PROBLEM_CATEGORIES.includes(category)) throw httpError('Choose a problem category.', 400);
-  }
+  const category = String(body.category || '').toUpperCase();
+  if (!AdvisorFeedback.PROBLEM_CATEGORIES.includes(category)) throw httpError('Choose a problem category.', 400);
   const description = typeof body.description === 'string' ? body.description.trim() : '';
   if (!description) throw httpError('Write a description.', 400);
   if (description.length > 2000) throw httpError('The description can be at most 2000 characters.', 400);
 
   const term = await activeTerm();
-  const feedback = await AdvisorFeedback.create({ student: student._id, advisor: student.advisor._id, term: term?.name || null, kind, category, description });
+  const report = await AdvisorFeedback.create({ student: student._id, advisor: student.advisor._id, term: term?.name || null, kind: 'PROBLEM', category, description });
   await notificationService.notifyCoordinators({
     type: 'ADVISOR_FEEDBACK',
-    title: kind === 'PROBLEM' ? 'New problem report about an advisor' : 'New positive feedback about an advisor',
-    message: `${student.advisor.user?.fullName || 'An advisor'} received ${kind === 'PROBLEM' ? 'a problem report' : 'positive feedback'}.`,
-    relatedEntity: { kind: 'AdvisorFeedback', id: feedback._id },
-    metadata: { event: 'SUBMITTED', feedbackKind: kind },
+    title: 'New problem report about an advisor',
+    message: `${student.advisor.user?.fullName || 'An advisor'} received a problem report.`,
+    relatedEntity: { kind: 'AdvisorFeedback', id: report._id },
+    metadata: { event: 'SUBMITTED' },
   });
-  return { id: String(feedback._id), kind, category, description, createdAt: feedback.createdAt };
+  return { id: String(report._id), category, description, createdAt: report.createdAt };
 }
 
-// ---- Req. 155: the Coordinator's feedback list ----
+// ---- Req. 160: the Coordinator's report list ----
 
-async function listFeedback({ advisorId, kind, reviewed, termName } = {}) {
-  const query = {};
+async function listReports({ advisorId, reviewed, termName } = {}) {
+  const query = { kind: 'PROBLEM' };
   if (advisorId) query.advisor = advisorId;
-  if (kind) query.kind = String(kind).toUpperCase();
   if (reviewed === 'true' || reviewed === true) query.reviewed = true;
   if (reviewed === 'false' || reviewed === false) query.reviewed = false;
   if (termName) query.term = termName;
@@ -361,38 +353,28 @@ async function listFeedback({ advisorId, kind, reviewed, termName } = {}) {
   const meetings = await CoordinatorMeeting.find({ feedback: { $in: rows.map((r) => r._id) } }).select('feedback participantRole status scheduledAt').lean();
   return rows.map((r) => ({
     id: String(r._id),
-    kind: r.kind,
     category: r.category,
     description: r.description,
     term: r.term,
     createdAt: r.createdAt,
     reviewed: r.reviewed,
     reviewedAt: r.reviewedAt,
-    flagged: r.flagged,
     student: r.student ? { id: String(r.student._id), studentId: r.student.studentId, name: r.student.user?.fullName || '' } : null,
     advisor: r.advisor ? { id: String(r.advisor._id), name: r.advisor.user?.fullName || '' } : null,
     meetings: meetings.filter((m) => String(m.feedback) === String(r._id)).map((m) => ({ id: String(m._id), participantRole: m.participantRole, status: m.status, scheduledAt: m.scheduledAt })),
   }));
 }
 
-async function setFeedbackReviewed(id, reviewed = true) {
-  const feedback = await AdvisorFeedback.findById(id);
-  if (!feedback) throw httpError('Feedback not found', 404);
+async function setReportReviewed(id, reviewed = true) {
+  const feedback = await AdvisorFeedback.findOne({ _id: id, kind: 'PROBLEM' });
+  if (!feedback) throw httpError('Report not found', 404);
   feedback.reviewed = Boolean(reviewed);
   feedback.reviewedAt = feedback.reviewed ? new Date() : null;
   await feedback.save();
   return { id: String(feedback._id), reviewed: feedback.reviewed, reviewedAt: feedback.reviewedAt };
 }
 
-async function setFeedbackFlagged(id, flagged = true) {
-  const feedback = await AdvisorFeedback.findById(id);
-  if (!feedback) throw httpError('Feedback not found', 404);
-  feedback.flagged = Boolean(flagged);
-  await feedback.save();
-  return { id: String(feedback._id), flagged: feedback.flagged };
-}
-
-// ---- Req. 155 / 156: meetings ----
+// ---- Req. 160 / 161: meetings ----
 
 const MODES = ['IN_PERSON', 'ONLINE'];
 
@@ -424,8 +406,8 @@ async function scheduleMeeting(coordinatorUserId, body = {}) {
   let feedback = null;
   let advisorId = body.advisorId || null;
   if (body.feedbackId) {
-    feedback = await AdvisorFeedback.findById(body.feedbackId).lean();
-    if (!feedback) throw httpError('Feedback not found', 404);
+    feedback = await AdvisorFeedback.findOne({ _id: body.feedbackId, kind: 'PROBLEM' }).lean();
+    if (!feedback) throw httpError('Report not found', 404);
     advisorId = String(feedback.advisor);
   }
   if (!advisorId) throw httpError('Choose the advisor the meeting is about.', 400);
@@ -435,8 +417,8 @@ async function scheduleMeeting(coordinatorUserId, body = {}) {
   let participantUser = advisor.user;
   let student = null;
   if (role === 'STUDENT') {
-    // Only the student who gave the feedback can be met, and never together with the advisor
-    if (!feedback) throw httpError('A meeting with a student must come from their feedback.', 400);
+    // Only the student who sent the report can be met, and never together with the advisor
+    if (!feedback) throw httpError('A meeting with a student must come from their report.', 400);
     student = await Student.findById(feedback.student).select('user').lean();
     if (!student) throw httpError('Student not found', 404);
     participantUser = student.user;
@@ -474,9 +456,9 @@ async function scheduleMeeting(coordinatorUserId, body = {}) {
       linkWarning = `Scheduled without a Google Meet link: ${err.message}`;
     }
   }
-  if (feedback && !feedback.reviewed) await setFeedbackReviewed(feedback._id, true);
+  if (feedback && !feedback.reviewed) await setReportReviewed(feedback._id, true);
   const where = mode === 'ONLINE' ? (meeting.meetingLink ? `online, Google Meet: ${meeting.meetingLink}` : 'online') : 'in person';
-  await notifyParticipant(meeting, 'Meeting with the Coordinator', `The Coordinator scheduled a meeting with you on ${meetingWhen(meeting)} (${where}). Accept it or propose another time.`, 'SCHEDULED');
+  await notifyParticipant(meeting, 'Meeting with the Coordinator', `The Coordinator scheduled a meeting with you on ${meetingWhen(meeting)} (${where}). Please accept it.`, 'SCHEDULED');
   return { ...meeting.toObject(), linkWarning };
 }
 
@@ -551,8 +533,8 @@ function meetingView(m, { forCoordinator = false } = {}) {
     mode: m.mode,
     notes: m.notes,
     meetingLink: m.meetingLink || null,
-    status: m.status,
-    proposedAt: m.proposedAt,
+    // A meeting that waited on a proposed time before proposals were removed is simply waiting for an answer
+    status: m.status === 'TIME_PROPOSED' ? 'PENDING' : m.status,
     outcome: m.outcome,
     completedAt: m.completedAt,
     term: m.term,
@@ -591,7 +573,7 @@ async function participantMeeting(userId, id) {
 
 async function acceptMeeting(userId, id) {
   const meeting = await participantMeeting(userId, id);
-  if (meeting.status !== 'PENDING') throw httpError('Only a meeting waiting for your answer can be accepted.', 400);
+  if (!['PENDING', 'TIME_PROPOSED'].includes(meeting.status)) throw httpError('Only a meeting waiting for your answer can be accepted.', 400);
   meeting.status = 'CONFIRMED';
   await meeting.save();
   await notificationService.notifyCoordinators({
@@ -601,61 +583,6 @@ async function acceptMeeting(userId, id) {
     relatedEntity: { kind: 'CoordinatorMeeting', id: meeting._id },
     metadata: { event: 'ACCEPTED' },
   });
-  return meetingView(meeting.toObject());
-}
-
-async function proposeTime(userId, id, body = {}) {
-  const meeting = await participantMeeting(userId, id);
-  if (meeting.status !== 'PENDING') throw httpError('You can propose another time only while the meeting waits for your answer.', 400);
-  const proposedAt = new Date(body.proposedAt);
-  if (Number.isNaN(proposedAt.getTime())) throw httpError('Choose a date and time.', 400);
-  if (proposedAt <= new Date()) throw httpError('The proposed time must be in the future.', 400);
-  meeting.status = 'TIME_PROPOSED';
-  meeting.proposedAt = proposedAt;
-  await meeting.save();
-  await notificationService.notifyCoordinators({
-    type: 'COORDINATOR_MEETING',
-    title: 'Another meeting time proposed',
-    message: `A new time was proposed for the meeting on ${meetingWhen(meeting)}. Confirm or reject it.`,
-    relatedEntity: { kind: 'CoordinatorMeeting', id: meeting._id },
-    metadata: { event: 'TIME_PROPOSED' },
-  });
-  return meetingView(meeting.toObject());
-}
-
-async function answerProposal(id, confirm) {
-  const meeting = await CoordinatorMeeting.findById(id);
-  if (!meeting) throw httpError('Meeting not found', 404);
-  if (meeting.status !== 'TIME_PROPOSED') throw httpError('This meeting has no proposed time to answer.', 400);
-  if (confirm) {
-    meeting.scheduledAt = meeting.proposedAt;
-    meeting.status = 'CONFIRMED';
-  } else {
-    // The original time stands and waits for the participant's answer again
-    meeting.status = 'PENDING';
-  }
-  meeting.proposedAt = null;
-  await meeting.save();
-  // Move the Google Meet event to the confirmed time (same link). Best effort: the confirmation stands either way.
-  if (confirm && meeting.googleEventId) {
-    try {
-      const calendar = await calendarService.openCalendar(meeting.createdBy);
-      if (calendar) {
-        const { start, end } = meetEventBody(meeting, null, '');
-        await calendarService.saveEvent(calendar, meeting.googleEventId, { start, end });
-      }
-    } catch (err) {
-      console.error('[advisor-feedback] Meet event could not be moved:', err.message);
-    }
-  }
-  await notifyParticipant(
-    meeting,
-    confirm ? 'New meeting time confirmed' : 'Proposed meeting time rejected',
-    confirm
-      ? `The Coordinator confirmed your proposed time: ${meetingWhen(meeting)}.`
-      : `The Coordinator kept the original time, ${meetingWhen(meeting)}. Accept it or propose another time.`,
-    confirm ? 'TIME_CONFIRMED' : 'TIME_REJECTED'
-  );
   return meetingView(meeting.toObject());
 }
 
@@ -768,7 +695,7 @@ async function advisorHistory(advisorId, now = new Date(), coordinatorUserId = n
     }
   }
 
-  const feedback = await AdvisorFeedback.find({ advisor: advisorId })
+  const feedback = await AdvisorFeedback.find({ advisor: advisorId, kind: 'PROBLEM' })
     .populate({ path: 'student', select: 'studentId user', populate: { path: 'user', select: 'fullName' } }).lean();
   for (const f of feedback) {
     events.push({
@@ -776,11 +703,9 @@ async function advisorHistory(advisorId, now = new Date(), coordinatorUserId = n
       date: f.createdAt,
       term: f.term,
       id: String(f._id),
-      kind: f.kind,
       category: f.category,
       description: f.description,
       reviewed: f.reviewed,
-      flagged: f.flagged,
       student: f.student ? { name: f.student.user?.fullName || '', studentId: f.student.studentId } : null,
     });
   }
@@ -812,16 +737,13 @@ module.exports = {
   dashboard,
   myFeedback,
   submitRating,
-  submitFeedback,
-  listFeedback,
-  setFeedbackReviewed,
-  setFeedbackFlagged,
+  submitReport,
+  listReports,
+  setReportReviewed,
   scheduleMeeting,
   myMeetings,
   listMeetings,
   acceptMeeting,
-  proposeTime,
-  answerProposal,
   recordOutcome,
   improvementFor,
   evaluateImprovements,
