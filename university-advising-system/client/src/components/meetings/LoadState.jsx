@@ -26,7 +26,7 @@ export function LoadState({ error, reload, label }) {
   return (
     <div className="meetings">
       <Message variant="error">{error}</Message>
-      <div><button type="button" className="btn btn--outline" onClick={reload}>Try Again</button></div>
+      <div><button type="button" className="btn meetings__primary" onClick={reload}>Try Again</button></div>
     </div>
   );
 }

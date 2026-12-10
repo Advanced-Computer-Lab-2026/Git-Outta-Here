@@ -11,6 +11,9 @@ import './FoodOrdersPage.css';
 
 const CATEGORIES = ['MEALS', 'SANDWICHES', 'SNACKS', 'DRINKS', 'DESSERTS'];
 
+const formatCategory = (cat) =>
+  cat ? cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase() : '';
+
 const OUTLET_IMAGES = {
   friends: friendsImg,
   laroma: laromaImg,
@@ -101,7 +104,7 @@ export default function AdvisorOutletMenuPage() {
       title: 'Category',
       key: 'category',
       nowrap: true,
-      render: (_, item) => item.category || '—',
+      render: (_, item) => formatCategory(item.category) || '—',
     },
     {
       title: 'Prep',
@@ -165,10 +168,15 @@ export default function AdvisorOutletMenuPage() {
 
             <button
               type="button"
-              className="food-orders-page__btn food-orders-page__btn--secondary"
-              onClick={() => navigate('/advisor/food-orders')}
+              className="food-orders-page__btn food-orders-page__btn--primary"
+              disabled={!outlet?._id && !outletId}
+              onClick={() =>
+                navigate('/advisor/food-orders?step=menu', {
+                  state: { outletId: outlet?._id || outletId, outlet },
+                })
+              }
             >
-              ← Back to Outlets
+              Proceed to Order →
             </button>
           </div>
         </div>
@@ -204,6 +212,17 @@ export default function AdvisorOutletMenuPage() {
                 Browse available dishes, prep times, and prices.
               </span>
             </div>
+          </div>
+
+          <div className="food-orders-page__menu-toolbar">
+            <div className="food-orders-page__filter-field food-orders-page__menu-search">
+              <SearchBar
+                id="outlet-standalone-menu-search"
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder="Search dishes by name or description…"
+              />
+            </div>
 
             <div
               className="food-orders-page__chips"
@@ -219,22 +238,10 @@ export default function AdvisorOutletMenuPage() {
                   className={`food-orders-page__chip${categoryFilter === cat ? ' is-active' : ''}`}
                   onClick={() => setCategoryFilter(cat)}
                 >
-                  {cat === 'ALL' ? 'All' : cat}
+                  {cat === 'ALL' ? 'All' : formatCategory(cat)}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div
-            className="food-orders-page__filter-field"
-            style={{ marginBottom: 14 }}
-          >
-            <SearchBar
-              id="outlet-standalone-menu-search"
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder="Search dishes by name or description…"
-            />
           </div>
 
           <Table

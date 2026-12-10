@@ -337,7 +337,7 @@
   }
 }
 
-/* Req. 177 — the optional exam schedule dates, under the term dates: a Midterms and a Finals row, each under its own
+/* Req. 166 — the optional exam schedule dates, under the term dates: a Midterms and a Finals row, each under its own
    line, the draft and final dates side by side in the same columns as the dates above (never more than three). */
 .term-form__groups--exams {
   grid-template-columns: repeat(auto-fill, minmax(max(230px, calc((100% - 64px) / 3)), 1fr));

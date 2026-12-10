@@ -31,6 +31,14 @@ export const STATUS_TONES = {
   Cancelled: 'danger',
 };
 
+export const FOLLOW_UP_TONES = {
+  Open: 'muted',
+  'Under Review': 'pending',
+  'Needs Meeting': 'pending',
+  Completed: 'active',
+  Rejected: 'danger',
+};
+
 export const ROLE_LABELS = { ADVISOR: 'Advisor', COORDINATOR: 'Coordinator', STUDENT: 'Student' };
 
 export function reminderLabel(minutes) {
@@ -40,12 +48,13 @@ export function reminderLabel(minutes) {
   return unit(minutes, 'minute');
 }
 
-export function saveBlob(response, fallbackName) {
+export function saveBlob(response, fallbackName, { keepName = false } = {}) {
   const url = URL.createObjectURL(new Blob([response.data], { type: 'text/calendar;charset=utf-8' }));
   const match = (response.headers?.['content-disposition'] || '').match(/filename="?([^";]+)"?/);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = match ? match[1] : fallbackName;
+  // The server's name is used unless the caller keeps its own.
+  anchor.download = match && !keepName ? match[1] : fallbackName;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

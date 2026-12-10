@@ -25,7 +25,8 @@
         "notes": "Went through the study plan. EDPT 201 is repeated this term.",
         "followUps": [
           { "text": "Send the list of electives you are interested in", "dueInDays": 5, "status": "Open" },
-          { "text": "Review the prerequisites of next term's courses", "dueInDays": -2, "status": "Done" }
+          { "text": "Review the prerequisites of next term's courses", "dueInDays": -2, "status": "Completed" },
+          { "text": "Draft a study plan for the failed course", "dueInDays": 3, "status": "Under Review", "note": "I sent the plan to your GUC email." }
         ]
       },
       {
@@ -52,6 +53,28 @@
         "start": "09:00",
         "end": "09:30",
         "reason": "Advising cases that need the coordinator"
+      },
+      {
+       "guestEmail": "mina.abdelmassih@guc.edu.eg",
+       "daysFromNow": -6,
+       "start": "09:00",
+       "end": "09:30",
+       "reason": "Students on academic probation",
+       "attendance": "Attended",
+       "notes": "Went through the probation cases and the next steps.",
+       "followUps": [
+        {
+         "text": "Share the list of students on probation",
+         "dueInDays": 4,
+         "status": "Open"
+        },
+        {
+         "text": "Send a summary of the repeated courses",
+         "dueInDays": 2,
+         "status": "Under Review",
+         "note": "Sent to your GUC email."
+        }
+       ]
       }
     ]
   }

@@ -6,6 +6,7 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/advisor/dashboard', label: 'Dashboard' },
+      { to: '/advisor/calendar', label: 'Calendar Sync' },
     ],
   },
   {
@@ -109,6 +110,24 @@ function handleBack({ navigate, pathname, search, locationState }) {
     else navigate('/advisor/orders');
     return;
   }
+  // Outlet menu page goes back to the food orders page (or browser history if navigated from there).
+  if (pathname.startsWith('/advisor/food-orders/')) {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/advisor/food-orders');
+    return;
+  }
+  // Step 2 (?step=menu) and Step 3 (?step=checkout) on Food Orders step back through the wizard.
+  if (pathname === '/advisor/food-orders' && search) {
+    const step = new URLSearchParams(search).get('step');
+    if (step === 'checkout') {
+      navigate('/advisor/food-orders?step=menu');
+      return;
+    }
+    if (step === 'menu') {
+      navigate('/advisor/food-orders');
+      return;
+    }
+  }
   navigate('/advisor/dashboard');
 }
 
@@ -117,6 +136,7 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/calendar') return 'Calendar Sync';
   if (pathname === '/advisor/exams') return 'Exam Schedule';
   if (pathname === '/advisor/office-hours') return 'Office Hours';
+  if (/^\/advisor\/office-hours\/[^/]+\/reschedule$/.test(pathname)) return 'Reschedule';
   if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';
   if (pathname === '/advisor/students') return 'Advisees';
@@ -159,7 +179,11 @@ const advisorShellConfig = {
       return item.to === '/advisor/schedule-builder';
     }
     if (item.to === '/advisor/requests') return pathname === '/advisor/requests';
+    if (pathname.startsWith('/advisor/food-orders')) {
+      return item.to === '/advisor/food-orders';
+    }
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
+    
   },
   endPaths: ['/advisor/dashboard', '/advisor/requests'],
   syncOpenGroup: false,

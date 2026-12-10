@@ -402,7 +402,7 @@ export default function TransactionsPage() {
     {
       key: 'reference',
       title: 'Reference',
-      width: '30%',
+      // Removed width: '30%'
       render: (value, req) => (req.summer
         ? (
           <>
@@ -412,28 +412,50 @@ export default function TransactionsPage() {
         )
         : value),
     },
-    { key: 'hours', title: 'Hours', nowrap: true, width: '16%', render: (_, req) => hoursLabel(req.summer ? req.summer.creditHours : req.requestedCreditHours) },
-    { key: 'total', title: 'Total', nowrap: true, width: '18%', render: (_, req) => money(req.summer ? req.summer.amount : req.itemizedCost?.totalCost) },
-    {
+    // { key: 'hours', title: 'Hours', nowrap: true, render: (_, req) => hoursLabel(req.summer ? req.summer.creditHours : req.requestedCreditHours) },
+        { key: 'hours', title: 'Credit Hours', nowrap: true, render: (_, req) => hoursLabel(req.summer ? req.summer.creditHours : req.requestedCreditHours) },
+    { key: 'total', title: 'Total', nowrap: true, render: (_, req) => money(req.summer ? req.summer.amount : req.itemizedCost?.totalCost) },
+    // {
+    //   key: 'actions',
+    //   title: 'Actions',
+    //   nowrap: true,
+    //   // Removed width: '36%'
+    //   render: (_, req) => (req.summer
+    //     ? (
+    //       // Changed to 'center' to align with the header
+    //       <div className="wallet-row-actions" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+    //         <button
+    //           type="button"
+    //           className="wallet-btn wallet-btn--row"
+    //           disabled={Boolean(payingId)}
+    //           onClick={() => { setPayError(''); setWalletPayment(req.summer); }}
+    //         >
+    //           Pay
+    //         </button>
+    //       </div>
+    //     )
+    //     : (
+    //       <div style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+    //         <button type="button" className="wallet-btn wallet-btn--row" onClick={() => openPayOrDefer(req)}>
+    //           {req.settlementStatus === 'Failed' ? 'Retry' : 'Pay / Defer'}
+    //         </button>
+    //       </div>
+    //     )),
+    // },
+           {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      width: '36%',
       render: (_, req) => (req.summer
         ? (
-          <div className="wallet-row-actions">
-            <button
-              type="button"
-              className="wallet-btn wallet-btn--row"
-              disabled={Boolean(payingId)}
-              onClick={() => { setPayError(''); setWalletPayment(req.summer); }}
-            >
-              Pay from Wallet
-            </button>
-            <button type="button" className="wallet-btn wallet-btn--row" disabled={Boolean(payingId)} onClick={() => payByCard(req.summer)}>
-              Pay by Card
-            </button>
-          </div>
+          <button
+            type="button"
+            className="wallet-btn wallet-btn--row"
+            disabled={Boolean(payingId)}
+            onClick={() => { setPayError(''); setWalletPayment(req.summer); }}
+          >
+            Pay
+          </button>
         )
         : (
           <button type="button" className="wallet-btn wallet-btn--row" onClick={() => openPayOrDefer(req)}>
@@ -622,18 +644,54 @@ export default function TransactionsPage() {
         )}
       </div>
 
-      {walletPayment && (
+            {walletPayment && (
         <ConfirmDialog
           idPrefix="summer-pay"
-          title={`Pay ${money(walletPayment.amount)} from your wallet?`}
-          description={`${walletPayment.course.courseCode} (${walletPayment.term}). Your balance is ${money(wallet?.balance)}.`}
-          confirmLabel="Pay"
+          title={`Pay ${money(walletPayment.amount)}`}
+          description={`${walletPayment.course.courseCode} (${walletPayment.term}). Choose how you want to pay.`}
+          confirmLabel="" 
+          cancelLabel="Cancel"
           busy={payingId === walletPayment.id}
-          confirmDisabled={Number(wallet?.balance || 0) < walletPayment.amount}
-          error={payError || (Number(wallet?.balance || 0) < walletPayment.amount ? 'Your wallet balance is not enough. Pay by card instead.' : '')}
+          
+          // THIS IS THE FIX: Check balance and show error if insufficient
+          error={
+            payError || 
+            (Number(wallet?.balance || 0) < walletPayment.amount 
+              ? `Insufficient wallet balance. You need ${money(walletPayment.amount)} but your wallet has ${money(wallet?.balance || 0)}.`
+              : '')
+          }
+          
           onCancel={() => setWalletPayment(null)}
-          onConfirm={payFromWallet}
-        />
+          onConfirm={() => {}} 
+        >
+          <div style={{ 
+            display: 'flex', 
+            flexDirection: 'row', // Puts them side by side
+            gap: '12px', 
+            marginTop: '16px', 
+            marginBottom: '16px',
+            justifyContent: 'center' 
+          }}>
+            <button 
+              type="button"
+              className="wallet-btn wallet-btn--row" 
+              onClick={payFromWallet}
+              disabled={payingId === walletPayment.id || Number(wallet?.balance || 0) < walletPayment.amount}
+              style={{ flex: 1 }} // Makes them equal width
+            >
+              Pay from Wallet
+            </button>
+            <button 
+              type="button"
+              className="wallet-btn wallet-btn--row" 
+              onClick={() => payByCard(walletPayment)}
+              disabled={payingId === walletPayment.id}
+              style={{ flex: 1 }} // Makes them equal width
+            >
+              Pay by Card
+            </button>
+          </div>
+        </ConfirmDialog>
       )}
 
       <FilterDrawer

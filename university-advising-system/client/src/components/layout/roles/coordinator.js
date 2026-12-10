@@ -27,7 +27,7 @@ const navigationGroups = [
       { to: '/coordinator/office-hours', label: 'Office Hours' },
       { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
-       { to: '/coordinator/summer-finalize', label: 'Summer Finalization' },
+       { to: '/coordinator/summer-finalize', label: 'Summer Courses' },
     ],
   },
   {
@@ -68,6 +68,7 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/dashboard') return 'Dashboard';
   if (pathname === '/coordinator/calendar') return 'Calendar Sync';
   if (pathname === '/coordinator/office-hours') return 'Office Hours';
+  if (/^\/coordinator\/office-hours\/[^/]+\/reschedule$/.test(pathname)) return 'Reschedule';
   if (pathname.startsWith('/coordinator/office-hours/')) return 'Meeting Details';
   if (pathname === '/coordinator/profile') return 'My Profile';
   if (pathname === '/coordinator/students') return 'Students';
@@ -113,7 +114,7 @@ function getPageTitle(pathname, search = '') {
   if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) return 'Scheduling History Details';
   if (pathname === '/coordinator/requests/mandatory-removal') return 'Course Removal Requests';
   if (/^\/coordinator\/requests\/mandatory-removal\/[^/]+$/.test(pathname)) return 'Course Removal Request Details';
-  if (pathname === '/coordinator/summer-finalize') return 'Summer Finalization';
+  if (pathname === '/coordinator/summer-finalize') return 'Summer Courses';
   if (pathname === '/coordinator/exam-schedules') return 'Exam Schedules';
   if (pathname.startsWith('/coordinator/exam-schedules/')) return 'Exam Schedule Details';
   return 'Coordinator Portal';
@@ -165,6 +166,7 @@ const coordinatorShellConfig = {
         ? `/coordinator/extra-hours-financials?record=${recordId}`
         : '/coordinator/extra-hours-financials');
     } else if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) navigate('/coordinator/activity');
+    else if (/^\/coordinator\/office-hours\/[^/]+\/reschedule$/.test(pathname)) navigate(pathname.replace(/\/reschedule$/, ''));
     else if (/^\/coordinator\/office-hours\/[^/]+$/.test(pathname)) navigate('/coordinator/office-hours');
     else if (studentSub) navigate(`/coordinator/students/${studentSub[1]}`);
     else if (/^\/coordinator\/students\/[^/]+$/.test(pathname)) navigate('/coordinator/students');

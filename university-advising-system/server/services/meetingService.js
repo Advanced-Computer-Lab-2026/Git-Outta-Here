@@ -6,7 +6,7 @@ const OfficeHourSlot = require('../models/OfficeHourSlot');
 const Student = require('../models/Student');
 const Advisor = require('../models/Advisor');
 const User = require('../models/User');
-const { MEETING_ATTENDANCE, FOLLOW_UP_STATUSES, CHANGE_REQUEST_TYPES } = require('../constants/statuses');
+const { MEETING_ATTENDANCE, CHANGE_REQUEST_TYPES } = require('../constants/statuses');
 const calendarService = require('./calendarService');
 const calendar = require('./meetingCalendarService');
 const officeHours = require('./officeHourService');
@@ -33,18 +33,15 @@ function accessOf(actor, meeting, student, now) {
   const isParticipant = isGuest || isHost;
   const canView = isParticipant || assigned || actor.role === 'COORDINATOR';
   const canChange = isParticipant && meeting.status === 'Scheduled' && meeting.startsAt > now;
-  const request = meeting.changeRequest;
-  const mine = request ? same(request.requestedBy, actor.id) : false;
   return {
     isGuest,
     isHost,
     isParticipant,
     canView,
     canChange,
-    canRequestChange: canChange && !request,
-    canDecide: canChange && Boolean(request) && !mine,
-    canWithdrawRequest: canChange && mine,
     canRecord: isHost && meeting.status === 'Scheduled' && meeting.startsAt <= now,
+    // A student's actions go to their current advisor, even when another advisor hosted the meeting.
+    canReview: studentMeeting ? assigned : ownsHost,
     canSeeNotes: canView && actor.role !== 'STUDENT',
   };
 }
@@ -97,17 +94,27 @@ function summaryView(meeting, names, student, access, now) {
     guest: { ...person(meeting.guest, meeting.guestRole), studentId: student?.studentId || null },
     // The other person, as seen by whoever is looking.
     withName: names.get(String(hostSide ? meeting.guest : meeting.host)) || '—',
-    changePending: Boolean(meeting.changeRequest),
-    needsMyAnswer: access.canDecide,
   };
 }
 
+/** The time a meeting is booked in, with the modes it was published with. */
+const timeOf = (meeting) => OfficeHourSlot.findById(meeting.slot).select('modes location').lean();
+
+/**
+ * The other mode, or null when the time was published with one mode only. Online also needs the host's calendar.
+ */
+async function switchOptionOf(meeting, slot) {
+  const mode = meeting.mode === 'online' ? 'in_person' : 'online';
+  if (!slot?.modes.includes(mode)) return null;
+  const available = mode !== 'online' || (await calendarService.isConnected(meeting.host));
+  return { mode, available, reason: available ? '' : 'Online needs the host to connect Google Calendar.' };
+}
+
 async function detailView(actor, meeting, student, access, now) {
-  const request = meeting.changeRequest;
-  const ids = [meeting.host, meeting.guest, meeting.cancelledBy, request?.requestedBy, ...meeting.history.map((h) => h.by)];
+  const ids = [meeting.host, meeting.guest, meeting.cancelledBy, ...meeting.history.map((h) => h.by)];
   const names = await namesFor(ids);
-  const slot = await OfficeHourSlot.findById(meeting.slot).select('location').lean();
-  const otherMode = meeting.mode === 'online' ? 'in_person' : 'online';
+  const slot = await timeOf(meeting);
+  const [followUpList] = await followUpViews([{ meeting, reviewer: await reviewerOf(meeting, student) }]);
   return {
     ...summaryView(meeting, names, student, { ...access, actorId: actor.id }, now),
     timezone: rules.TIMEZONE,
@@ -115,24 +122,10 @@ async function detailView(actor, meeting, student, access, now) {
     meetStatus: meeting.meetStatus,
     cancelledByName: meeting.status === 'Cancelled' ? names.get(String(meeting.cancelledBy)) || 'The system' : null,
     cancelReason: meeting.cancelReason,
-    changeRequest: request ? {
-      type: request.type,
-      requestedByName: names.get(String(request.requestedBy)) || '—',
-      requestedByMe: same(request.requestedBy, actor.id),
-      startsAt: request.startsAt,
-      endsAt: request.endsAt,
-      mode: request.mode,
-      location: request.location,
-      needsLocation: access.canDecide && access.isHost && request.mode === 'in_person' && !request.location,
-    } : null,
-    switchOption: access.canRequestChange ? {
-      mode: otherMode,
-      available: otherMode === 'in_person' || await calendarService.isConnected(meeting.host),
-      needsLocation: otherMode === 'in_person' && access.isHost && !slot?.location,
-    } : null,
+    switchOption: access.canChange ? await switchOptionOf(meeting, slot) : null,
     attendance: access.canSeeNotes || access.isGuest ? meeting.attendance : null,
     notes: access.canSeeNotes ? meeting.notes : undefined,
-    followUps: meeting.followUps.map((f) => ({ id: String(f._id), text: f.text, dueDate: f.dueDate, status: f.status })),
+    followUps: followUpList,
     history: meeting.history.map((h) => ({
       action: h.action, at: h.at, detail: h.detail, by: h.by ? names.get(String(h.by)) || '—' : 'The system',
     })),
@@ -140,10 +133,9 @@ async function detailView(actor, meeting, student, access, now) {
       isHost: access.isHost,
       isParticipant: access.isParticipant,
       canChange: access.canChange,
-      canRequestChange: access.canRequestChange,
-      canDecide: access.canDecide,
-      canWithdrawRequest: access.canWithdrawRequest,
       canRecord: access.canRecord,
+      canSubmitFollowUps: access.isGuest,
+      canReviewFollowUps: access.canReview,
       canSeeNotes: access.canSeeNotes,
     },
   };
@@ -185,20 +177,163 @@ async function list(userId, { scope = 'mine' } = {}, now = new Date()) {
   });
 }
 
-// Req. 155 — the follow-up actions assigned to me.
-async function followUps(userId) {
+// ------------------------------------------------------------------ follow-ups
+
+const DISCUSSION_NOTE = 'Required follow up meeting';
+const OLD_STATUSES = { Done: 'Completed', 'Meeting Booked': 'Under Review' };
+const statusOf = (followUp) => OLD_STATUSES[followUp.status] || followUp.status;
+
+const followUpView = (f) => ({
+  id: String(f._id),
+  text: f.text,
+  dueDate: f.dueDate,
+  status: statusOf(f),
+  note: f.note || '',
+  feedback: f.feedback || '',
+  submittedAt: f.submittedAt || null,
+});
+
+// Who may review: the decision, the statuses it applies to and what it leads to.
+const DECISIONS = {
+  accept: { from: ['Open', 'Under Review', 'Needs Meeting'], to: 'Completed', history: 'Follow-up completed' },
+  reject: { from: ['Open', 'Under Review', 'Needs Meeting'], to: 'Rejected', history: 'Follow-up rejected' },
+  meeting: { from: ['Open', 'Under Review'], to: 'Needs Meeting', history: 'Meeting requested' },
+};
+
+/**
+ * Reqs. 188, 189 — the views of the follow-ups of some meetings, each with the date of its linked discussion and the
+ * meetings that can still be linked: between the same two people, starting after the discussion was asked for.
+ */
+async function followUpViews(entries) {
+  const asked = entries.flatMap(({ meeting }) => meeting.followUps).some((f) => f.linkedMeeting);
+  const booked = asked
+    ? await Meeting.find({ guest: { $in: entries.map(({ meeting }) => meeting.guest) }, status: 'Scheduled' })
+      .select('startsAt').lean()
+    : [];
+  return entries.map(({ meeting, reviewer }) => meeting.followUps.map((f) => ({
+    ...followUpView(f),
+    linkedMeetingId: f.linkedMeeting ? String(f.linkedMeeting) : null,
+    linkedMeetingAt: booked.find((b) => same(b._id, f.linkedMeeting))?.startsAt || null,
+    // Whose open times its discussion is booked from.
+    reviewerId: reviewer ? String(reviewer) : null,
+  })));
+}
+
+/** The user who reviews: the student's current advisor, or the coordinator who hosted the meeting. */
+async function reviewerOf(meeting, student) {
+  if (meeting.guestRole !== 'STUDENT') return meeting.host;
+  const advisor = student?.advisor ? await Advisor.findById(student.advisor).select('user').lean() : null;
+  return advisor?.user || null;
+}
+
+// Reqs. 155, 185 — the follow-up actions assigned to me, and those I review.
+async function followUps(userId, now = new Date()) {
   const actor = await rules.loadActor(userId);
-  const meetings = await Meeting.find({ guest: actor.id, 'followUps.0': { $exists: true } }).sort({ startsAt: -1 }).lean();
-  const names = await namesFor(meetings.map((m) => m.host));
-  return meetings.flatMap((meeting) => meeting.followUps.map((f) => ({
-    id: String(f._id),
+  const withFollowUps = { 'followUps.0': { $exists: true } };
+  const find = (filter) => Meeting.find({ ...filter, ...withFollowUps }).sort({ startsAt: -1 }).lean();
+
+  const assigned = actor.role === 'COORDINATOR' ? [] : await find({ guest: actor.id });
+  let reviewing = [];
+  if (actor.role === 'ADVISOR') {
+    reviewing = await find({ student: { $in: await Student.find({ advisor: actor.advisor._id }).distinct('_id') } });
+  } else if (actor.role === 'COORDINATOR') {
+    reviewing = await find({ host: actor.id });
+  }
+
+  let myAdvisor = null;
+  if (actor.role === 'STUDENT') {
+    const me = await Student.findOne({ user: actor.id }).select('advisor').lean();
+    myAdvisor = me?.advisor ? (await Advisor.findById(me.advisor).select('user').lean())?.user : null;
+  }
+  const everyone = [...assigned, ...reviewing];
+  const names = await namesFor(everyone.flatMap((m) => [m.host, m.guest]));
+  const views = await followUpViews([
+    ...assigned.map((meeting) => ({ meeting, reviewer: meeting.guestRole === 'STUDENT' ? myAdvisor : meeting.host })),
+    ...reviewing.map((meeting) => ({ meeting, reviewer: actor.id })),
+  ]);
+
+  const rows = (meetings, offset, otherSideOf) => meetings.flatMap((meeting, index) => views[offset + index].map((view) => ({
+    ...view,
     meetingId: String(meeting._id),
     meetingStartsAt: meeting.startsAt,
-    withName: names.get(String(meeting.host)) || '—',
-    text: f.text,
-    dueDate: f.dueDate,
-    status: f.status,
+    withName: names.get(String(otherSideOf(meeting))) || '—',
   })));
+
+  return {
+    assigned: rows(assigned, 0, (m) => m.host),
+    toReview: rows(reviewing, assigned.length, (m) => m.guest),
+  };
+}
+
+async function loadFollowUp(userId, meetingId, followUpId, now) {
+  const context = await load(userId, meetingId, now);
+  const followUp = context.meeting.followUps.id(rules.requireId(followUpId, 'Follow-up action'));
+  if (!followUp) fail(404, 'Follow-up action not found.');
+  return { ...context, followUp };
+}
+
+/**
+ * Req. 189 — booking the discussion sends every action that was waiting for it to review: all of a student's, and for an
+ * advisor those of the coordinator being booked.
+ */
+async function submitDiscussed(actor, booked, now) {
+  const sources = await Meeting.find({
+    guest: actor.id,
+    'followUps.status': 'Needs Meeting',
+    ...(booked.guestRole === 'ADVISOR' && { host: booked.host }),
+  });
+  for (const source of sources) {
+    for (const followUp of source.followUps.filter((f) => f.status === 'Needs Meeting')) {
+      Object.assign(followUp, { status: 'Under Review', note: DISCUSSION_NOTE, linkedMeeting: booked._id, submittedAt: now });
+      addHistory(source, 'Follow-up submitted', actor.id, `${followUp.text}, meeting booked`);
+    }
+    // eslint-disable-next-line no-await-in-loop
+    await source.save();
+  }
+}
+
+// Reqs. 184, 189 — whoever the action was assigned to sends it for review, also without the meeting asked for.
+async function submitFollowUp(userId, meetingId, followUpId, body, now = new Date()) {
+  const { actor, meeting, student, access, followUp } = await loadFollowUp(userId, meetingId, followUpId, now);
+  if (!access.isGuest) fail(403, 'Only the person the action was assigned to submits it.');
+  if (!['Open', 'Needs Meeting'].includes(statusOf(followUp))) fail(409, `An action that is ${statusOf(followUp)} cannot be submitted.`);
+  Object.assign(followUp, { status: 'Under Review', note: cleanText(body.note, 500, 'A note'), submittedAt: now, feedback: '', linkedMeeting: null });
+  addHistory(meeting, 'Follow-up submitted', actor.id, followUp.text);
+  await meeting.save();
+
+  const reviewer = await reviewerOf(meeting, student);
+  if (reviewer) {
+    await notices.toUser(reviewer, templates.followUpSubmitted({ name: actor.user.fullName, text: followUp.text }), meeting, { email: false });
+  }
+  return getOne(userId, meetingId, now);
+}
+
+// Reqs. 186–188 — accept, reject with a new action, or ask for another meeting.
+async function reviewFollowUp(userId, meetingId, followUpId, body, now = new Date()) {
+  const { actor, meeting, access, followUp } = await loadFollowUp(userId, meetingId, followUpId, now);
+  if (!access.canReview) fail(403, 'Only the advisor or coordinator responsible for this action reviews it.');
+  const decision = Object.hasOwn(DECISIONS, body.decision) ? DECISIONS[body.decision] : null;
+  if (!decision) fail(400, 'Accept, reject or ask for a meeting.');
+  if (!decision.from.includes(statusOf(followUp))) fail(409, `This cannot be done to an action that is ${statusOf(followUp)}.`);
+  const feedback = cleanText(body.feedback, 500, 'Feedback');
+
+  let next = null;
+  if (body.decision === 'reject') {
+    if (meeting.followUps.length >= MAX_FOLLOW_UPS) fail(409, `A meeting has at most ${MAX_FOLLOW_UPS} follow-up actions.`);
+    next = {
+      text: cleanText(body.nextText, 500, 'The new follow-up action', { required: true }),
+      dueDate: readDueDate(body.nextDueDate),
+    };
+  }
+  Object.assign(followUp, { status: decision.to, feedback, reviewedAt: now, ...(body.decision === 'meeting' && { linkedMeeting: null }) });
+  if (next) meeting.followUps.push(next);
+  addHistory(meeting, decision.history, actor.id, followUp.text);
+  await meeting.save();
+
+  await notices.toUser(meeting.guest, templates.followUpReviewed({
+    name: actor.user.fullName, text: followUp.text, decision: body.decision, next: next?.text, feedback,
+  }), meeting, { email: body.decision !== 'accept' });
+  return getOne(userId, meetingId, now);
 }
 
 // ------------------------------------------------------------------ notices
@@ -266,6 +401,7 @@ async function book(userId, body, now = new Date()) {
     throw err;
   }
 
+  await submitDiscussed(actor, await Meeting.findById(meetingId).lean(), now);
   const meeting = await calendar.syncMeeting(meetingId);
   const base = { when: formatDateTime(meeting.startsAt), mode: modeLabel(meeting.mode), where: calendar.whereText(meeting) };
   await notices.toUser(meeting.host, templates.meetingBooked({ ...base, name: actor.user.fullName, reason }), meeting);
@@ -279,9 +415,13 @@ async function book(userId, body, now = new Date()) {
 async function applyCancel(meeting, { by, reason, slotStatus, now }) {
   const claimed = await Meeting.updateOne({ _id: meeting._id, status: 'Scheduled' }, { $set: { status: 'Cancelled' } });
   if (!claimed.modifiedCount) return null;
+  // Req. 189 — actions still to be discussed in this meeting need another one.
+  await Meeting.updateMany(
+    { 'followUps.linkedMeeting': meeting._id },
+    { $set: { 'followUps.$[f].status': 'Needs Meeting', 'followUps.$[f].linkedMeeting': null } },
+    { arrayFilters: [{ 'f.linkedMeeting': meeting._id, 'f.status': { $in: ['Under Review', 'Meeting Booked'] } }] }
+  );
   const fresh = await Meeting.findById(meeting._id);
-  if (fresh.changeRequest?.slot) await releaseSlot(fresh.changeRequest.slot);
-  fresh.changeRequest = null;
   fresh.cancelledBy = by;
   fresh.cancelReason = reason;
   fresh.cancelledAt = now;
@@ -314,7 +454,19 @@ async function rescheduleSlots(userId, meetingId, now = new Date()) {
   return officeHours.openSlots([meeting.host], now);
 }
 
-async function rescheduleRequest(actor, meeting, body, now) {
+/**
+ * Moves a meeting to another time, in memory: the new time is booked and the old one released. A time the host asked to
+ * leave is withdrawn, otherwise it can be booked again (like a cancellation).
+ */
+async function moveTo(meeting, { slot, startsAt, endsAt }, movedBy, now) {
+  const oldSlot = meeting.slot;
+  Object.assign(meeting, { slot, startsAt, endsAt, timeSetAt: now, reminders: [] });
+  await OfficeHourSlot.updateOne({ _id: slot }, { $set: { status: 'Booked', meeting: meeting._id } });
+  await releaseSlot(oldSlot, same(movedBy, meeting.host) ? 'Withdrawn' : 'Open');
+}
+
+// Req. 151 — either side moves the meeting to another open time of the host at once; the other is told.
+async function reschedule(actor, meeting, body, now) {
   const target = await OfficeHourSlot.findById(rules.requireId(body.slotId, 'Office hour time')).lean();
   if (!target || !same(target.host, meeting.host)) fail(404, 'Office hour time not found.');
   if (target.status !== 'Open' || target.startsAt <= now) fail(409, 'This time is no longer available.');
@@ -329,177 +481,85 @@ async function rescheduleRequest(actor, meeting, body, now) {
       fail(409, 'One of you already has a meeting at the new time.');
     }
   }
-  // The new time is held so nobody else books it while the answer is awaited.
-  const held = await OfficeHourSlot.updateOne({ _id: target._id, status: 'Open' }, { $set: { status: 'Held', meeting: meeting._id } });
-  if (!held.modifiedCount) fail(409, 'This time is no longer available.');
-  return {
-    type: 'RESCHEDULE', requestedBy: actor.id, slot: target._id, startsAt: target.startsAt, endsAt: target.endsAt,
-    mode, location: mode === 'in_person' ? target.location : '', createdAt: now,
-  };
-}
-
-async function switchRequest(actor, meeting, access, body, now) {
-  const { mode } = body;
-  if (!['online', 'in_person'].includes(mode) || mode === meeting.mode) fail(400, 'Choose the other meeting mode.');
-  let location = '';
-  if (mode === 'online') {
-    if (!(await calendarService.isConnected(meeting.host))) {
-      fail(409, 'Online is not available because the host has no connected Google Calendar.');
-    }
-  } else {
-    const slot = await OfficeHourSlot.findById(meeting.slot).select('location').lean();
-    location = slot?.location || '';
-    // The host knows the office; when the time has none, the host gives it now or on accepting.
-    if (access.isHost) {
-      location = cleanText(body.location || location, 120, 'An office location', { required: true });
-    }
+  const claimed = await OfficeHourSlot.updateOne({ _id: target._id, status: 'Open' }, { $set: { status: 'Booked', meeting: meeting._id } });
+  if (!claimed.modifiedCount) fail(409, 'This time is no longer available.');
+  // Nothing may have changed the meeting since it was read.
+  const fresh = await Meeting.findOne({ _id: meeting._id, status: 'Scheduled', slot: meeting.slot });
+  if (!fresh) {
+    await releaseSlot(target._id);
+    fail(409, 'This meeting was just changed. Reload it and try again.');
   }
-  return { type: 'SWITCH', requestedBy: actor.id, mode, location, createdAt: now };
-}
-
-const changeText = (request) => (request.type === 'RESCHEDULE'
-  ? `move it to ${formatDateTime(request.startsAt)} (${modeLabel(request.mode)})`
-  : `switch it to ${modeLabel(request.mode)}`);
-
-// Req. 151 — a reschedule or a mode switch waits for the other side's answer.
-async function requestChange(userId, meetingId, body, now = new Date()) {
-  const { actor, meeting, access } = await load(userId, meetingId, now);
-  assertChangeable(access);
-  if (!CHANGE_REQUEST_TYPES.includes(body.type)) fail(400, 'Choose to reschedule or to switch the mode.');
-  if (meeting.changeRequest) fail(409, 'A change is already waiting for an answer.');
-  const request = body.type === 'RESCHEDULE'
-    ? await rescheduleRequest(actor, meeting, body, now)
-    : await switchRequest(actor, meeting, access, body, now);
-
-  const saved = await Meeting.findOneAndUpdate(
-    { _id: meeting._id, status: 'Scheduled', changeRequest: null },
-    { $set: { changeRequest: request }, $push: { history: { action: 'Change requested', by: actor.id, at: now, detail: changeText(request) } } },
-    { new: true }
-  );
-  if (!saved) {
-    if (request.slot) await releaseSlot(request.slot);
-    fail(409, 'A change is already waiting for an answer.');
-  }
-  await notices.toUser(otherSide(saved, actor.id), templates.meetingChangeRequested({
-    name: actor.user.fullName, when: formatDateTime(saved.startsAt), change: changeText(request),
-  }), saved);
-  return getOne(userId, meetingId, now);
-}
-
-/** Removes the pending request and frees the time it held. Returns the request, or null when someone was faster. */
-async function takeRequest(meeting) {
-  const before = await Meeting.findOneAndUpdate(
-    { _id: meeting._id, status: 'Scheduled', 'changeRequest.createdAt': meeting.changeRequest.createdAt },
-    { $set: { changeRequest: null } }
-  );
-  return before ? before.changeRequest : null;
-}
-
-async function checkAccept(meeting, access, body, now) {
-  const request = meeting.changeRequest;
-  if (request.mode === 'online' && !(await calendarService.isConnected(meeting.host))) {
-    fail(409, 'This cannot be accepted: the host has no connected Google Calendar for an online meeting.');
-  }
-  let { location } = request;
-  if (request.mode === 'in_person' && !location) {
-    if (!access.isHost) fail(409, 'The host has to give the office location.');
-    location = cleanText(body.location, 120, 'An office location', { required: true });
-  }
-  if (request.type === 'RESCHEDULE') {
-    if (request.startsAt <= now) fail(409, 'The requested time has already passed.');
-    for (const userId of [meeting.host, meeting.guest]) {
-      // eslint-disable-next-line no-await-in-loop
-      if (await rules.isBusy(userId, request.startsAt, request.endsAt, meeting._id)) {
-        fail(409, 'One of you already has a meeting at the requested time.');
-      }
-    }
-  }
-  return location;
-}
-
-// Req. 151 — the other side accepts or declines.
-async function decideChange(userId, meetingId, body, now = new Date()) {
-  const { actor, meeting, access } = await load(userId, meetingId, now);
-  assertChangeable(access);
-  if (!meeting.changeRequest) fail(409, 'No change is waiting for an answer.');
-  if (!access.canDecide) fail(403, 'The other person has to answer your request.');
-  if (!['accept', 'decline'].includes(body.decision)) fail(400, 'Choose accept or decline.');
-  const accepting = body.decision === 'accept';
-  const location = accepting ? await checkAccept(meeting, access, body, now) : '';
-
-  const request = await takeRequest(meeting);
-  if (!request) fail(409, 'This request was already answered.');
-  const requester = request.requestedBy;
-  const fresh = await Meeting.findById(meeting._id);
-
-  if (!accepting) {
-    if (request.slot) await releaseSlot(request.slot);
-    addHistory(fresh, 'Change declined', actor.id, changeText(request));
-    await fresh.save();
-    await notices.toUser(requester, templates.meetingChangeDeclined({ name: actor.user.fullName, when: formatDateTime(fresh.startsAt) }), fresh);
-    return getOne(userId, meetingId, now);
-  }
-
-  if (request.type === 'RESCHEDULE') {
-    const oldSlot = fresh.slot;
-    fresh.slot = request.slot;
-    fresh.startsAt = request.startsAt;
-    fresh.endsAt = request.endsAt;
-    fresh.timeSetAt = now;
-    fresh.reminders = [];
-    await OfficeHourSlot.updateOne({ _id: request.slot }, { $set: { status: 'Booked', meeting: fresh._id } });
-    // Like a cancellation: a time the host asked to leave is withdrawn, otherwise it can be booked again.
-    await releaseSlot(oldSlot, same(requester, fresh.host) ? 'Withdrawn' : 'Open');
-  }
-  fresh.mode = request.mode;
-  fresh.location = request.mode === 'in_person' ? location : '';
+  const previous = fresh.startsAt;
+  await moveTo(fresh, { slot: target._id, startsAt: target.startsAt, endsAt: target.endsAt }, actor.id, now);
+  fresh.mode = mode;
+  fresh.location = mode === 'in_person' ? target.location : '';
   fresh.revision += 1;
   fresh.calendarAttempts = 0;
-  addHistory(fresh, request.type === 'RESCHEDULE' ? 'Rescheduled' : 'Mode switched', actor.id,
-    `${modeLabel(fresh.mode)}, ${formatDateTime(fresh.startsAt)}`);
+  addHistory(fresh, 'Rescheduled', actor.id, `${modeLabel(mode)}, ${formatDateTime(target.startsAt)}`);
   await fresh.save();
 
   const synced = await calendar.syncMeeting(fresh._id);
-  await notices.toUser(requester, templates.meetingChangeAccepted({
+  await notices.toUser(otherSide(synced, actor.id), templates.meetingRescheduled({
+    name: actor.user.fullName, previous: formatDateTime(previous), when: formatDateTime(synced.startsAt),
+    mode: modeLabel(synced.mode), where: calendar.whereText(synced),
+  }), synced);
+}
+
+// Req. 151 — either side switches between online and in person at once, when the time offers both; the other is told.
+async function switchMode(actor, meeting, body) {
+  const { mode } = body;
+  if (!['online', 'in_person'].includes(mode) || mode === meeting.mode) fail(400, 'Choose the other meeting mode.');
+  const slot = await timeOf(meeting);
+  if (!slot?.modes.includes(mode)) {
+    fail(409, `This time is ${modeLabel(meeting.mode).toLowerCase()} only, so the meeting cannot be switched.`);
+  }
+  if (mode === 'online' && !(await calendarService.isConnected(meeting.host))) {
+    fail(409, 'Online is not available because the host has no connected Google Calendar.');
+  }
+  const location = mode === 'in_person' ? slot.location : '';
+  const fresh = await Meeting.findOne({ _id: meeting._id, status: 'Scheduled', mode: meeting.mode, slot: meeting.slot });
+  if (!fresh) fail(409, 'This meeting was just changed. Reload it and try again.');
+  fresh.mode = mode;
+  fresh.location = location;
+  fresh.revision += 1;
+  fresh.calendarAttempts = 0;
+  addHistory(fresh, 'Mode switched', actor.id, `${modeLabel(mode)}, ${formatDateTime(fresh.startsAt)}`);
+  await fresh.save();
+
+  const synced = await calendar.syncMeeting(fresh._id);
+  await notices.toUser(otherSide(synced, actor.id), templates.meetingModeSwitched({
     name: actor.user.fullName, when: formatDateTime(synced.startsAt), mode: modeLabel(synced.mode), where: calendar.whereText(synced),
   }), synced);
-  return getOne(userId, meetingId, now);
 }
 
-// Req. 151 — the requester takes the request back.
-async function withdrawChange(userId, meetingId, now = new Date()) {
+// Req. 151 — a reschedule or a mode switch takes effect at once.
+async function changeMeeting(userId, meetingId, body, now = new Date()) {
   const { actor, meeting, access } = await load(userId, meetingId, now);
   assertChangeable(access);
-  if (!access.canWithdrawRequest) fail(409, 'You have no pending request to withdraw.');
-  const request = await takeRequest(meeting);
-  if (!request) fail(409, 'This request was already answered.');
-  if (request.slot) await releaseSlot(request.slot);
-  await Meeting.updateOne({ _id: meeting._id }, { $push: { history: { action: 'Change withdrawn', by: actor.id, at: now, detail: changeText(request) } } });
-  await notices.toUser(otherSide(meeting, actor.id), templates.meetingChangeClosed({
-    name: actor.user.fullName, when: formatDateTime(meeting.startsAt), reason: 'was withdrawn',
-  }), meeting);
+  if (!CHANGE_REQUEST_TYPES.includes(body.type)) fail(400, 'Choose to reschedule or to switch the mode.');
+  if (body.type === 'RESCHEDULE') await reschedule(actor, meeting, body, now);
+  else await switchMode(actor, meeting, body);
   return getOne(userId, meetingId, now);
 }
 
-// Req. 151 — a request nobody answered before either time started lapses.
-async function expireRequests(now = new Date()) {
-  const due = await Meeting.find({
-    status: 'Scheduled',
-    changeRequest: { $ne: null },
-    $or: [{ startsAt: { $lte: now } }, { 'changeRequest.startsAt': { $ne: null, $lte: now } }],
-  });
-  for (const meeting of due) {
+/**
+ * Changes no longer wait for approval. A request saved before that is dropped: the meeting stays as it was, a held time
+ * is freed and whoever asked is told.
+ */
+async function closeLeftoverRequests(now = new Date()) {
+  const left = await Meeting.find({ changeRequest: { $ne: null } });
+  for (const meeting of left) {
+    const request = meeting.changeRequest;
     // eslint-disable-next-line no-await-in-loop
-    const request = await takeRequest(meeting);
-    if (!request) continue;
+    const taken = await Meeting.updateOne({ _id: meeting._id, changeRequest: { $ne: null } }, { $set: { changeRequest: null } });
+    if (!taken.modifiedCount) continue;
     // eslint-disable-next-line no-await-in-loop
     if (request.slot) await releaseSlot(request.slot);
-    // eslint-disable-next-line no-await-in-loop
-    await Meeting.updateOne({ _id: meeting._id }, { $push: { history: { action: 'Change expired', at: now, detail: changeText(request) } } });
+    if (meeting.status !== 'Scheduled' || meeting.startsAt <= now) continue;
     // eslint-disable-next-line no-await-in-loop
     await notices.toUser(request.requestedBy, templates.meetingChangeClosed({
       // eslint-disable-next-line no-await-in-loop
-      name: await nameOf(otherSide(meeting, request.requestedBy)), when: formatDateTime(meeting.startsAt), reason: 'was not answered in time',
+      name: await nameOf(otherSide(meeting, request.requestedBy)), when: formatDateTime(meeting.startsAt),
     }), meeting);
   }
 }
@@ -547,19 +607,32 @@ async function cancelInvalid(now = new Date()) {
 
 // ------------------------------------------------------------------ records
 
+function readDueDate(value) {
+  const dueDate = value || null;
+  if (dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate)))) {
+    fail(400, 'A follow-up due date must be a date (YYYY-MM-DD).');
+  }
+  return dueDate;
+}
+
+/**
+ * The record sets the open actions. One that was submitted or reviewed is kept as it is: its status changes only
+ * through a submission or a review (Reqs. 184–188).
+ */
 function readFollowUps(value, current) {
   if (!Array.isArray(value) || value.length > MAX_FOLLOW_UPS) fail(400, `Follow-up actions must be a list of at most ${MAX_FOLLOW_UPS}.`);
-  const known = new Set(current.map((f) => String(f._id)));
-  return value.map((item) => {
-    const text = cleanText(item?.text, 500, 'The text of a follow-up action', { required: true });
-    const dueDate = item.dueDate || null;
-    if (dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || Number.isNaN(Date.parse(dueDate)))) {
-      fail(400, 'A follow-up due date must be a date (YYYY-MM-DD).');
-    }
-    const status = item.status || 'Open';
-    if (!FOLLOW_UP_STATUSES.includes(status)) fail(400, 'A follow-up action is Open or Done.');
-    return { ...(known.has(String(item.id)) && { _id: item.id }), text, dueDate, status };
+  const known = new Map(current.map((f) => [String(f._id), f]));
+  const next = value.map((item) => {
+    const before = known.get(String(item?.id));
+    known.delete(String(item?.id));
+    if (before && statusOf(before) !== 'Open') return before.toObject();
+    return {
+      ...(before && { _id: before._id, reminders: before.reminders }),
+      text: cleanText(item?.text, 500, 'The text of a follow-up action', { required: true }),
+      dueDate: readDueDate(item.dueDate),
+    };
   });
+  return [...next, ...[...known.values()].filter((f) => statusOf(f) !== 'Open').map((f) => f.toObject())];
 }
 
 // Req. 154 — the host records attendance or a no-show, notes and follow-up actions, from the start time on.
@@ -593,7 +666,16 @@ async function calendarFile(userId, meetingId, now = new Date()) {
   return calendar.buildIcs(meeting, actor.id);
 }
 
+// Req. 153 — every upcoming meeting of a staff member in one file, those they host and those they booked.
+async function upcomingCalendarFile(userId, now = new Date()) {
+  const actor = await rules.loadActor(userId);
+  const upcoming = await Meeting.find({ $or: [{ host: actor.id }, { guest: actor.id }], status: 'Scheduled', endsAt: { $gt: now } })
+    .sort({ startsAt: 1 });
+  if (!upcoming.length) fail(409, 'You have no upcoming meetings to download.');
+  return calendar.buildIcsOfAll(upcoming, actor.id);
+}
+
 module.exports = {
-  list, getOne, followUps, book, cancel, rescheduleSlots, requestChange, decideChange, withdrawChange,
-  expireRequests, cancelInvalid, record, calendarFile,
+  list, getOne, followUps, submitFollowUp, reviewFollowUp, book, cancel, rescheduleSlots, changeMeeting,
+  closeLeftoverRequests, reviewerOf, cancelInvalid, record, calendarFile, upcomingCalendarFile,
 };

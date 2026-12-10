@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import Message from '../../components/common/Message/Message';
 import StatusText from '../../components/common/StatusText/StatusText';
 import Table from '../../components/common/Table/Table';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
+import { HistoryIcon } from '../../components/common/ExtraHours/ExtraHoursFinancialsView';
 import { useToast } from '../../context/ToastContext';
 import { advisorService } from '../../services/advisorService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../components/common/SlotChangeRequests/slotChangeRequestAccount.css';
+import '../../components/common/ExtraHours/extraHoursFinancials.css';
 import './OrderDetailsPage.css';
 
 const TABS = [
   ['details', 'Order details'],
   ['items', 'Items'],
-  ['history', 'Status history'],
 ];
 
 const STATUS_LABELS = {
@@ -56,17 +57,19 @@ function formatCurrency(n) {
 function paymentLabel(order) {
   if (order.paymentMethod === 'CASH') return 'Cash';
   if (order.paymentMethod === 'STRIPE') {
-    return order.cardLast4
-      ? `Card · ${order.cardBrand || 'Stripe'} · •••• ${order.cardLast4}`
-      : 'Card (Stripe)';
+    return order.cardLast4 ? `Card` : 'Card (Stripe)';
   }
   if (order.paymentMethod === 'GATEWAY') {
-    return order.cardLast4
-      ? `Card · ${order.cardBrand || 'Sandbox'} · •••• ${order.cardLast4}`
-      : 'Card (sandbox)';
+    return order.cardLast4 ? `Card · ${order.cardBrand || 'Sandbox'}` : 'Card (sandbox)';
   }
   return order.paymentMethod || '—';
 }
+
+const formatStatus = (status) => {
+  if (!status) return '—';
+  const lower = String(status).toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+};
 
 function getInitials(text) {
   const parts = String(text || '').trim().split(/\s+/).filter(Boolean);
@@ -87,9 +90,54 @@ function Field({ label, value, wide = false }) {
   );
 }
 
+/**
+ * Status history of one order, on its own page (?view=history), in the same
+ * layout as the Extra Hours / Financials history (eh-financials__events).
+ * Newest event first; the first event is marked as latest.
+ */
+function OrderStatusHistory({ order }) {
+  const events = [...(order.statusHistory || [])].sort(
+    (a, b) => new Date(b.timestamp) - new Date(a.timestamp),
+  );
+
+  if (events.length === 0) {
+    return (
+      <div className="eh-financials__state">
+        No status changes have been recorded for this order yet.
+      </div>
+    );
+  }
+
+  return (
+    <ul className="eh-financials__events">
+      {events.map((event, index) => (
+        <li
+          key={`${event.status}-${event.timestamp}-${index}`}
+          className={`eh-financials__event${index === 0 ? ' is-latest' : ''}`}
+        >
+          <span className="eh-financials__event-dot" aria-hidden="true" />
+          <div className="eh-financials__event-copy">
+            <div className="eh-financials__event-head">
+              <span className="eh-financials__event-title">{statusLabel(event.status)}</span>
+              <time
+                className="eh-financials__event-time"
+                dateTime={event.timestamp || undefined}
+              >
+                {formatDateTime(event.timestamp)}
+              </time>
+            </div>
+            <p className="eh-financials__event-note">{event.note || '—'}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function AdvisorOrderDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { showSuccess, showError } = useToast();
 
   const [order, setOrder] = useState(null);
@@ -98,9 +146,11 @@ export default function AdvisorOrderDetailsPage() {
   const [tab, setTab] = useState('details');
 
   // Cancel dialog state — mirrors the extra-hours "withdraw petition" flow.
-  const [cancelling, setCancelling] = useState(false);   // dialog open?
+  const [cancelling, setCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelBusy, setCancelBusy] = useState(false);
+
+  const isHistoryView = searchParams.get('view') === 'history';
 
   const load = () => {
     let cancelled = false;
@@ -151,9 +201,7 @@ export default function AdvisorOrderDetailsPage() {
           (order.paymentStatus === 'PAID' ? ' The payment will be refunded.' : ''),
         'Order cancelled',
       );
-      // Reload so the tabs reflect the new status + statusHistory.
       const cleanup = load();
-      // The cleanup is only meaningful for unmount; in a click handler we can ignore it.
       void cleanup;
     } catch (err) {
       setCancelling(false);
@@ -167,6 +215,8 @@ export default function AdvisorOrderDetailsPage() {
       setCancelBusy(false);
     }
   };
+
+  const openHistory = () => setSearchParams({ view: 'history' });
 
   if (loading) {
     return (
@@ -193,16 +243,36 @@ export default function AdvisorOrderDetailsPage() {
     );
   }
 
+  // History view: ?view=history on the same route replaces the page content.
+  if (isHistoryView) {
+    return <OrderStatusHistory order={order} />;
+  }
+
   const outletName = order.outlet?.name || 'Food Order';
   const isCancellable = String(order.status || '').toUpperCase() === 'PLACED';
   const items = Array.isArray(order.items) ? order.items : [];
 
   const itemColumns = [
-    { key: 'name', title: 'Item', render: (_v, row) => row.name || '—' },
-    { key: 'quantity', title: 'Qty', nowrap: true, render: (_v, row) => row.quantity },
-    { key: 'price', title: 'Unit price', nowrap: true, render: (_v, row) => formatCurrency(row.price) },
-    { key: 'subtotal', title: 'Subtotal', nowrap: true, render: (_v, row) => formatCurrency(row.subtotal) },
+    { key: 'name', title: 'Item', render: (_v, row) => row.isTotal ? <strong>Total</strong> : (row.name || '—') },
+    { key: 'quantity', title: 'Qty', nowrap: true, render: (_v, row) => row.isTotal ? '' : row.quantity },
+    { key: 'price', title: 'Unit price', nowrap: true, render: (_v, row) => row.isTotal ? '' : formatCurrency(row.price) },
+    { key: 'subtotal', title: 'Subtotal', nowrap: true, render: (_v, row) => row.isTotal ? <strong>{formatCurrency(order.totalAmount)}</strong> : formatCurrency(row.subtotal) },
   ];
+
+  const itemRows = items.map(item => ({
+    ...item,
+    key: item.menuItemId || Math.random().toString(),
+    isTotal: false,
+  }));
+
+  itemRows.push({
+    key: 'total-row',
+    name: 'Total',
+    quantity: '',
+    price: '',
+    subtotal: order.totalAmount,
+    isTotal: true,
+  });
 
   const cancelDialog = cancelling && (
     <ConfirmDialog
@@ -285,7 +355,7 @@ export default function AdvisorOrderDetailsPage() {
                 value={order.deliveryLocation || '—'}
               />
               <Field label="Payment method" value={paymentLabel(order)} />
-              <Field label="Payment status" value={order.paymentStatus || '—'} />
+              <Field label="Payment status" value={formatStatus(order.paymentStatus)} />
               {order.estimatedMinutes != null && (
                 <Field label="Estimated ready" value={`${order.estimatedMinutes} minutes`} />
               )}
@@ -302,38 +372,28 @@ export default function AdvisorOrderDetailsPage() {
 
           {tab === 'items' && (
             <>
+              {/* History icon: on the Subtotal header line, at the right edge of the table
+                  (same placement as the Financials and Extra Hours details pages). */}
+              <button
+                type="button"
+                className="icon-btn eh-financials__history-btn"
+                title="View Status History"
+                aria-label="View the status history of this order"
+                onClick={openHistory}
+              >
+                <HistoryIcon />
+              </button>
+
               {items.length === 0 ? (
                 <p className="eh-financials__empty">No items recorded for this order.</p>
               ) : (
-                <>
-                  <Table columns={itemColumns} data={items} keyField="menuItemId" className="eh-financials__receipt" />
-                  <div className="advisor-order-details-page__total">
-                    <span>Total</span>
-                    <strong>{formatCurrency(order.totalAmount)}</strong>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-
-          {tab === 'history' && (
-            <>
-              {(order.statusHistory || []).length === 0 ? (
-                <p className="eh-financials__empty">No status changes recorded.</p>
-              ) : (
-                <ul className="advisor-order-details-page__timeline">
-                  {(order.statusHistory || []).map((entry, i) => (
-                    <li key={i}>
-                      <span className="advisor-order-details-page__timeline-status">
-                        {statusLabel(entry.status)}
-                      </span>
-                      <span className="advisor-order-details-page__timeline-note">{entry.note || '—'}</span>
-                      <span className="advisor-order-details-page__timeline-date">
-                        {formatDateTime(entry.timestamp)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <Table
+                  columns={itemColumns}
+                  data={itemRows}
+                  keyField="key"
+                  className="eh-financials__receipt"
+                  rowClassName={(row) => (row.isTotal ? 'is-total' : '')}
+                />
               )}
             </>
           )}

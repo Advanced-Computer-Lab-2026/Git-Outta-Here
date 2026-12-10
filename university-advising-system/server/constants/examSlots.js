@@ -1,4 +1,4 @@
-// Requirements: 156–176 — exam schedule slots (midterms and finals)
+// Requirements: 166–183 — exam schedule slots (midterms and finals)
 
 /**
  * The fixed exam slots of a day, each separated by a 30-minute break.

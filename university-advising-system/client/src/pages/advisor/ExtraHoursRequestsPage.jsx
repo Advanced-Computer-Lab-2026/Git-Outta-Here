@@ -358,7 +358,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                 <Field label="Requested hours" value={`${hours} ${hours === 1 ? 'hour' : 'hours'}`} />
                 <Field label="Courses" value={`${lines.length} ${lines.length === 1 ? 'course' : 'courses'}`} />
                 <Field label={request.isSummer ? 'Price at registration' : 'Itemized cost'} value={`EGP ${(request.itemizedCost?.totalCost || 0).toLocaleString()}`} />
-                {request.isSummer && <Field label="Request type" value={<span className="summer-tag">Summer</span>} />}
+                {request.isSummer && <Field label="Request type" value={<span>Summer</span>} />}
                 {request.isSummer && request.studentReason && <Field label="Student reason" value={request.studentReason} wide />}
                 <Field label="Submitted at" value={request.createdAt ? new Date(request.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'} />
                 <div className="slot-request__rule" role="separator" />
@@ -432,7 +432,7 @@ export default function AdvisorExtraHoursRequestsPage() {
                   Decline
                 </button>
                 <button type="button" className="slot-request__btn slot-request__btn--primary" onClick={() => { setSummerError(''); setSummerChoice({ request, decision: 'FORWARD' }); }}>
-                  Forward to Coordinator
+                  Forward
                 </button>
               </div>
             </div>
@@ -472,8 +472,7 @@ export default function AdvisorExtraHoursRequestsPage() {
       title: 'Student',
       render: (_, req) => (
         <>
-          {req.student?.user?.fullName || 'N/A'}
-          {req.isSummer && <span className="summer-tag">Summer</span>}
+          {req.student?.user?.fullName || 'N/A'} 
         </>
       ),
     },

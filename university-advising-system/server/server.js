@@ -47,6 +47,7 @@ const examScheduleRoutes = require('./routes/examScheduleRoutes');
 const meetingReminderService = require('./services/meetingReminderService');
 const advisingReminderService = require('./services/advisingReminderService');
 const summerSchedulerService = require('./services/summerSchedulerService');
+const examVotingService = require('./services/examVotingService');
 const advisorFeedbackRoutes = require('./routes/advisorFeedbackRoutes');
 const advisorFeedbackService = require('./services/advisorFeedbackService');
 const foodOrderRoutes = require('./routes/foodOrderRoutes');
@@ -113,7 +114,7 @@ app.use('/api/probation', probationRoutes); // Req. 118
 app.use('/api/summer', summerRoutes); // Reqs. 129–148
 app.use('/api/meetings', meetingRoutes); // Reqs. 149–155
 app.use('/api/advisor-feedback', advisorFeedbackRoutes); // Req. 153-160
-app.use('/api/exam-schedules', examScheduleRoutes); // Reqs. 156–176
+app.use('/api/exam-schedules', examScheduleRoutes); // Reqs. 166–183
 // Mount template routes (Req. 28, 29)
 app.use('/api/templates', templateRoutes);
 // Mini Talabat — campus food ordering & Chef portal API
@@ -143,6 +144,8 @@ if (config.NODE_ENV !== 'test') {
   summerSchedulerService.startScheduler();
   // Reqs. 151–153 — meeting reminders, expired change requests and calendar retries.
   meetingReminderService.startScheduler();
+  // Reqs. 174, 180 — exam voting closes at its deadline.
+  examVotingService.startScheduler();
   // Req. 160 — check every 6 hours whether flagged advisors improved after a meeting, and notify the Coordinators.
   const checkImprovements = () => advisorFeedbackService.evaluateImprovements().catch((err) => console.error('[advisor-feedback] Improvement check failed:', err.message));
   setTimeout(checkImprovements, 30 * 1000);

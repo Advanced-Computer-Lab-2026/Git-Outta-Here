@@ -10,9 +10,10 @@ import MessageSlot from '../../components/common/Toast/MessageSlot';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage, summerService } from '../../services/summerService';
 import { dateTime } from '../../utils/summerFormat';
+import { CheckIcon } from '../../components/common/Icons/Icons';
 import './studentSummer.css';
 
-const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+//const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
 
 function noticeFor(term) {
   if (term.votingState === 'UPCOMING') return `${term.name} voting opens ${dateTime(term.votingStart)} and closes ${dateTime(term.votingEnd)}.`;
@@ -26,16 +27,17 @@ export default function StudentSummerVoting() {
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
   const [ballot, setBallot] = useState(null);
-  const [selected, setSelected] = useState([]);
+  //const [selected, setSelected] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoadError('');
     try {
-      const data = await summerService.getBallot();
-      setBallot(data);
-      setSelected((data.selected || []).map(String));
+      //const data = await summerService.getBallot();
+      //setBallot(data);
+      //setSelected((data.selected || []).map(String));
+       setBallot(await summerService.getBallot());
     } catch (err) {
       setLoadError(errorMessage(err, 'Summer voting could not be loaded.'));
     }
@@ -70,12 +72,16 @@ export default function StudentSummerVoting() {
     );
   }
 
-  const open = term.votingState === 'OPEN';
+  // const open = term.votingState === 'OPEN';
+  // const saved = (ballot.selected || []).map(String);
+  // const toggle = (id) => {
+  //   if (!open || saving) return;
+  //   setSelected((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
+  // };
+
+  // const save = async (courseIds) => {
+      const open = term.votingState === 'OPEN';
   const saved = (ballot.selected || []).map(String);
-  const toggle = (id) => {
-    if (!open || saving) return;
-    setSelected((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]));
-  };
 
   const save = async (courseIds) => {
     setSaving(true);
@@ -99,20 +105,41 @@ export default function StudentSummerVoting() {
     { key: 'courseCode', title: 'Course Code', nowrap: true },
     { key: 'courseName', title: 'Course Name' },
     { key: 'creditHours', title: 'Credit Hours', nowrap: true },
-    {
+    // {
+    //   key: 'vote',
+    //   title: 'Your Vote',
+    //   nowrap: true,
+    //   render: (_, course) => (
+    //     <input
+    //       type="checkbox"
+    //       className="student-summer__check"
+    //       aria-label={`Vote for ${course.courseCode}`}
+    //       checked={selected.includes(String(course.id))}
+    //       disabled={!open || saving}
+    //       onChange={() => toggle(String(course.id))}
+    //     />
+    //   ),
+    // },
+        {
       key: 'vote',
       title: 'Your Vote',
       nowrap: true,
-      render: (_, course) => (
-        <input
-          type="checkbox"
-          className="student-summer__check"
-          aria-label={`Vote for ${course.courseCode}`}
-          checked={selected.includes(String(course.id))}
-          disabled={!open || saving}
-          onChange={() => toggle(String(course.id))}
-        />
-      ),
+      render: (_, course) => {
+        const id = String(course.id);
+        const voted = saved.includes(id);
+        return (
+          <button
+            type="button"
+            className={`icon-btn student-summer__vote${voted ? ' is-voted' : ''}`}
+            aria-label={`${voted ? 'Withdraw vote for' : 'Vote for'} ${course.courseCode}`}
+            aria-pressed={voted}
+            disabled={!open || saving}
+            onClick={() => save(voted ? saved.filter((x) => x !== id) : [...saved, id])}
+          >
+            <CheckIcon />
+          </button>
+        );
+      },
     },
   ];
 
@@ -120,23 +147,8 @@ export default function StudentSummerVoting() {
     <section className="acct-page student-summer">
       <DeadlineNotice>{noticeFor(term)}</DeadlineNotice>
       <MessageSlot inline />
-      <Table columns={columns} data={courses} keyField="id" onRowClick={open ? (course) => toggle(String(course.id)) : undefined} />
-      {open && (
-        <div className="student-summer__footer">
-          <p className="student-summer__note">
-            {selected.length} {selected.length === 1 ? 'course' : 'courses'} selected
-            {sameIds(selected, saved) ? '' : ' (not saved yet)'}
-          </p>
-          <div className="student-summer__actions">
-            {saved.length > 0 && (
-              <button type="button" className="btn btn--outline" disabled={saving} onClick={() => save([])}>Withdraw Vote</button>
-            )}
-            <button type="button" className="btn btn--primary" disabled={saving || sameIds(selected, saved)} onClick={() => save(selected)}>
-              {saving ? 'Saving...' : 'Save Vote'}
-            </button>
-          </div>
-        </div>
-      )}
+      {/* <Table columns={columns} data={courses} keyField="id" onRowClick={open ? (course) => toggle(String(course.id)) : undefined} /> */}
+         <Table columns={columns} data={courses} keyField="id" />
     </section>
   );
 }

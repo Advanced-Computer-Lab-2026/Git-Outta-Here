@@ -23,6 +23,15 @@ export default function ChefAppShell({
   const outletLogo = getOutletLogo(outlet);
   const isHome = pathname === '/menu';
 
+  // Actually go back one entry in the browser history when there is one;
+  // otherwise land on the Menu page (fresh tab, bookmark, external link).
+  const handleBack = () => {
+    const idx = window.history.state?.idx; // react-router v6 sets this
+    const canGoBack = typeof idx === 'number' ? idx > 0 : window.history.length > 1;
+    if (canGoBack) window.history.back();
+    else onNavigate('/menu');
+  };
+
   return (
     <div className="app-shell" data-role="chef">
       <ChefSidebar
@@ -43,8 +52,8 @@ export default function ChefAppShell({
                 <button
                   type="button"
                   className="back-button"
-                  onClick={() => onNavigate('/menu')}
-                  aria-label="Back to Menu Management"
+                  onClick={handleBack}
+                  aria-label="Go back"
                 >
                   <span>Back</span>
                 </button>
@@ -56,13 +65,13 @@ export default function ChefAppShell({
 
           <div className="app-topbar__actions">
             <ChefNotificationBell onNavigate={onNavigate} />
-            <span
+            {/* <span
               className={`chef-socket-pill chef-socket-pill--${socketStatus}`}
               title="Real-time order stream status"
             >
               <span className="chef-socket-pill__dot" aria-hidden="true" />
               {socketStatus === 'connected' ? 'Live Kitchen Feed' : 'Offline'}
-            </span>
+            </span> */}
 
             <ChefAccountMenu
               displayName={displayName}

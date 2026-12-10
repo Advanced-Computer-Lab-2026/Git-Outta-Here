@@ -38,26 +38,107 @@
   font-size: 14px;
 }
 
+/* The exam period under the title, with its edit icon. */
+.exams__period {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.exams__period .exams__meta {
+  margin: 0;
+}
+
+/* Under the two dates of the "Edit exam period" dialog (which is drawn on the page body). */
+p.exams__period-note {
+  margin: 0 0 8px;
+  color: #7c7767;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+p.exams__period-note--warning {
+  color: #93000a;
+}
+
 .exams__panel {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-/* The voting card: the switch and what it does, then the results. */
-.exams__voting {
-  display: flex;
-    align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+/* Without tabs the head already leaves its own space, so the panel adds none on top of it. */
+.exams__head + .exams__panel.exams__panel--student {
+  padding-top: 0;
 }
 
+/* The voting tab: what voting is doing, then the results. */
 .exams__voting-text {
   min-width: 0;
   margin: 0;
   color: #4b4739;
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* The student's lines above the grid while voting is on (closing time, how to swap) read as one note. */
+.exams__voting-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* How long voting stays open, in the "Turn voting on?" dialog (which is drawn on the page body). */
+.exams__duration {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.exams__duration legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: #1e1b13;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.exams__duration-fields {
+  display: flex;
+  gap: 16px;
+}
+
+.exams__duration label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4b4739;
+  font-size: 14px;
+}
+
+.exams__duration input {
+  width: 72px;
+  padding: 8px 12px;
+  border: 1px solid #cdc6b4;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1e1b13;
+  font: inherit;
+  font-size: 14px;
+}
+
+.exams__duration input:focus {
+  outline: none;
+  border-color: #6d5e0f;
+  box-shadow: 0 0 0 1px #6d5e0f;
+}
+
+.exams__duration p {
+  margin: 8px 0 0;
+  color: #7c7767;
+  font-size: 13px;
 }
 
 .exams__summary {
@@ -103,8 +184,15 @@
 }
 
 /* The publish switch is centred on the title line of the schedule's head. */
+/* The publish switch in the head, with what turning it on does beside it. */
 .exams__head .exams__publish {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  color: #4b4739;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* "Add CSEN 501" appears under a slot's exams while the slot is hovered or focused (always on touch screens). */
@@ -153,171 +241,62 @@
   border: 1.5px solid #6d5e0f;
 }
 
-/* The student's vote on an exam card: the swap icon, or a green check once asked. */
-.admin-slot-schedule__card-header .icon-btn.exams__vote-btn--on,
-.exams__vote-mark {
-  color: #43664e;
-}
-
-.exams__vote-mark {
+/* Moving or swapping an exam: the icons of a card, Swap on the other cards and the Cancel link. */
+.exams__card-tools {
   display: inline-flex;
-  padding: 0 8px;
-}
-
-/* Voting results: a bar graph of one semester, with arrows to the other semesters. */
-.exams__graph {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.exams__graph-body {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.exams__graph-arrow:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-.exams__graph-scroll {
-  overflow-x: auto;
-  min-width: 0;
-}
-
-/* 264px = 240px of plot under 24px for the value of a full bar and the arrow of the axis. */
-.exams__plot {
-  display: flex;
-  align-items: flex-start;
-}
-
-.exams__y-axis {
-  position: relative;
-  box-sizing: border-box;
-  flex: 0 0 48px;
-  height: 264px;
-  border-right: 1.5px solid #1e1b13;
-}
-
-.exams__y-axis::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: -5px;
-  border: 4px solid transparent;
-  border-top: 0;
-  border-bottom: 8px solid #1e1b13;
-}
-
-.exams__tick {
-  position: absolute;
-  right: 0;
-  display: flex;
-  align-items: center;
   gap: 4px;
-  color: #7c7767;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  transform: translateY(50%);
 }
 
-.exams__tick::after {
-  content: '';
-  width: 6px;
-  border-top: 1.5px solid #1e1b13;
+.admin-slot-schedule__card-delete.exams__moving {
+  border-color: #6d5e0f;
+  background: #faf3e5;
+  color: #6d5e0f;
 }
 
-.exams__columns {
-  position: relative;
-  display: flex;
-  flex: 1 0 auto;
-  margin: 0;
-  padding: 0 16px 0 0;
-  list-style: none;
+/* Swap looks and appears like Move here (.exams__add), under the exam it trades places with. */
+.exams__swap {
+  margin-top: 8px;
 }
 
-/* The horizontal axis and its arrow. */
-.exams__columns::before {
-  content: '';
-  position: absolute;
-  top: 263px;
-  right: 6px;
-  left: -1.5px;
-  border-top: 1.5px solid #1e1b13;
+/* The student's Swap and Withdraw: the dashed line of the Coordinator's Swap, with the card showing through. */
+.exams__add.exams__add--clear {
+  background: transparent;
 }
 
-.exams__columns::after {
-  content: '';
-  position: absolute;
-  top: 259.5px;
-  right: 0;
-  border: 4px solid transparent;
-  border-right: 0;
-  border-left: 8px solid #1e1b13;
-}
-
-.exams__column {
-  display: flex;
-  flex: 1 0 88px;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.exams__column-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  box-sizing: border-box;
-  width: 100%;
-  height: 264px;
-  padding-bottom: 1px;
-}
-
-.exams__column-value {
-  margin-bottom: 4px;
-  color: #1e1b13;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.exams__column-bar {
-  flex-shrink: 0;
-  width: 32px;
-  border-radius: 4px 4px 0 0;
-  background: #6d5e0f;
-}
-
-.exams__column:hover .exams__column-area {
+.exams__add.exams__add--clear:hover:not(:disabled) {
   background: #faf3e5;
 }
 
-.exams__column-code {
+.exams__cancel-move {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6d5e0f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.exams__cancel-move:hover {
+  text-decoration: underline;
+}
+
+/* The student's vote on an exam card: the swap icon, or a green check once the exam is in a swap, with Swap or Withdraw
+   (.exams__add) under the exam while the slot is hovered. */
+.exams__vote-mark {
+  display: inline-flex;
+  padding: 0 8px;
+  color: #43664e;
+}
+
+.exams__withdraw {
   margin-top: 8px;
-  color: #1e1b13;
-  font-size: 12px;
 }
 
-@media (max-width: 600px) {
-  .exams__graph-body {
-    gap: 4px;
-  }
-}
-
-/* The create dialog never scrolls: a calendar opens under its date field, inside the dialog, which grows to hold it.
-   It stays centred; less padding around it leaves room for the grown dialog on short screens. */
-.confirm-dialog__backdrop:has(#create-exam-schedule-title) {
-  padding-block: 8px;
-}
-
-.confirm-dialog:has(#create-exam-schedule-title) {
+/* The create and edit-period dialogs let the calendar of a date field float over them, past their edges, so opening it
+   does not change their size. */
+.confirm-dialog:has(#create-exam-schedule-title),
+.confirm-dialog:has(#exam-period-title) {
   max-height: none;
   overflow: visible;
 }
@@ -330,8 +309,6 @@
 }
 
 .exams__dates .date-picker__popup {
-  position: static;
-  margin-top: 4px;
   padding: 8px 12px;
   box-shadow: none;
 }
@@ -340,12 +317,13 @@
   height: 28px;
 }
 
-/* The calendar of the last date ends at its field's right edge, so it stays inside the dialog. */
+/* The calendar of the last date ends at its field's right edge. */
 .exams__dates > :last-child .date-picker__popup {
-  margin-left: calc(100% - 288px);
+  right: 0;
+  left: auto;
 }
 
-/* Short screens: a tighter calendar, so the grown dialog still fits. */
+/* Short screens: a tighter calendar, so it stays on the screen. */
 @media (max-height: 700px) {
   .exams__dates .date-picker__day {
     height: 24px;
@@ -363,4 +341,24 @@
   .exams .filter-bar {
     flex-wrap: wrap;
   }
+}
+
+/* Voting results: the requested swaps, filtered by semester. */
+.exams__results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.exams__results-filter {
+  max-width: 240px;
+}
+
+.exams__result-when {
+  display: block;
+  margin-top: 4px;
+  color: #7c7767;
+  font-size: 13px;
+  font-weight: 400;
 }

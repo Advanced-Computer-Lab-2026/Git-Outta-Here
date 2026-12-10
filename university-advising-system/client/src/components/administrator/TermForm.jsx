@@ -14,7 +14,7 @@ const ADVISING_AFTER_START_DAYS = 28; // suggested advising deadline: 4 weeks af
 const TEACHING_END_GAP_DAYS = 24; // teaching ends about 3½ weeks before term end
 const SWAP_BEFORE_ADVISING_DAYS = 7; // suggested swap deadline: 1 week before advising
 
-// Req. 177 — optional: the dates by which the Coordinator publishes the draft and final version of each exam schedule.
+// Req. 166 — optional: the dates by which the Coordinator publishes the draft and final version of each exam schedule.
 const EXAM_FIELDS = [
   ['examMidtermDraft', 'Draft Version Date'],
   ['examMidtermFinal', 'Final Version Date'],
@@ -106,7 +106,7 @@ function fieldErrors(form) {
   if (scheduleSwapDeadline && termStart && scheduleSwapDeadline <= termStart) {
     errors.scheduleSwapDeadline = 'Swap Deadline must be after Term Start.';
   }
-  // Req. 177 — each exam date, when set, falls inside the term and on or after the one before it.
+  // Req. 166 — each exam date, when set, falls inside the term and on or after the one before it.
   let previous = null;
   EXAM_ORDER.forEach((key) => {
     const value = form[key];
@@ -295,7 +295,7 @@ export default function TermForm({
     setName(s, freeYear(s, Math.max(thisYear, MIN_YEAR), 1) ?? freeYear(s, year, -1) ?? year);
   };
 
-  // Req. 177 — an exam date is optional: stepping from "Not set" starts from a usual date, and Clear unsets it.
+  // Req. 166 — an exam date is optional: stepping from "Not set" starts from a usual date, and Clear unsets it.
   const examFallback = (key) => {
     const teachingEnd = form.teachingEnd || suggested.teachingEnd;
     const start = form.termStart || suggested.termStart;

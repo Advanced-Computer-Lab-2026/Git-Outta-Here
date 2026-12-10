@@ -220,7 +220,7 @@ export default function TermsPage() {
     const {
       summer, summerFinalizedAt, examMidtermDraft, examMidtermFinal, examFinalsDraft, examFinalsFinal, ...fields
     } = formData;
-    // Req. 177 — an exam date is the end of that day, like the other deadlines; an empty one is sent as null (no deadline).
+    // Req. 166 — an exam date is the end of that day, like the other deadlines; an empty one is sent as null (no deadline).
     const endOfDay = (value) => (value ? `${value}T23:59:59.000Z` : null);
     const submittedForm = {
       ...fields,

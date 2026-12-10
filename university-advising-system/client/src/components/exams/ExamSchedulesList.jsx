@@ -11,13 +11,13 @@ import { termService } from '../../services/termService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
-  TYPE_LABELS, STATE_LABELS, STATE_TONES, VOTING_SHORT_LABELS, VOTING_TONES, formatPeriod,
+  TYPE_LABELS, STATE_LABELS, STATE_TONES, VOTING_SHORT_LABELS, VOTING_TONES, formatPeriod, examDays, shortPeriodWarning,
 } from '../../utils/examFormat';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import './exams.css';
 
 /**
- * Reqs. 156, 164 — the exam schedules of the term. The Coordinator creates them and opens one; the Administrator sees the
+ * Reqs. 167, 177 — the exam schedules of the term. The Coordinator creates them and opens one; the Administrator sees the
  * same list and opens the same details, read only. `basePath` is where a row opens ('/coordinator/exam-schedules').
  */
 export default function ExamSchedulesList({ basePath, canCreate = false }) {
@@ -30,6 +30,7 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
   const [term, setTerm] = useState(null);
   const [allTerms, setAllTerms] = useState([]);
   const [form, setForm] = useState({ type: '', startDate: '', endDate: '' });
+  const [minimumDays, setMinimumDays] = useState(null); // the fewest exam days of each type, for the warning
   const [busy, setBusy] = useState(false);
   const [typeFilter, setTypeFilter] = useSessionState(`${basePath}:type`, '');
   const [termFilter, setTermFilter] = useSessionState(`${basePath}:term`, '');
@@ -58,6 +59,8 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
   const openCreate = async () => {
     setForm({ type: '', startDate: '', endDate: '' });
     setCreating(true);
+    // The warning is only a help, so the dialog works without it.
+    examScheduleService.minimumDays().then(setMinimumDays).catch(() => setMinimumDays(null));
     try {
       const response = await termService.getActive();
       setTerm(response?.data || null);
@@ -69,6 +72,9 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
   const taken = useMemo(() => new Set(schedules.filter((s) => !term || s.termName === term.name).map((s) => s.type)), [schedules, term]);
   const minDate = term?.termStart ? String(term.termStart).slice(0, 10) : undefined;
   const maxDate = term?.termEnd ? String(term.termEnd).slice(0, 10) : undefined;
+
+  const dayCount = form.startDate && form.endDate >= form.startDate ? examDays(form.startDate, form.endDate).length : 0;
+  const warning = shortPeriodWarning(dayCount, minimumDays?.[form.type]);
 
   const create = async () => {
     setBusy(true);
@@ -205,6 +211,8 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
               <DatePicker closeOnClick ariaLabel="Last exam date" value={form.endDate} min={form.startDate || minDate} max={maxDate} clearable={false} onChange={(endDate) => setForm((prev) => ({ ...prev, endDate }))} />
             </div>
           </div>
+          {dayCount > 0 && <p className="exams__period-note">{dayCount} exam day{dayCount === 1 ? '' : 's'}</p>}
+          {warning && <p className="exams__period-note exams__period-note--warning" role="status">{warning}</p>}
         </ConfirmDialog>
       )}
     </div>

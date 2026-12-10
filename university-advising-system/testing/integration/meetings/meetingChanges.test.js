@@ -28,7 +28,6 @@ const noticesTo = async (email, event) => model('Notification').countDocuments({
   userId: (await m.userOf(email))._id, type: 'MEETING', ...(event && { 'metadata.event': event }),
 });
 const ask = (token, id, body) => api.post(`/api/meetings/${id}/change-requests`, token, body);
-const answer = (token, id, decision, extra = {}) => api.post(`/api/meetings/${id}/change-requests/decision`, token, { decision, ...extra });
 
 describe('Req. 151 — cancelling', () => {
   test('TC-565: a student cancellation reopens the time and tells the advisor', async () => {
@@ -59,54 +58,56 @@ describe('Req. 151 — cancelling', () => {
   });
 });
 
-describe('Req. 151 — rescheduling needs the other side\'s approval', () => {
-  test('TC-568: a reschedule request holds the new time and changes nothing until accepted', async () => {
-    const { id, slot, data } = await m.bookedMeeting(t);
+describe('Req. 151 — rescheduling takes effect at once', () => {
+  const move = (token, id, target) => ask(token, id, { type: 'RESCHEDULE', slotId: String(target._id) });
+
+  test('TC-568: a student reschedule moves the meeting, reopens the old time and tells the advisor', async () => {
+    const { id, slot } = await m.bookedMeeting(t);
     const target = await m.slotFor(A.advisorMina.email, { startsIn: 11 * m.DAY, location: 'C7.305' });
     expect((await api.get(`/api/meetings/${id}/reschedule-slots`, t.ahmed)).body.data).toHaveLength(1);
-    const res = await ask(t.ahmed, id, { type: 'RESCHEDULE', slotId: String(target._id) });
+    const res = await move(t.ahmed, id, target);
     expect(res.status).toBe(201);
-    expect(res.body.data.startsAt).toBe(data.startsAt);
-    expect(res.body.data.changeRequest).toMatchObject({ type: 'RESCHEDULE', requestedByMe: true });
-    expect(await slotStatus(target)).toBe('Held');
-    expect(await slotStatus(slot)).toBe('Booked');
-    expect(await noticesTo(A.advisorMina.email, 'CHANGE_REQUESTED')).toBe(1);
-    expect((await answer(t.ahmed, id, 'accept')).status).toBe(403);
-    expect((await ask(t.mina, id, { type: 'SWITCH', mode: 'online' })).status).toBe(409);
-  });
-
-  test('TC-569: accepting moves the meeting, reopens the old time and tells the requester', async () => {
-    const { id, slot } = await m.bookedMeeting(t);
-    const target = await m.slotFor(A.advisorMina.email, { startsIn: 11 * m.DAY, location: 'C7.305' });
-    await ask(t.ahmed, id, { type: 'RESCHEDULE', slotId: String(target._id) });
-    const res = await answer(t.mina, id, 'accept');
     expect(res.body.data.startsAt).toBe(target.startsAt.toISOString());
-    expect(res.body.data).toMatchObject({ location: 'C7.305', changeRequest: null });
+    expect(res.body.data).toMatchObject({ location: 'C7.305' });
     expect(await slotStatus(target)).toBe('Booked');
     expect(await slotStatus(slot)).toBe('Open');
-    expect(await noticesTo(A.ahmed.email, 'ACCEPTED')).toBe(1);
+    expect(await noticesTo(A.advisorMina.email, 'RESCHEDULED')).toBe(1);
+    expect(await noticesTo(A.advisorMina.email, 'CHANGE_REQUESTED')).toBe(0);
   });
 
-  test('TC-570: a host-requested reschedule accepted by the student withdraws the old time', async () => {
+  test('TC-569: a host reschedule withdraws the old time and tells the student', async () => {
     const { id, slot } = await m.bookedMeeting(t);
     const target = await m.slotFor(A.advisorMina.email, { startsIn: 11 * m.DAY });
-    await ask(t.mina, id, { type: 'RESCHEDULE', slotId: String(target._id) });
-    expect((await answer(t.ahmed, id, 'accept')).status).toBe(200);
+    expect((await move(t.mina, id, target)).status).toBe(201);
     expect(await slotStatus(slot)).toBe('Withdrawn');
+    expect(await noticesTo(A.ahmed.email, 'RESCHEDULED')).toBe(1);
   });
 
-  test('TC-571: declining or withdrawing a request frees the held time and keeps the meeting', async () => {
+  test('TC-570: a request left pending from before is closed, freeing the held time', async () => {
     const { id, data } = await m.bookedMeeting(t);
-    const target = await m.slotFor(A.advisorMina.email, { startsIn: 11 * m.DAY });
-    await ask(t.ahmed, id, { type: 'RESCHEDULE', slotId: String(target._id) });
-    const declined = await answer(t.mina, id, 'decline');
-    expect(declined.body.data).toMatchObject({ startsAt: data.startsAt, changeRequest: null });
+    const target = await m.slotFor(A.advisorMina.email, { startsIn: 11 * m.DAY, status: 'Held' });
+    await model('Meeting').updateOne({ _id: id }, {
+      changeRequest: {
+        type: 'RESCHEDULE', requestedBy: (await m.userOf(A.ahmed.email))._id, slot: target._id,
+        startsAt: target.startsAt, endsAt: target.endsAt, mode: 'in_person', createdAt: new Date(),
+      },
+    });
+    await jobs();
+    const meeting = await model('Meeting').findById(id);
+    expect(meeting.changeRequest).toBeNull();
+    expect(meeting.startsAt.toISOString()).toBe(data.startsAt);
     expect(await slotStatus(target)).toBe('Open');
-    expect(await noticesTo(A.ahmed.email, 'DECLINED')).toBe(1);
-    await ask(t.ahmed, id, { type: 'RESCHEDULE', slotId: String(target._id) });
-    expect((await api.del(`/api/meetings/${id}/change-requests`, t.mina)).status).toBe(409);
-    expect((await api.del(`/api/meetings/${id}/change-requests`, t.ahmed)).status).toBe(200);
-    expect(await slotStatus(target)).toBe('Open');
+    expect(await noticesTo(A.ahmed.email, 'WITHDRAWN')).toBe(1);
+  });
+
+  test('TC-571: a switch applies at once and tells the other person, with no approval step', async () => {
+    await m.connectCalendar(A.advisorMina.email);
+    const { id } = await m.bookedMeeting(t, { modes: ['online', 'in_person'] });
+    const res = await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' });
+    expect(res.body.data).toMatchObject({ mode: 'online', location: '' });
+    expect(await noticesTo(A.advisorMina.email, 'SWITCHED')).toBe(1);
+    expect(await noticesTo(A.advisorMina.email, 'CHANGE_REQUESTED')).toBe(0);
+    expect((await api.post(`/api/meetings/${id}/change-requests/decision`, t.mina, { decision: 'accept' })).status).toBe(404);
   });
 
   test('TC-572: a meeting can move only to an open time of the same host', async () => {
@@ -119,39 +120,38 @@ describe('Req. 151 — rescheduling needs the other side\'s approval', () => {
 });
 
 describe('Req. 151 — switching between online and in person', () => {
-  test('TC-573: an accepted switch to online creates the Meet link', async () => {
-    const { id } = await m.bookedMeeting(t);
+  test('TC-573: a switch to online needs the host\'s calendar and creates the Meet link', async () => {
+    const { id } = await m.bookedMeeting(t, { modes: ['online', 'in_person'] });
     expect((await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' })).status).toBe(409);
     await m.connectCalendar(A.advisorMina.email);
-    expect((await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' })).status).toBe(201);
-    const res = await answer(t.mina, id, 'accept');
+    const res = await ask(t.ahmed, id, { type: 'SWITCH', mode: 'online' });
+    expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({ mode: 'online', location: '', meetStatus: 'Ready' });
     expect(res.body.data.meetLink).toMatch(/meet\.google\.com/);
   });
 
-  test('TC-574: a switch to in person needs an office location, given by the host', async () => {
+  test('TC-574: a time published with one mode only cannot be switched', async () => {
     await m.connectCalendar(A.advisorMina.email);
-    const { id } = await m.bookedMeeting(t, { modes: ['online'], location: '', mode: 'online' });
-    await ask(t.ahmed, id, { type: 'SWITCH', mode: 'in_person' });
-    const seen = await api.get(`/api/meetings/${id}`, t.mina);
-    expect(seen.body.data.changeRequest.needsLocation).toBe(true);
-    expect((await answer(t.mina, id, 'accept')).status).toBe(400);
-    const res = await answer(t.mina, id, 'accept', { location: 'C7.110' });
-    expect(res.body.data).toMatchObject({ mode: 'in_person', location: 'C7.110', meetLink: null });
+    for (const [only, other, startsIn] of [['in_person', 'online', 10], ['online', 'in_person', 12]]) {
+      const { id } = await m.bookedMeeting(t, { modes: [only], mode: only, startsIn: startsIn * m.DAY });
+      expect((await api.get(`/api/meetings/${id}`, t.ahmed)).body.data.switchOption).toBeNull();
+      for (const token of [t.ahmed, t.mina]) {
+        expect((await ask(token, id, { type: 'SWITCH', mode: other, location: 'C7.110' })).status).toBe(409);
+      }
+      expect((await model('Meeting').findById(id)).mode).toBe(only);
+    }
+  });
+
+  test('TC-575: a switch to in person by the student uses the office of the time', async () => {
+    await m.connectCalendar(A.advisorMina.email);
+    const { id } = await m.bookedMeeting(t, { modes: ['online', 'in_person'], location: 'C7.201', mode: 'online' });
+    const res = await ask(t.ahmed, id, { type: 'SWITCH', mode: 'in_person' });
+    expect(res.body.data).toMatchObject({ mode: 'in_person', location: 'C7.201' });
+    expect(await noticesTo(A.advisorMina.email, 'SWITCHED')).toBe(1);
   });
 });
 
-describe('Req. 151 — changes made by time and by account changes', () => {
-  test('TC-575: a request not answered before the meeting starts expires and frees the held time', async () => {
-    const { id } = await m.bookedMeeting(t);
-    const target = await m.slotFor(A.advisorMina.email, { startsIn: 11 * m.DAY });
-    await ask(t.ahmed, id, { type: 'RESCHEDULE', slotId: String(target._id) });
-    await jobs(new Date(Date.now() + 10 * m.DAY + 60000));
-    expect((await model('Meeting').findById(id)).changeRequest).toBeNull();
-    expect(await slotStatus(target)).toBe('Open');
-    expect(await noticesTo(A.ahmed.email, 'WITHDRAWN')).toBe(1);
-  });
-
+describe('Req. 151 — changes made by account changes', () => {
   test('TC-576: reassigning the student cancels the upcoming meeting and both are told', async () => {
     const { id, slot } = await m.bookedMeeting(t);
     const student = await model('Student').findOne({ studentId: A.ahmed.studentId });

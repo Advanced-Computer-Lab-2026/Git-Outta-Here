@@ -122,3 +122,83 @@ export const CheckIcon = ({ size = 16 }) => (
     <path d="M20 6 9 17l-5-5" />
   </svg>
 );
+
+// A floppy disk: save.
+export const SaveIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+    <path d="M17 21v-8H7v8" />
+    <path d="M7 3v5h8" />
+  </svg>
+);
+
+// A calendar with a plus: book a time.
+export const CalendarPlusIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+    <path d="M12 13v6M9 16h6" />
+  </svg>
+);
+
+// A calendar with a tick: move a meeting to this time.
+export const CalendarCheckIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+    <path d="m9 16 2 2 4-4" />
+  </svg>
+);
+
+// A calendar with a cross: cancel a meeting.
+export const CalendarXIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+    <path d="m9.5 13.5 5 5M14.5 13.5l-5 5" />
+  </svg>
+);
+
+// A calendar with a clock: reschedule a meeting.
+export const RescheduleIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" />
+    <path d="M16 2v4M8 2v4M3 10h5" />
+    <circle cx="16" cy="16" r="6" />
+    <path d="M16 13.8V16l1.6 1" />
+  </svg>
+);
+
+// A camera: online.
+export const VideoIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <rect x="2" y="6" width="14" height="12" rx="2" />
+    <path d="m16 10 6-3v10l-6-3" />
+  </svg>
+);
+
+// A map pin: in person.
+export const MapPinIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+    <circle cx="12" cy="10" r="3" />
+  </svg>
+);
+
+// A paper plane: send for review.
+export const SendIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <path d="m22 2-7 20-4-9-9-4Z" />
+    <path d="M22 2 11 13" />
+  </svg>
+);
+
+// A clipboard with a tick: review.
+export const ReviewIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} {...base}>
+    <rect x="8" y="2" width="8" height="4" rx="1" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="m9 14 2 2 4-4" />
+  </svg>
+);
+

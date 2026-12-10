@@ -82,7 +82,6 @@ describe('Req. 152 — reminder preferences', () => {
     await jobs(at(first.data.startsAt, 24 * HOUR));
     const target = await m.slotFor(A.advisorMina.email, { startsIn: 4 * m.DAY });
     await api.post(`/api/meetings/${first.id}/change-requests`, t.ahmed, { type: 'RESCHEDULE', slotId: String(target._id) });
-    await api.post(`/api/meetings/${first.id}/change-requests/decision`, t.mina, { decision: 'accept' });
     expect((await jobs(at(target.startsAt, 24 * HOUR))).reminders).toBe(2);
     await api.post(`/api/meetings/${first.id}/cancel`, t.ahmed, {});
     expect((await jobs(at(target.startsAt, HOUR))).reminders).toBe(0);
@@ -129,6 +128,21 @@ describe('Req. 153 — Google Calendar and calendar files', () => {
     expect(text).toContain('STATUS:CANCELLED');
     expect(text).toContain(`UID:meeting-${id}@guc-advising-system`);
     expect(text).not.toContain('VALARM');
+  });
+
+  test('TC-615: staff download all their upcoming meetings, hosted and booked', async () => {
+    const all = (token) => request(getApp()).get('/api/meetings/calendar.ics').set(bearer(token));
+    expect((await all(t.mina)).status).toBe(409);
+    expect((await all(t.ahmed)).status).toBe(403);
+    await m.bookedMeeting(t, { startsIn: 3 * m.DAY });
+    const booked = await m.book(t.mina, await m.slotFor(A.coordinator.email, { startsIn: 4 * m.DAY }));
+    const res = await all(t.mina);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toContain('upcoming-meetings.ics');
+    expect(res.text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    await api.post(`/api/meetings/${booked.body.data.id}/cancel`, t.mina, {});
+    expect((await all(t.mina)).text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect((await all(t.coordinator)).status).toBe(409);
   });
 
   test('TC-588: a connected calendar reminds at the chosen times and follows changes and cancellation', async () => {

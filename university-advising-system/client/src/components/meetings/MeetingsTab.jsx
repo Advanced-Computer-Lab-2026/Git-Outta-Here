@@ -78,12 +78,7 @@ export default function MeetingsTab({ basePath, scope = 'mine' }) {
       key: 'displayStatus',
       title: 'Status',
       nowrap: true,
-      render: (status, m) => (
-        <>
-          <StatusText tone={STATUS_TONES[status]}>{status}</StatusText>
-          {m.changePending && <span className="meetings__sub">{m.needsMyAnswer ? 'Change needs your answer' : 'Change requested'}</span>}
-        </>
-      ),
+      render: (status) => <StatusText tone={STATUS_TONES[status]}>{status}</StatusText>,
     },
   ];
 

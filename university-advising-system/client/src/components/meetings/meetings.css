@@ -7,17 +7,59 @@
   min-width: 0;
 }
 
-/* The tabs of the Office Hours page sit on the page, not in a card, so they start at the page edge. */
-.meetings > .acct-tabs {
-  padding: 0;
+/* The tab row of the Office Hours page sits on the page, with the tab's main button at its right end. */
+.meetings__tabbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+  border-bottom: 1px solid #cdc6b4;
 }
 
-.meetings__toolbar {
+.meetings__tabbar > .acct-tabs {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.meetings__tabactions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+
+.meetings__tabactions:empty {
+  padding: 0;
+}
+
+/* The main button of these views: olive, like Apply Filters. */
+.btn.meetings__primary {
+  gap: 8px;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
+}
+
+.btn.meetings__primary:hover:not(:disabled) {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
+.meetings__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.meetings__heading {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .meetings__note {
@@ -35,6 +77,10 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.meetings__tabactions .meetings__link {
+  font-size: 14px;
 }
 
 .meetings__link:hover {
@@ -73,8 +119,8 @@
 .meetings__card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: 12px;
+  padding: 16px;
 }
 
 .meetings__head {
@@ -105,40 +151,184 @@
   gap: 12px;
 }
 
-.meetings__buttons .icon-btn {
-  width: 40px;
-  height: 40px;
-  margin-right: auto;
-}
-
-.meetings__buttons .btn.meetings__danger {
-  border-color: #ba1a1a;
-  background: #ffffff;
-  color: #93000a;
-}
-
-.meetings__buttons .btn.meetings__danger:hover:not(:disabled) {
-  border-color: #93000a;
-  background: #ffdad6;
-  color: #410002;
-}
-
-.meetings__list {
+.meetings__who {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.meetings__icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meetings__card .acct-grid.meetings__facts {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+/* ---------- History timeline ---------- */
+
+/* Bubbles run down the left; each step's details sit beside its bubble, in columns that line up as in a table. */
+.meetings__timeline {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.meetings__list li {
+.meetings__timeline li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-height: 48px;
+  color: #4b4739;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.meetings__timeline strong {
+  color: #1e1b13;
+}
+
+.meetings__stepdetail::first-letter {
+  text-transform: uppercase;
+}
+
+.meetings__step {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
+/* The line joining one bubble to the next: a half above and a half below each. */
+.meetings__timeline li:not(:first-child) .meetings__step::before,
+.meetings__timeline li:not(:last-child) .meetings__step::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  width: 2px;
+  height: calc(50% - 16px);
+  background: #cdc6b4;
+}
+
+.meetings__step::before {
+  top: 0;
+}
+
+.meetings__step::after {
+  bottom: 0;
+}
+
+.meetings__bubble {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #6d5e0f;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .meetings__timeline {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .meetings__timeline li {
+    padding: 4px 0;
+  }
+
+  .meetings__timeline li > :not(.meetings__step) {
+    grid-column: 2;
+  }
+
+  .meetings__step {
+    grid-row: 1 / span 4;
+  }
+}
+
+/* ---------- Follow-up actions ---------- */
+
+.meetings__followups {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meetings__followups li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid #cdc6b4;
+}
+
+.meetings__followups li.meetings__followup-edit {
+  display: block;
+}
+
+.meetings__followup-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.meetings__followup-text {
+  display: block;
   color: #1e1b13;
-  font-size: 14px;
+  font-size: 16px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.meetings__followup-due {
+  display: block;
+  color: #7c7767;
+  font-size: 14px;
+}
+
+.meetings__followup-title {
+  color: #1e1b13;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.meetings__subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meetings__followup-table {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.meetings__followup-table .data-table td {
+  font-size: 15px;
+}
+
+.meetings__followup-table .meetings__sub {
+  font-weight: 400;
 }
 
 .meetings__text {
@@ -223,6 +413,29 @@
   overflow-y: auto;
 }
 
+.meetings-form__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.meetings-reminders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.meetings-reminders__custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.meetings-reminders__custom .meetings-field {
+  width: 120px;
+}
+
 .meetings-form__check {
   display: flex;
   align-items: center;
@@ -241,9 +454,26 @@
 
 .meetings-followup {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr) minmax(110px, auto) 32px;
+  grid-template-columns: minmax(0, 2fr) minmax(130px, 1fr) auto;
   align-items: end;
   gap: 8px;
+}
+
+/* The calendar or list floats over the card: a clipping card would cut it off and scroll its own content to show it. */
+.acct-card.meetings__card:has(.date-picker.is-open, .dropdown.is-open) {
+  overflow: visible;
+}
+
+/* The due date is the last column, so its calendar opens towards the inside. */
+.meetings-followup .date-picker__popup {
+  right: 0;
+  left: auto;
+}
+
+/* Low in a tall dialog, the calendar opens upwards so that all of it stays on screen. */
+.meetings-field--up .date-picker__popup {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 /* The date picker of a dialog opens past its edge, so the dialog must not clip it where it fits the screen. */
@@ -255,10 +485,6 @@
 }
 
 @media (max-width: 640px) {
-  .meetings__card {
-    padding: 16px;
-  }
-
   .meetings-followup {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -266,4 +492,83 @@
   .meetings__card .acct-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.meetings__card--reminders {
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.meetings__card--reminders .meetings-reminders {
+  gap: 8px 16px;
+}
+
+.meetings-reminders__time {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.meetings-reminders__time .date-picker {
+  width: 136px;
+}
+
+.meetings-reminders__columns {
+  display: grid;
+  /* Follow-ups hold more (Send at and a longer note), so their column is wider. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+}
+
+.meetings-reminders__column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meetings-reminders__column + .meetings-reminders__column {
+  padding-left: 24px;
+  border-left: 1px solid #cdc6b4;
+}
+
+/* Both headings sit on one line, whether or not Save is beside them. */
+.meetings-reminders__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.meetings-reminders__custom .meetings-field {
+  width: 104px;
+}
+
+/* The checkboxes take their own line, so the custom times of the two columns line up. */
+.meetings-reminders__presets {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 40px; /* the height of "Send at", so the lines below stay level across the columns */
+  align-items: center;
+}
+
+@media (max-width: 1100px) {
+  .meetings-reminders__columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .meetings-reminders__column + .meetings-reminders__column {
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid #cdc6b4;
+  }
+}
+
+/* A long list of open times scrolls inside the dialog. */
+.meetings__times {
+  max-height: 200px;
+  overflow-y: auto;
 }

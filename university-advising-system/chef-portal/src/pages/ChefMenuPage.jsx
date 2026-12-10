@@ -4,12 +4,17 @@ import ConfirmDialog from '../components/common/ConfirmDialog';
 
 const CATEGORIES = ['MEALS', 'SANDWICHES', 'SNACKS', 'DRINKS', 'DESSERTS'];
 
-const CATEGORY_OPTIONS = [
+const FORM_CATEGORY_OPTIONS = [
   { value: 'ALL', label: 'All Categories' },
-  ...CATEGORIES.map((c) => ({ value: c, label: c })),
+  {value: 'MEALS', label: 'Meals'},
+  {value: 'SANDWICHES', label: 'Sandwiches'},
+  {value: 'SNACKS', label: 'Snacks'},
+  {value: 'DRINKS', label: 'Drinks'},
+  {value: 'DESSERTS', label: 'Desserts'},
+  // ...CATEGORIES.map((c) => ({ value: c, label: c })),
 ];
 
-const FORM_CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: c }));
+// const FORM_CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: c }));
 
 const AVAILABILITY_OPTIONS = [
   { value: 'all', label: 'All Items' },
@@ -25,6 +30,9 @@ const EMPTY_ITEM = {
   prepTimeMinutes: 10,
   isAvailable: true,
 };
+
+const formatCategory = (cat) =>
+  cat ? cat.charAt(0).toUpperCase() + cat.slice(1).toLowerCase() : '';
 
 function Dropdown({
   id,
@@ -472,7 +480,7 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
                 className={`chip${categoryFilter === cat ? ' is-active' : ''}`}
                 onClick={() => setCategoryFilter(cat)}
               >
-                {cat === 'ALL' ? 'All' : cat}
+                {cat === 'ALL' ? 'All' : formatCategory(cat)}
               </button>
             ))}
           </div>
@@ -541,7 +549,7 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
                 <th>Prep Time</th>
                 <th>Price</th>
                 <th>Status</th>
-                <th>Availability</th>
+                <th>Supply</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -557,7 +565,7 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
                       )}
                     </td>
                     <td>
-                      <span className="chef-cat-pill">{item.category}</span>
+                      <span className="chef-cat-pill">{formatCategory(item.category)}</span>
                     </td>
                     <td>{item.prepTimeMinutes || 10} mins</td>
                     <td className="chef-money">
@@ -689,15 +697,29 @@ export default function ChefMenuPage({ outlet, onOutletChange, notify }) {
                 />
               </div>
 
-              <div className="chef-field chef-field--checkbox">
-                <input
-                  id="chef-edit-avail"
-                  type="checkbox"
-                  checked={editForm.isAvailable}
-                  onChange={(e) => setEditForm((f) => ({ ...f, isAvailable: e.target.checked }))}
-                />
-                <label htmlFor="chef-edit-avail">Available</label>
-              </div>
+              {/* <div className="chef-field chef-field--checkbox">
+                <span id="chef-edit-avail-label" className="chef-edit-avail__label">
+                  Availability
+                </span>
+                <div className="chef-edit-avail__control">
+                  <button
+                    id="chef-edit-avail"
+                    type="button"
+                    role="switch"
+                    aria-checked={editForm.isAvailable}
+                    aria-labelledby="chef-edit-avail-label chef-edit-avail-state"
+                    className={`chef-toggle${editForm.isAvailable ? ' is-on' : ''}`}
+                    onClick={() =>
+                      setEditForm((f) => ({ ...f, isAvailable: !f.isAvailable }))
+                    }
+                  >
+                    <span className="chef-toggle__knob" aria-hidden="true" />
+                  </button>
+                  <span id="chef-edit-avail-state" className="chef-edit-avail__state">
+                    {editForm.isAvailable ? 'Available' : 'Sold Out'}
+                  </span>
+                </div>
+              </div> */}
 
               <div className="chef-field chef-field--span-all">
                 <label htmlFor="chef-edit-desc">Description</label>
