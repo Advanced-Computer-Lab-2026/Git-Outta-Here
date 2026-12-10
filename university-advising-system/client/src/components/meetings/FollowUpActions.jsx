@@ -112,7 +112,7 @@ function DecisionDialog({ target, onClose, onDone }) {
       confirmLabel="Save Decision"
       confirmDisabled={!decision || (decision === 'reject' && !nextText.trim())}
     >
-      <div className="meetings-form">
+      <div className={`meetings-form${decision === 'reject' ? ' meetings-form--dates' : ''}`}>
         <div className="confirm-dialog__group" role="radiogroup" aria-label="Decision">
           <span className="confirm-dialog__label">Decision</span>
           {choices.map(([value, label]) => (
@@ -128,7 +128,7 @@ function DecisionDialog({ target, onClose, onDone }) {
               New action
               <input type="text" value={nextText} maxLength={500} placeholder="e.g. Add the two missing courses" onChange={(event) => setNextText(event.target.value)} />
             </label>
-            <div className="meetings-field">
+            <div className="meetings-field meetings-field--up">
               <label htmlFor="follow-up-next-due">Due date</label>
               <DatePicker id="follow-up-next-due" value={nextDueDate} onChange={(value) => setNextDueDate(value || '')} placeholder="None" />
             </div>

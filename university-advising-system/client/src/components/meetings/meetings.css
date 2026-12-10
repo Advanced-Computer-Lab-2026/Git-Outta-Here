@@ -459,6 +459,23 @@
   gap: 8px;
 }
 
+/* The calendar floats over the card: a clipping card would cut it off and scroll its own content to show it. */
+.acct-card.meetings__card:has(.date-picker.is-open) {
+  overflow: visible;
+}
+
+/* The due date is the last column, so its calendar opens towards the inside. */
+.meetings-followup .date-picker__popup {
+  right: 0;
+  left: auto;
+}
+
+/* Low in a tall dialog, the calendar opens upwards so that all of it stays on screen. */
+.meetings-field--up .date-picker__popup {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
 /* The date picker of a dialog opens past its edge, so the dialog must not clip it where it fits the screen. */
 @media (min-height: 700px) {
   .confirm-dialog:has(.meetings-form--dates) {
