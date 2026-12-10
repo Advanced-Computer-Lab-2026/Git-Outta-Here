@@ -60,7 +60,7 @@ server/seed/
 | `advisingSchedules.json` | `DraftSchedule` (+ `ProcessedSchedule`, `ActivityLog`) | 11 | Advising schedules: 6 `Draft`, 3 `Ready for Student Review`, 2 `Processed` (section 6.4) |
 | `slotChangeRequests.json` | `SlotChangeRequest` | 6 | 3 `Pending`, 1 `Approved`, 1 `Rejected`, 1 `Withdrawn` (section 6.7) |
 | `removalRequests.json` | `MandatoryCourseRemovalRequest` | 6 | 2 `PENDING`, 3 `APPROVED`, 1 `REJECTED` (section 6.7) |
-| `advisorFeedback.json` | `AdvisorRating`, `AdvisorFeedback`, `CoordinatorMeeting` | 18 / 4 / 4 | Ratings for Spring and Winter 2026, feedback and meetings (section 6.8) |
+| `advisorFeedback.json` | `AdvisorRating`, `AdvisorFeedback`, `CoordinatorMeeting` | 42 / 12 / 15 | Ratings for Spring and Winter 2026, problem reports and meetings (section 6.8) |
 | `swapRequests.json` | `SwapRequest` | 5 | 3 `Open`, 1 `Completed`, 1 `Withdrawn` (section 6.7) |
 | `notifications.json` | `Notification` | 15 | Demo notifications (3 each, mixed read/unread) for the student Rana, advising student Ahmed, advisor Mina, the coordinator and the administrator |
 | `wallets.json` | `Wallet` + `WalletTransaction` | 16 | Active wallets for all 16 advising students with 4 transactions in total. Sara Hassan holds `3,000 EGP` and Dina Hatem `3,200 EGP`; the others are at `0 EGP` |
@@ -86,10 +86,9 @@ server/seed/
 | **Mina Abdelmassih** | `mina.abdelmassih@guc.edu.eg` | `Advisor@123` | Ahmed Ali (`67-10001`), Salma Ahmed (`64-10003`), Youssef Ayman (`58-10005`), Marwan Tamer (`58-10011`), Seif Amr (`61-10100`), Fares Medhat (`58-10101`) |
 | **Mariam Fahmy** | `mariam.fahmy@guc.edu.eg` | `Advisor@123` | Sara Hassan (`67-10002`), Mariam Alaa (`70-10006`) |
 | **Kirollos Emad** | `kirollos.emad@guc.edu.eg` | `Advisor@123` | Nour Essam (`61-10004`), Layla Fouad (`64-10008`) |
-| **Youssef El-Sherbiny** | `youssef.elsherbiny@guc.edu.eg` | `Advisor@123` | Hesham Sameh (`61-10009`) |
+| **Youssef El-Sherbiny** | `youssef.elsherbiny@guc.edu.eg` | `Advisor@123` | Hesham Sameh (`61-10009`), Adham Ehab (`58-10102`), Omar Samy (`67-10103`) |
 | **Nourhan Ahmed** | `nourhan.ahmed@guc.edu.eg` | `Advisor@123` | Hazem Magdy (`67-10007`), Dina Hatem (`58-10010`), Nadine Karim (`61-10104`) |
-| **Hadwa Hassan** | `hadwa.hassan@guc.edu.eg` | `Password123!` | Adham Ehab (`58-10102`), Omar Samy (`67-10103`) |
-| **Filius Flitwick** | `filius.flitwick@guc.edu.eg` | `Advisor@123` | None (`INACTIVE` account) |
+| **Filius Flitwick** | `filius.flitwick@guc.edu.eg` | `Advisor@123` | None (`INACTIVE` account). Former advisor of Adham Ehab and Omar Samy in the advisor feedback data |
 
 ---
 
@@ -112,8 +111,8 @@ All advising students use password **`Password123!`** and have a wallet in `wall
 | **11** | `58-10011` | **Marwan Tamer Radwan** | `marwan.tamer@student.guc.edu.eg` | 9 | CS | 3.20 | `GOOD_ACADEMIC_STANDING` | **Mina Abdelmassih** | ✅ **YES** | `Processed` |
 | **12** | `61-10100` | **Seif Amr El-Kady** | `seif.amr@student.guc.edu.eg` | 7 | CS | 3.50 | `GOOD_ACADEMIC_STANDING` | **Mina Abdelmassih** | ✅ **YES** | `Ready for Student Review` |
 | **13** | `58-10101` | **Fares Medhat Rostom** | `fares.medhat@student.guc.edu.eg` | 9 | CS | 2.85 | `GOOD_ACADEMIC_STANDING` | **Mina Abdelmassih** | ❌ No *(3 failed courses: `MATH 301`, `CSEN 501`, `CSEN 502`)* | `Pending Approval` |
-| **14** | `58-10102` | **Adham Ehab Ghoneim** | `adham.ehab@student.guc.edu.eg` | 9 | CS | 3.10 | `GOOD_ACADEMIC_STANDING` | **Hadwa Hassan** | ✅ **YES** | `Pending Approval` |
-| **15** | `67-10103` | **Omar Samy Fouad** | `omar.samy@student.guc.edu.eg` | 3 | CS | 3.69 | `GOOD_ACADEMIC_STANDING` | **Hadwa Hassan** | ❌ No *(Sem 3; English and Sem 1–6 courses missing)* | `Change Request Pending` |
+| **14** | `58-10102` | **Adham Ehab Ghoneim** | `adham.ehab@student.guc.edu.eg` | 9 | CS | 3.10 | `GOOD_ACADEMIC_STANDING` | **Youssef El-Sherbiny** | ✅ **YES** | `Pending Approval` |
+| **15** | `67-10103` | **Omar Samy Fouad** | `omar.samy@student.guc.edu.eg` | 3 | CS | 3.69 | `GOOD_ACADEMIC_STANDING` | **Youssef El-Sherbiny** | ❌ No *(Sem 3; English and Sem 1–6 courses missing)* | `Change Request Pending` |
 | **16** | `61-10104` | **Nadine Karim Salem** | `nadine.karim@student.guc.edu.eg` | 7 | DMET | 3.80 | `PROBATION` | **Nourhan Ahmed** | ❌ No *(one Sem 1–6 course and one English course missing)* | `Change Request Pending` |
 
 ---
@@ -251,15 +250,16 @@ Seeded in `seed.js` for Normal Student group assignment and group schedule swaps
 | **Mandatory-course removals (Reqs 64–69)** | Pending: Hazem (`CPS 402`), Fares (`MNGT 601`). Approved: Fares (`CSEN 501`, `502`, `903`). Rejected: Layla (`DE 101`) |
 | **Schedule history (Reqs 122–126)** | 12 entries: 11 `PROCESSED` and 1 `REOPENED`. 8 by the coordinator on 1 Sep 2026; 2 on Ahmed Ali by Mina (20 and 22 Sep 2026); Marwan (by Mina) and Hesham (by Youssef El-Sherbiny) two days before the seed run |
 
-### 6.8 Advisor Feedback, Meetings and Ratings (`advisorFeedback.json` — Reqs 153–160)
+### 6.8 Advisor Ratings, Reports and Meetings (`advisorFeedback.json` — Reqs 158–165)
 
 | Feature | Seeded records |
 | :--- | :--- |
-| **Ratings (Req 153)** | 18 ratings. Spring 2026: Mina (4), Nourhan (3), Hadwa (2). Winter 2026: Mina (4), Nourhan (3), Mariam Fahmy (1), Kirollos (1). Ahmed Ali and Fares Medhat have not rated Mina for Winter 2026, so they can submit one |
-| **Dashboard (Reqs 157–159)** | Winter 2026: Nourhan is Needs attention (overall 2.8, responsiveness 2.3); Mina is OK (4.5); the others show "Not enough ratings". The trend chart has Spring 2026 and Winter 2026 |
-| **Feedback (Req 154–155)** | Problem reports on Nourhan from Hazem (Unresponsive, reviewed) and Dina (Incorrect advice, not reviewed); positive feedback on Mina from Salma; a flagged, reviewed report on Kirollos from Layla. So the Advisor History list has few zeros: positive, reviewed feedback on Nourhan (Nadine), Mariam (Sara), Kirollos (Nour), Hadwa (Adham), Youssef El-Sherbiny (Hesham) and Mina (Marwan); reviewed problem reports on Mariam (Mariam Alaa) and Hadwa (Omar). All reviewed, so no new Needs attention flag |
-| **Meetings (Reqs 155–156)** | Nourhan: pending online meeting on 9 Dec 2026 (log in as Nourhan to accept or propose). Hazem: new time proposed (confirm or reject as the Coordinator). Kirollos: confirmed meeting on 1 Dec 2026 waiting for its outcome. Completed online meetings with Mariam (30 Nov 2026) and Hadwa (2 Dec 2026), with no flags at the time |
-| **Improvement (Req 160)** | Nourhan had a completed Spring 2026 meeting with overall 2.3 and responsiveness 1.7; her history shows both Improved (to 2.8 and 2.3) |
+| **Ratings (Req 158)** | 50 ratings, most with an anonymous comment (13 comments per term). Spring 2026: every advisor has 3 or 4. Winter 2026: every advisor has 3 or 4 except Youssef El-Sherbiny (2), so the fewer-than-3 rule shows on one row only. A rating with an `advisor` email is about a former advisor (Filius Flitwick has no current students). Ahmed Ali, Fares Medhat, Omar Samy and Adham Ehab have not rated their advisor for Winter 2026, so they can submit one |
+| **Dashboard (Reqs 162–164)** | Winter 2026: Nourhan (overall 2.8, responsiveness 2.3), Kirollos (clarity 2.0) and Filius (responsiveness 2.3) are Needs attention; the others are OK. Spring 2026: Nourhan, Kirollos, Filius and Mariam Fahmy were Needs attention, which is why they had Spring meetings. The graph shows both terms |
+| **Workload (Req 163)** | Every Winter 2026 advising schedule gets the date it was first sent for review (3 to 9 days after the advisor was assigned), so Days to send has a value for every advisor with students. Only Filius (no students) shows dashes. Spring 2026 has no advising schedules, so its Days to send column is empty |
+| **Reports (Reqs 159–160)** | 12 problem reports, no positive feedback, at least one on every advisor. Only Dina's (Nourhan) and Hesham's (Youssef) are not reviewed, so no advisor gets the 2-unreviewed flag |
+| **Meetings (Reqs 160–161)** | 15 meetings. Upcoming: Hazem (10 Dec, pending), Fares about his report (16 Dec, online, confirmed), Youssef about Hesham's report (18 Dec, pending), plus Nourhan (9 Dec, pending) and Kirollos (1 Dec, confirmed, waiting for its outcome). Completed with outcomes: Mina (15 Oct), Nour Essam (5 Nov), Mariam (30 Nov), Filius (2 Dec), Youssef (20 May) and Nourhan (10 May) |
+| **Result per reason (Reqs 160, 165)** | Spring 2026 advisor meetings record the low scores at the time; Winter 2026 ratings (or the current report count) are the after value. Nourhan (10 May): overall 2.3 to 2.8 and responsiveness 1.7 to 2.3, both Improved. Kirollos (12 May): overall 2.6 to 3.2 Improved, clarity 2.3 to 2.0 Worse. Filius (18 May): overall 2.9 to 3.1 and helpfulness 2.3 to 3.3 Improved, responsiveness 2.3 to 2.3 No change. Mariam Fahmy (25 May): attitude 2.3 to 4.5 Improved. Youssef (20 May): reports not reviewed 2 to 1 Improved. Nourhan (25 Nov, Winter 2026): Not compared yet, until Spring 2027 has 3 or more ratings. The seed saves these results at the end (evaluateImprovements), so the Result column on the Meetings page is filled right away. Winter 2026 Needs attention: Nourhan, Kirollos (clarity) and Filius (responsiveness) |
 
 ---
 
@@ -291,7 +291,7 @@ All dates count from the day the seed runs (a Friday moves one day further from 
 | S1 | The `Winter 2026` term dates are computed from the day the seed runs, so advising, preference and swap actions are open for hand testing |
 | S2 | Inactive accounts added: student `hossam.medhat@student.guc.edu.eg` (`67-20014`) and advisor `filius.flitwick@guc.edu.eg`, password `Password123!` / `Advisor@123` |
 | S3 | `advisingReason` uses the Req 59 wording (`Probation`, `More than two failed courses in a season`, `Unattended courses`, `Transfer from another major/university`). "Undeclared major" cannot be seeded because `Student.major` is required |
-| S4 | Advising student `67-10103` Omar Samy Fouad, semester 3, GPA 3.69 (not probation), advisor Hadwa Hassan, `omar.samy@student.guc.edu.eg` |
+| S4 | Advising student `67-10103` Omar Samy Fouad, semester 3, GPA 3.69 (not probation), advisor Youssef El-Sherbiny, `omar.samy@student.guc.edu.eg` |
 | S5 | Advising student `61-10104` Nadine Karim Salem, semester 7, GPA 3.80, `PROBATION`, advisor Nourhan Ahmed, `nadine.karim@student.guc.edu.eg` |
 
 Both students added in S4 and S5 use password `Password123!`.
@@ -302,4 +302,4 @@ Normal students without a schedule have **no status** (`null`, shown as "—"). 
 
 ### Counts used by the tests
 
-16 advising students, 15 normal students, 7 advisor accounts, 1 coordinator, 1 administrator, 77 courses (10 electives). A test that needs to start without some seeded records removes them first: `clearSchedules` and `clearSwapRequests` in `testing/helpers/factories.js`, or a `deleteMany` in the test file's setup. Other states are built with the same factories.
+16 advising students, 15 normal students, 6 advisor accounts, 1 coordinator, 1 administrator, 77 courses (10 electives). A test that needs to start without some seeded records removes them first: `clearSchedules` and `clearSwapRequests` in `testing/helpers/factories.js`, or a `deleteMany` in the test file's setup. Other states are built with the same factories.

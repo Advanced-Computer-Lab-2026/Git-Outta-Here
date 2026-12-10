@@ -1,4 +1,4 @@
-// Requirements 153-160: advisor ratings, feedback and problem reports, Coordinator meetings, the ratings dashboard,
+// Requirements 158-165: advisor ratings, problem reports, Coordinator meetings, the ratings dashboard,
 // advisor measures, automatic flags and the advisor history with the improvement check
 const { model, api, connect, disconnect, tokenFor } = require('../../helpers');
 const service = require('../../../server/services/advisorFeedbackService');
@@ -6,7 +6,7 @@ const service = require('../../../server/services/advisorFeedbackService');
 const DAY = 24 * 60 * 60 * 1000;
 const COORDINATOR = 'minerva.mcgonagall@guc.edu.eg';
 
-let coordinator; let omar; let adham; let hadwa; let nourhan; let ali;
+let coordinator; let omar; let adham; let youssef; let nourhan; let ali;
 let term;
 
 const scores = (n) => ({ responsiveness: n, helpfulness: n, clarity: n, attitude: n });
@@ -14,9 +14,9 @@ const scores = (n) => ({ responsiveness: n, helpfulness: n, clarity: n, attitude
 beforeAll(async () => {
   await connect();
   coordinator = await tokenFor(COORDINATOR);
-  omar = await tokenFor('omar.samy@student.guc.edu.eg'); // advising, advisor Hadwa Hassan
-  adham = await tokenFor('adham.ehab@student.guc.edu.eg'); // advising, advisor Hadwa Hassan
-  hadwa = await tokenFor('hadwa.hassan@guc.edu.eg');
+  omar = await tokenFor('omar.samy@student.guc.edu.eg'); // advising, advisor Youssef El-Sherbiny
+  adham = await tokenFor('adham.ehab@student.guc.edu.eg'); // advising, advisor Youssef El-Sherbiny
+  youssef = await tokenFor('youssef.elsherbiny@guc.edu.eg');
   nourhan = await tokenFor('nourhan.ahmed@guc.edu.eg');
   ali = await tokenFor('ali.youssef@student.guc.edu.eg'); // normal student
   term = await model('AcademicTerm').findOne({ status: 'ACTIVE' }).sort({ termStart: -1 });
@@ -28,11 +28,11 @@ async function advisorIdOf(email) {
   return (await model('Advisor').findOne({ user: user._id }))._id;
 }
 
-describe('Req 153 — rate my assigned advisor once per term', () => {
+describe('Req 158 — rate my assigned advisor once per term', () => {
   test('an advising student sees their advisor and that the rating is open', async () => {
     const res = await api.get('/api/advisor-feedback/mine', omar);
     expect(res.status).toBe(200);
-    expect(res.body.data.advisor.name).toMatch(/Hadwa/);
+    expect(res.body.data.advisor.name).toMatch(/Youssef/);
     expect(res.body.data.rating.open).toBe(true);
     expect(res.body.data.rating.submittedAt).toBeNull();
   });
@@ -69,50 +69,53 @@ describe('Req 153 — rate my assigned advisor once per term', () => {
   });
 });
 
-describe('Req 154 / 155 — feedback, problem reports and the Coordinator review', () => {
+describe('Req 159 / 160 — problem reports and the Coordinator review', () => {
   let problemId;
 
   test('a problem report needs a category and a description', async () => {
-    const noCategory = await api.post('/api/advisor-feedback/feedback', adham, { kind: 'PROBLEM', description: 'No reply' });
+    const noCategory = await api.post('/api/advisor-feedback/reports', adham, { description: 'No reply' });
     expect(noCategory.status).toBe(400);
-    const res = await api.post('/api/advisor-feedback/feedback', adham, { kind: 'PROBLEM', category: 'UNRESPONSIVE', description: 'No reply for a week' });
+    const noText = await api.post('/api/advisor-feedback/reports', adham, { category: 'UNRESPONSIVE', description: ' ' });
+    expect(noText.status).toBe(400);
+    const res = await api.post('/api/advisor-feedback/reports', adham, { category: 'UNRESPONSIVE', description: 'No reply for a week' });
     expect(res.status).toBe(201);
     problemId = res.body.data.id;
   });
 
-  test('positive feedback needs no category', async () => {
+  test('there is no positive feedback: the old feedback route is gone', async () => {
     const res = await api.post('/api/advisor-feedback/feedback', omar, { kind: 'POSITIVE', description: 'Very helpful' });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(404);
+    expect(await model('AdvisorFeedback').countDocuments({ kind: 'POSITIVE' })).toBe(0);
   });
 
-  test('the student sees their own feedback without the review status', async () => {
+  test('the student sees their own reports without the review status', async () => {
     const res = await api.get('/api/advisor-feedback/mine', adham);
-    const item = res.body.data.feedback.find((f) => f.id === problemId);
+    const item = res.body.data.reports.find((f) => f.id === problemId);
     expect(item.description).toBe('No reply for a week');
     expect(item).not.toHaveProperty('reviewed');
-    expect(item).not.toHaveProperty('flagged');
   });
 
-  test('only the Coordinator sees who submitted it, and can mark it reviewed and flag it', async () => {
-    expect((await api.get('/api/advisor-feedback/feedback', hadwa)).status).toBe(403);
-    const list = await api.get('/api/advisor-feedback/feedback', coordinator);
+  test('only the Coordinator sees who submitted it and can mark it reviewed; reports cannot be flagged', async () => {
+    expect((await api.get('/api/advisor-feedback/reports', youssef)).status).toBe(403);
+    const list = await api.get('/api/advisor-feedback/reports', coordinator);
     const item = list.body.data.find((f) => f.id === problemId);
     expect(item.student.name).toMatch(/Adham/);
     expect(item.reviewed).toBe(false);
+    expect(item).not.toHaveProperty('flagged');
 
-    const reviewed = await api.patch(`/api/advisor-feedback/feedback/${problemId}/reviewed`, coordinator, { reviewed: true });
+    const reviewed = await api.patch(`/api/advisor-feedback/reports/${problemId}/reviewed`, coordinator, { reviewed: true });
     expect(reviewed.body.data.reviewed).toBe(true);
-    const flagged = await api.patch(`/api/advisor-feedback/feedback/${problemId}/flagged`, coordinator, { flagged: true });
-    expect(flagged.body.data.flagged).toBe(true);
+    const flagged = await api.patch(`/api/advisor-feedback/reports/${problemId}/flagged`, coordinator, { flagged: true });
+    expect(flagged.status).toBe(404);
   });
 });
 
-describe('Req 155 / 156 — Coordinator meetings', () => {
+describe('Req 160 / 161 — Coordinator meetings', () => {
   let feedbackId; let advisorMeetingId; let studentMeetingId;
   const inTwoDays = () => new Date(Date.now() + 2 * DAY).toISOString();
 
   beforeAll(async () => {
-    const res = await api.post('/api/advisor-feedback/feedback', adham, { kind: 'PROBLEM', category: 'OTHER', description: 'Wrong course advice' });
+    const res = await api.post('/api/advisor-feedback/reports', adham, { category: 'OTHER', description: 'Wrong course advice' });
     feedbackId = res.body.data.id;
   });
 
@@ -137,31 +140,24 @@ describe('Req 155 / 156 — Coordinator meetings', () => {
   });
 
   test('each participant is notified and sees only their own meeting', async () => {
-    const advisorUser = await model('User').findOne({ email: 'hadwa.hassan@guc.edu.eg' });
+    const advisorUser = await model('User').findOne({ email: 'youssef.elsherbiny@guc.edu.eg' });
     const note = await model('Notification').findOne({ userId: advisorUser._id, type: 'COORDINATOR_MEETING' });
     expect(note).not.toBeNull();
-    const mine = await api.get('/api/advisor-feedback/meetings/mine', hadwa);
+    const mine = await api.get('/api/advisor-feedback/meetings/mine', youssef);
     expect(mine.body.data.map((m) => m.id)).toEqual(expect.arrayContaining([advisorMeetingId]));
     expect(mine.body.data.map((m) => m.id)).not.toContain(studentMeetingId);
     // another advisor cannot answer it
     expect((await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/accept`, nourhan)).status).toBe(404);
   });
 
-  test('the advisor proposes another time and the Coordinator confirms it', async () => {
+  test('the participant can only accept: there is no way to propose or answer another time', async () => {
     const proposedAt = new Date(Date.now() + 3 * DAY).toISOString();
-    const proposed = await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/propose`, hadwa, { proposedAt });
-    expect(proposed.body.data.status).toBe('TIME_PROPOSED');
-    const confirmed = await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/confirm-proposal`, coordinator);
-    expect(confirmed.body.data.status).toBe('CONFIRMED');
-    expect(new Date(confirmed.body.data.scheduledAt).toISOString()).toBe(proposedAt);
-  });
-
-  test('a rejected time leaves the original time waiting for an answer, and the student can accept', async () => {
-    await api.patch(`/api/advisor-feedback/meetings/${studentMeetingId}/propose`, adham, { proposedAt: new Date(Date.now() + 4 * DAY).toISOString() });
-    const rejected = await api.patch(`/api/advisor-feedback/meetings/${studentMeetingId}/reject-proposal`, coordinator);
-    expect(rejected.body.data.status).toBe('PENDING');
-    const accepted = await api.patch(`/api/advisor-feedback/meetings/${studentMeetingId}/accept`, adham);
+    expect((await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/propose`, youssef, { proposedAt })).status).toBe(404);
+    expect((await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/confirm-proposal`, coordinator)).status).toBe(404);
+    expect((await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/reject-proposal`, coordinator)).status).toBe(404);
+    const accepted = await api.patch(`/api/advisor-feedback/meetings/${advisorMeetingId}/accept`, youssef);
     expect(accepted.body.data.status).toBe('CONFIRMED');
+    expect((await api.patch(`/api/advisor-feedback/meetings/${studentMeetingId}/accept`, adham)).body.data.status).toBe('CONFIRMED');
   });
 
   test('an outcome is recorded only after the meeting time, and the participant sees it', async () => {
@@ -175,7 +171,7 @@ describe('Req 155 / 156 — Coordinator meetings', () => {
   });
 });
 
-describe('Req 157 — ratings averages and the all-advisor average', () => {
+describe('Req 162 — ratings averages and the all-advisor average', () => {
   test('averages follow the requirement formulas and need 3 ratings', () => {
     const avg = service.ratingAverages([
       { responsiveness: 2, helpfulness: 3, clarity: 3, attitude: 2 },
@@ -189,12 +185,13 @@ describe('Req 157 — ratings averages and the all-advisor average', () => {
   });
 
   test('the dashboard shows the Coordinator each advisor, the all-advisor average and anonymous comments', async () => {
-    expect((await api.get('/api/advisor-feedback/dashboard', hadwa)).status).toBe(403);
+    expect((await api.get('/api/advisor-feedback/dashboard', youssef)).status).toBe(403);
     const res = await api.get('/api/advisor-feedback/dashboard', coordinator);
     expect(res.status).toBe(200);
-    const row = res.body.data.advisors.find((a) => /Hadwa/.test(a.name));
-    expect(row.ratings.count).toBe(1);
-    expect(row.ratings.enough).toBe(false);
+    // Youssef has 2 seeded Winter 2026 ratings, so Omar's from the test above makes 3: just enough for averages.
+    const row = res.body.data.advisors.find((a) => /Youssef/.test(a.name));
+    expect(row.ratings.count).toBe(3);
+    expect(row.ratings.enough).toBe(true);
     expect(res.body.data.allAdvisor).toHaveProperty('overall');
     const comment = res.body.data.comments.find((c) => c.comment === 'Replies quickly');
     expect(comment).toBeDefined();
@@ -202,10 +199,13 @@ describe('Req 157 — ratings averages and the all-advisor average', () => {
   });
 });
 
-describe('Req 158 / 159 — measures and automatic flags', () => {
+describe('Req 163 / 164 — measures and automatic flags', () => {
   test('days to send a schedule are counted from the later of the assignment and the term start', async () => {
-    const advisorId = await advisorIdOf('hadwa.hassan@guc.edu.eg');
+    const advisorId = await advisorIdOf('youssef.elsherbiny@guc.edu.eg');
     const student = await model('Student').findOne({ advisor: advisorId, studentType: 'ADVISING' });
+    // Clear the seeded sent dates of this advisor's students, so only the one set below is counted.
+    const theirs = (await model('Student').find({ advisor: advisorId }).select('_id').lean()).map((s) => s._id);
+    await model('DraftSchedule').updateMany({ student: { $in: theirs }, term: term.name }, { $set: { sentForReviewAt: null } });
     const assigned = new Date(new Date(term.termStart).getTime() + 2 * DAY);
     await model('Student').updateOne({ _id: student._id }, { currentAdvisorAssignedAt: assigned });
     await model('DraftSchedule').updateOne(
@@ -228,19 +228,19 @@ describe('Req 158 / 159 — measures and automatic flags', () => {
   });
 
   test('2 unreviewed problem reports flag the advisor, and the flag clears once one is reviewed', async () => {
-    const advisorId = await advisorIdOf('hadwa.hassan@guc.edu.eg');
+    const advisorId = await advisorIdOf('youssef.elsherbiny@guc.edu.eg');
     await model('AdvisorFeedback').updateMany({ advisor: advisorId }, { reviewed: true });
-    const a = await api.post('/api/advisor-feedback/feedback', omar, { kind: 'PROBLEM', category: 'UNRESPONSIVE', description: 'One' });
-    await api.post('/api/advisor-feedback/feedback', adham, { kind: 'PROBLEM', category: 'UNRESPONSIVE', description: 'Two' });
+    const a = await api.post('/api/advisor-feedback/reports', omar, { category: 'UNRESPONSIVE', description: 'One' });
+    await api.post('/api/advisor-feedback/reports', adham, { category: 'UNRESPONSIVE', description: 'Two' });
     let row = (await api.get('/api/advisor-feedback/dashboard', coordinator)).body.data.advisors.find((x) => x.advisorId === String(advisorId));
     expect(row.flags.map((f) => f.code)).toContain('UNREVIEWED_PROBLEMS');
-    await api.patch(`/api/advisor-feedback/feedback/${a.body.data.id}/reviewed`, coordinator, { reviewed: true });
+    await api.patch(`/api/advisor-feedback/reports/${a.body.data.id}/reviewed`, coordinator, { reviewed: true });
     row = (await api.get('/api/advisor-feedback/dashboard', coordinator)).body.data.advisors.find((x) => x.advisorId === String(advisorId));
     expect(row.flags.map((f) => f.code)).not.toContain('UNREVIEWED_PROBLEMS');
   });
 });
 
-describe('Req 160 — advisor history and the improvement check', () => {
+describe('Req 165 — advisor history and the improvement check', () => {
   test('results compare in the right direction', () => {
     expect(service.compare('LOW_OVERALL', 2.4, 3.1)).toBe('IMPROVED');
     expect(service.compare('SLOW_SCHEDULES', 9, 4)).toBe('IMPROVED');
@@ -248,8 +248,8 @@ describe('Req 160 — advisor history and the improvement check', () => {
     expect(service.compare('LOW_CLARITY', 2.3, 2.3)).toBe('NO_CHANGE');
   });
 
-  test('the history lists feedback and meetings newest first, and the improvement result is notified once', async () => {
-    const advisorId = await advisorIdOf('hadwa.hassan@guc.edu.eg');
+  test('the history lists reports and meetings newest first, and the improvement result is notified once', async () => {
+    const advisorId = await advisorIdOf('youssef.elsherbiny@guc.edu.eg');
     const coordinatorUser = await model('User').findOne({ email: COORDINATOR });
     // A completed meeting from a term that has ended, with a slow-schedules flag of 9 days at the time
     const ended = await model('AcademicTerm').findOne({ termEnd: { $lt: new Date() } }).sort({ termEnd: -1 });

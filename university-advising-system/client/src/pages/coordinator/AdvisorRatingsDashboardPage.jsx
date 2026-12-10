@@ -8,7 +8,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import Table from '../../components/common/Table/Table';
-import { goColumn } from '../../components/coordinator/goColumn';
 import { GoArrow } from '../administrator/DashboardHero';
 import Dropdown from '../../components/common/Dropdown/Dropdown';
 import FilterDrawer, { FilterTrigger } from '../../components/common/FilterDrawer/FilterDrawer';
@@ -34,20 +33,26 @@ function academicYear(termName = '') {
 }
 
 function TrendChart({ trend, advisorId, advisorName }) {
-  // Draw at the card's real width (fixed height), so the graph fills the card at any screen size.
+  // Draw at the box's real width and height, so the graph fills the rest of the card at any screen size
+  // (the card is as tall as the link card beside it; at least 260px when the cards stack).
   const boxRef = useRef(null);
   const [boxW, setBoxW] = useState(680);
+  const [boxH, setBoxH] = useState(260);
   useEffect(() => {
     const el = boxRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(([entry]) => setBoxW(Math.max(320, Math.round(entry.contentRect.width))));
+    const ro = new ResizeObserver(([entry]) => {
+      setBoxW(Math.max(320, Math.round(entry.contentRect.width)));
+      setBoxH(Math.max(260, Math.round(entry.contentRect.height)));
+    });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+    // Re-attach once the graph appears (the first render may be the "No rated terms" line, with no box).
+  }, [trend.length > 0]);
   if (!trend.length) return <p className="af-empty">No rated terms yet.</p>;
   // Grouped bars per term: the chosen advisor (gold) next to all advisors (light). With only a few terms,
   // bars read better than a two-point line. Values sit on top of each bar.
-  const W = boxW; const H = 260; const L = 28; const R = 8; const T = 28; const B = 40;
+  const W = boxW; const H = boxH; const L = 28; const R = 8; const T = 28; const B = 40;
   const plotW = W - L - R; const plotH = H - T - B;
   const slot = plotW / trend.length;
   const bars = advisorId ? 2 : 1;
@@ -190,11 +195,11 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
   ];
 
   const workloadColumns = [
-    { key: 'name', width: '28%', title: 'Advisor', nowrap: true },
-    { key: 'students', width: '18%', title: 'Students', nowrap: true, render: (_, row) => <span className="af-num">{row.measures.assignedStudents}</span> },
-    { key: 'days', width: '18%', title: 'Days to send', nowrap: true, render: (_, row) => <span className="af-num">{fmt(row.measures.avgDaysToReview)}</span> },
-    { key: 'changes', width: '18%', title: 'Slot changes', nowrap: true, render: (_, row) => <span className="af-num" title="Slot change requests per student">{fmt(row.measures.slotChangesPerStudent)}</span> },
-    { key: 'reopened', width: '18%', title: 'Reopened', nowrap: true, render: (_, row) => <span className="af-num">{row.measures.reopened}</span> },
+    { key: 'name', width: '24%', title: 'Advisor', nowrap: true },
+    { key: 'students', width: '19%', title: 'Students', nowrap: true, render: (_, row) => <span className="af-num">{row.measures.assignedStudents}</span> },
+    { key: 'days', width: '19%', title: 'Days to send', nowrap: true, render: (_, row) => <span className="af-num">{fmt(row.measures.avgDaysToReview)}</span> },
+    { key: 'changes', width: '19%', title: 'Slot changes', nowrap: true, render: (_, row) => <span className="af-num" title="Slot change requests per student">{fmt(row.measures.slotChangesPerStudent)}</span> },
+    { key: 'reopened', width: '19%', title: 'Reopened', nowrap: true, render: (_, row) => <span className="af-num">{row.measures.reopened}</span> },
   ];
 
   // Advisor history list: the status lives here (moved out of Ratings and Workload), with the reasons spelled out.
@@ -204,11 +209,10 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
     ? <button type="button" className="af-count-link" onClick={(e) => { e.stopPropagation(); openTab(row, tab); }}>{text}</button>
     : <span className="af-muted">0</span>);
   const historyColumns = [
-    { key: 'name', width: '24%', title: 'Advisor', nowrap: true },
-    { key: 'reports', width: '14%', title: 'Reports', nowrap: true, render: (_, row) => countLink(row, 'REPORT', row.history?.reports, String(row.history?.reports)) },
-    { key: 'feedback', width: '14%', title: 'Feedback', nowrap: true, render: (_, row) => countLink(row, 'FEEDBACK', row.history?.feedback, String(row.history?.feedback)) },
-    { key: 'meetings', width: '14%', title: 'Meetings', nowrap: true, render: (_, row) => countLink(row, 'MEETING', row.history?.meetings, String(row.history?.meetings)) },
-    { key: 'flags', width: '34%', title: 'Status', nowrap: true, render: (_, row) => statusCell(row) },
+    { key: 'name', width: '28%', title: 'Advisor', nowrap: true },
+    { key: 'reports', width: '24%', title: 'Reports', nowrap: true, render: (_, row) => countLink(row, 'REPORT', row.history?.reports, String(row.history?.reports)) },
+    { key: 'meetings', width: '24%', title: 'Meetings', nowrap: true, render: (_, row) => countLink(row, 'MEETING', row.history?.meetings, String(row.history?.meetings)) },
+    { key: 'flags', width: '24%', title: 'Status', nowrap: true, render: (_, row) => statusCell(row) },
   ];
 
   // Overview figures (whole term).
@@ -251,6 +255,13 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
 
   return (
     <div className="af-page">
+      {/* What the numbers are: a short note at the top of the page, above the search. */}
+      {mode === 'ratings' && (
+        <p className="af-table-note">
+          <strong>Every score is an average out of 5. An advisor needs 3 or more ratings to get an average.</strong> With fewer,
+          the scores show a dash and the advisor is not counted in the All advisors average.
+        </p>
+      )}
       {!isOverview && (<>
       <section className="filter-bar" aria-label="Rating filters">
         <div className="filter-bar__field filter-bar__field--grow">
@@ -326,7 +337,7 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
 
           {mode === 'history' && (
             <Table
-              columns={[...historyColumns, goColumn()]}
+              columns={historyColumns}
               data={advisors}
               rowTitle={(row) => `Open ${row.name}'s history`}
               onRowClick={(row) => openTab(row, 'FLAG')}
@@ -340,7 +351,7 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
             <section className="af-card">
               <div className="af-card__head">
                 <div>
-                  <h2 className="af-card__title">Advisor ratings overview</h2>
+                  <h2 className="af-card__title">Advisor Ratings Overview</h2>
                   <p className="af-card__sub">Averages count advisors with 3 or more ratings.</p>
                 </div>
                 <div className="af-trend-pick">
@@ -357,16 +368,16 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
 
             {/* Card 2 (wide) and card 3 (narrow) side by side, like the Coordinator dashboard panels. */}
             <div className="af-grid af-grid--main">
-              <section className="af-card">
+              <section className="af-card af-chart-card">
                 <div className="af-card__head">
                   <div>
                     <h2 className="af-card__title">
-                      {compare && compareName ? `${compareName} compared with all advisors` : 'All advisors, overall average'}
+                      {compare && compareName ? `${compareName} Compared With All Advisors` : 'All Advisors, Overall Average'}
                     </h2>
                     <p className="af-card__sub">Selected term and the term before it.</p>
                   </div>
                   <div className="af-trend-pick">
-                    <Dropdown id="af-compare" ariaLabel="Compare with advisor" placeholder="Compare with advisor" options={advisorOptions} value={compare} onChange={setCompare} clearable noun="advisors" />
+                    <Dropdown id="af-compare" ariaLabel="Compare with advisor" placeholder="Compare With Advisor" options={advisorOptions} value={compare} onChange={setCompare} clearable noun="advisors" />
                   </div>
                 </div>
                 <TrendChart trend={shownTrend} advisorId={compare} advisorName={compareName} />
@@ -375,17 +386,16 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
               <section className="af-card">
                 <div className="af-card__head">
                   <div>
-                    <h2 className="af-card__title">Advisor feedback</h2>
+                    <h2 className="af-card__title">Advisor Feedback</h2>
                     <p className="af-card__sub">Open a section to see its full table.</p>
                   </div>
                 </div>
                 <ul className="af-golist af-golist--one">
-                  <li><Link to="/coordinator/advisor-ratings/by-advisor" className="af-go"><span title="Averages for each advisor">Ratings by advisor</span><ArrowIcon /></Link></li>
+                  <li><Link to="/coordinator/advisor-ratings/by-advisor" className="af-go"><span title="Averages for each advisor">Ratings By Advisor</span><ArrowIcon /></Link></li>
                   <li><Link to="/coordinator/advisor-ratings/workload" className="af-go"><span title="Students, days to send, reopened">Workload</span><ArrowIcon /></Link></li>
-                  <li><Link to="/coordinator/advisor-feedback" className="af-go"><span title="Feedback students sent about their advisor">Feedback</span><ArrowIcon /></Link></li>
                   <li><Link to="/coordinator/advisor-reports" className="af-go"><span title="Problems students reported about their advisor">Reports</span><ArrowIcon /></Link></li>
                   <li><Link to="/coordinator/advisor-ratings/comments" className="af-go"><span title="Anonymous comments left with ratings">Comments</span><ArrowIcon /></Link></li>
-                  <li><Link to="/coordinator/advisor-ratings/history" className="af-go"><span title="Each advisor's flags, feedback, reports and meetings">Advisor history</span><ArrowIcon /></Link></li>
+                  <li><Link to="/coordinator/advisor-ratings/history" className="af-go"><span title="Each advisor's flags, reports and meetings">Advisor History</span><ArrowIcon /></Link></li>
                 </ul>
               </section>
             </div>

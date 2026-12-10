@@ -2,10 +2,10 @@
 
 const mongoose = require('mongoose');
 
-const MEETING_STATUSES = ['PENDING', 'TIME_PROPOSED', 'CONFIRMED', 'COMPLETED'];
+const MEETING_STATUSES = ['PENDING', 'CONFIRMED', 'COMPLETED'];
 
 // A meeting has exactly one participant, an advisor or a student, so a student is never met together with the
-// advisor about their feedback (Req. 155). `advisor` is always the advisor the meeting is about.
+// advisor about their report (Req. 160). `advisor` is always the advisor the meeting is about.
 const FlagSnapshotSchema = new mongoose.Schema({
   code: { type: String, required: true },
   value: { type: Number, default: null },
@@ -32,7 +32,6 @@ const CoordinatorMeetingSchema = new mongoose.Schema({
   meetingLink: { type: String, trim: true, default: null },
   googleEventId: { type: String, default: null },
   status: { type: String, enum: MEETING_STATUSES, default: 'PENDING', index: true },
-  proposedAt: { type: Date, default: null },
   outcome: { type: String, trim: true, maxlength: 2000, default: '' },
   completedAt: { type: Date, default: null },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

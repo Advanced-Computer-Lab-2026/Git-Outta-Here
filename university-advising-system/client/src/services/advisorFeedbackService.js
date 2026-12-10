@@ -1,4 +1,4 @@
-// Requirements: 153-160 — advisor feedback, Coordinator meetings and the advisor ratings dashboard
+// Requirements: 158-165 — advisor ratings, problem reports, Coordinator meetings and the advisor ratings dashboard
 import api from './api';
 
 const unwrap = (res) => res?.data?.data;
@@ -7,24 +7,20 @@ export const advisorFeedbackService = {
   // Advising student (Req. 153, 154)
   getMine: async () => unwrap(await api.get('/advisor-feedback/mine')),
   submitRating: async (body) => unwrap(await api.post('/advisor-feedback/ratings', body)),
-  submitFeedback: async (body) => unwrap(await api.post('/advisor-feedback/feedback', body)),
+  submitReport: async (body) => unwrap(await api.post('/advisor-feedback/reports', body)),
 
   // Coordinator (Req. 155, 157-160)
   getDashboard: async (params = {}) => unwrap(await api.get('/advisor-feedback/dashboard', { params })),
-  listFeedback: async (params = {}) => unwrap(await api.get('/advisor-feedback/feedback', { params })) || [],
-  setReviewed: async (id, reviewed) => unwrap(await api.patch(`/advisor-feedback/feedback/${id}/reviewed`, { reviewed })),
-  setFlagged: async (id, flagged) => unwrap(await api.patch(`/advisor-feedback/feedback/${id}/flagged`, { flagged })),
+  listReports: async (params = {}) => unwrap(await api.get('/advisor-feedback/reports', { params })) || [],
+  setReviewed: async (id, reviewed) => unwrap(await api.patch(`/advisor-feedback/reports/${id}/reviewed`, { reviewed })),
   getAdvisorHistory: async (advisorId) => unwrap(await api.get(`/advisor-feedback/advisors/${advisorId}/history`)),
   listMeetings: async (params = {}) => unwrap(await api.get('/advisor-feedback/meetings', { params })) || [],
   scheduleMeeting: async (body) => unwrap(await api.post('/advisor-feedback/meetings', body)),
-  confirmProposal: async (id) => unwrap(await api.patch(`/advisor-feedback/meetings/${id}/confirm-proposal`)),
-  rejectProposal: async (id) => unwrap(await api.patch(`/advisor-feedback/meetings/${id}/reject-proposal`)),
   recordOutcome: async (id, outcome) => unwrap(await api.patch(`/advisor-feedback/meetings/${id}/outcome`, { outcome })),
 
   // Advisor or advising student (Req. 156)
   getMyMeetings: async () => unwrap(await api.get('/advisor-feedback/meetings/mine')) || [],
   acceptMeeting: async (id) => unwrap(await api.patch(`/advisor-feedback/meetings/${id}/accept`)),
-  proposeTime: async (id, proposedAt) => unwrap(await api.patch(`/advisor-feedback/meetings/${id}/propose`, { proposedAt })),
 };
 
 export const CRITERIA = [
@@ -37,7 +33,7 @@ export const CRITERIA = [
 export const PROBLEM_CATEGORIES = [
   { value: 'UNRESPONSIVE', label: 'Unresponsive' },
   { value: 'DISRESPECTFUL', label: 'Disrespectful' },
-  { value: 'INCORRECT_ADVICE', label: 'Incorrect advice' },
+  { value: 'INCORRECT_ADVICE', label: 'Incorrect Advice' },
   { value: 'OTHER', label: 'Other' },
 ];
 
@@ -47,7 +43,6 @@ export const MEETING_STATUS = {
   PENDING: { label: 'Waiting for answer', tone: 'pending' },
   // Each status its own colour: waiting on the other person = olive, needs the coordinator to answer = red,
   // confirmed = green, done = grey.
-  TIME_PROPOSED: { label: 'New time proposed', tone: 'danger' },
   CONFIRMED: { label: 'Confirmed', tone: 'active' },
   COMPLETED: { label: 'Completed', tone: 'muted' },
 };

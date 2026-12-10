@@ -415,20 +415,16 @@ Details: [-](#)
 | :--- | :--- | :--- | :--- |
 | GET | `/api/advisor-feedback/mine` | STUDENT | `getMine` |
 | POST | `/api/advisor-feedback/ratings` | STUDENT | `submitRating` |
-| POST | `/api/advisor-feedback/feedback` | STUDENT | `submitFeedback` |
+| POST | `/api/advisor-feedback/reports` | STUDENT | `submitReport` |
 | GET | `/api/advisor-feedback/dashboard` | COORDINATOR | `getDashboard` |
-| GET | `/api/advisor-feedback/feedback` | COORDINATOR | `listFeedback` |
-| PATCH | `/api/advisor-feedback/feedback/:id/reviewed` | COORDINATOR | `setReviewed` |
-| PATCH | `/api/advisor-feedback/feedback/:id/flagged` | COORDINATOR | `setFlagged` |
+| GET | `/api/advisor-feedback/reports` | COORDINATOR | `listReports` |
+| PATCH | `/api/advisor-feedback/reports/:id/reviewed` | COORDINATOR | `setReviewed` |
 | GET | `/api/advisor-feedback/advisors/:advisorId/history` | COORDINATOR | `getAdvisorHistory` |
 | GET | `/api/advisor-feedback/meetings` | COORDINATOR | `listMeetings` |
 | POST | `/api/advisor-feedback/meetings` | COORDINATOR | `scheduleMeeting` |
-| PATCH | `/api/advisor-feedback/meetings/:id/confirm-proposal` | COORDINATOR | `confirmProposal` |
-| PATCH | `/api/advisor-feedback/meetings/:id/reject-proposal` | COORDINATOR | `rejectProposal` |
 | PATCH | `/api/advisor-feedback/meetings/:id/outcome` | COORDINATOR | `recordOutcome` |
 | GET | `/api/advisor-feedback/meetings/mine` | ADVISOR, STUDENT | `myMeetings` |
 | PATCH | `/api/advisor-feedback/meetings/:id/accept` | ADVISOR, STUDENT | `acceptMeeting` |
-| PATCH | `/api/advisor-feedback/meetings/:id/propose` | ADVISOR, STUDENT | `proposeTime` |
 
 ## `/api/templates` (templateRoutes.js)
 

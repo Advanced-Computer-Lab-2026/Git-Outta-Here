@@ -40,7 +40,7 @@ export const STUDENT_ROUTES = {
   SUMMER_PAYMENT: '/student/transactions',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/student/office-hours?tab=meetings',
-  // Reqs. 160, 161 — a meeting the Coordinator scheduled about advisor feedback.
+  // Reqs. 160, 161 — a meeting the Coordinator scheduled about a problem report.
   COORDINATOR_MEETING: '/student/meetings',
   // Reqs. 171, 172, 176 — exam schedule notices open the exam schedule (and the vote).
   EXAM_SCHEDULE: '/student/exams',
@@ -78,7 +78,7 @@ export const COORDINATOR_ROUTES = {
   SUMMER_REGISTRATION: '/coordinator/summer-finalize',
   // Reqs. 150–154 — meeting notices.
   MEETING: '/coordinator/office-hours?tab=meetings',
-  // Reqs. 159–165 — new feedback or reports and improvement results open Advisors Performance (Feedback, Reports and
+  // Reqs. 159–165 — new problem reports and improvement results open Advisors Performance (Reports and
   // Advisor history are one click from there); answers to a scheduled meeting open the Coordinator's Meetings page.
   ADVISOR_FEEDBACK: '/coordinator/advisor-ratings',
   COORDINATOR_MEETING: '/coordinator/meetings',

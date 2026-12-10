@@ -1,12 +1,12 @@
-// Requirement 155: one piece of advisor feedback, opened from the Advisor Feedback list.
-// Built like the Slot change request details page: identity card with a tab, a field grid, then the actions.
+// Requirement 160: one problem report, opened from the Advisor Reports list (page title: Report Details).
+// Built like the Slot change request details page: identity block, a field grid, then the actions (no tab, as there is only one section).
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import StatusText from '../../components/common/StatusText/StatusText';
 import ScheduleMeetingDialog from '../../components/coordinator/ScheduleMeetingDialog';
 import { useToast } from '../../context/ToastContext';
 import advisorFeedbackService, {
-  categoryLabel, formatDate, formatDateTime, MEETING_STATUS, modeLabel, errorMessage,
+  categoryLabel, formatDate, formatDateTime, MEETING_STATUS, errorMessage,
 } from '../../services/advisorFeedbackService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../styles/components/advisor-feedback.css';
@@ -22,22 +22,22 @@ function Field({ label, children, wide }) {
   );
 }
 
-export default function AdvisorFeedbackDetailsPage({ service = advisorFeedbackService }) {
-  const { feedbackId } = useParams();
+export default function AdvisorReportDetailsPage({ service = advisorFeedbackService }) {
+  const { reportId } = useParams();
   const { showSuccess, showError } = useToast();
   const [item, setItem] = useState(undefined);
   const [error, setError] = useState('');
   const [scheduling, setScheduling] = useState(false);
 
   // The list endpoint already returns everything for one entry, so no extra server route is needed.
-  const load = useCallback(() => service.listFeedback()
-    .then((list) => { setItem(list.find((r) => String(r.id) === String(feedbackId)) || null); setError(''); })
-    .catch((err) => setError(errorMessage(err, 'Could not load this feedback.'))), [service, feedbackId]);
+  const load = useCallback(() => service.listReports()
+    .then((list) => { setItem(list.find((r) => String(r.id) === String(reportId)) || null); setError(''); })
+    .catch((err) => setError(errorMessage(err, 'Could not load this report.'))), [service, reportId]);
 
   useEffect(() => { load(); }, [load]);
 
   // Optimistic: show the change at once, save in the background, and undo it only if the save fails.
-  // No list reload afterwards, which was the slow part (it refetched every feedback entry).
+  // No list reload afterwards, which was the slow part (it refetched every report).
   const update = async (field, value, fn, message) => {
     const before = item[field];
     setItem((cur) => ({ ...cur, [field]: value }));
@@ -46,15 +46,13 @@ export default function AdvisorFeedbackDetailsPage({ service = advisorFeedbackSe
       showSuccess(message);
     } catch (err) {
       setItem((cur) => ({ ...cur, [field]: before }));
-      showError(errorMessage(err, 'Could not update the feedback.'));
+      showError(errorMessage(err, 'Could not update the report.'));
     }
   };
 
   if (error) return <section className="acct-page"><p className="af-error" role="alert">{error}</p></section>;
   if (item === undefined) return <section className="acct-page"><p className="af-empty">Loading…</p></section>;
-  if (item === null) return <section className="acct-page"><p className="af-empty">This feedback no longer exists. Go back to the list to see the rest.</p></section>;
-
-  const isProblem = item.kind === 'PROBLEM';
+  if (item === null) return <section className="acct-page"><p className="af-empty">This report no longer exists. Go back to the list to see the rest.</p></section>;
 
   return (
     <section className="acct-page">
@@ -66,58 +64,41 @@ export default function AdvisorFeedbackDetailsPage({ service = advisorFeedbackSe
             <p className="acct-identity__meta">{item.student?.studentId || ''}</p>
           </div>
         </div>
-        <div className="acct-tabs" role="tablist" aria-label="Feedback sections">
-          <button type="button" role="tab" aria-selected="true" className="acct-tab is-active is-fixed">
-            {isProblem ? 'Report' : 'Feedback'}
-          </button>
-        </div>
         <div className="acct-panel">
-          <dl className="acct-grid">
+          <dl className="acct-grid af-grid-4">
             <Field label="Advisor">{item.advisor?.name}</Field>
-            <Field label="Type">
-              {isProblem ? <span className="af-type af-type--problem">Report</span> : 'Feedback'}
-            </Field>
-            {isProblem && <Field label="Problem">{categoryLabel(item.category)}</Field>}
+            <Field label="Problem">{categoryLabel(item.category)}</Field>
             <Field label="Submitted">{formatDate(item.createdAt)}</Field>
             <Field label="Status">
               {item.reviewed ? <StatusText tone="muted">Reviewed</StatusText> : <StatusText tone="pending">Not reviewed</StatusText>}
             </Field>
-            <Field label="Flag">
-              <button
-                type="button"
-                className={item.flagged ? 'icon-btn af-flag-mark is-on' : 'icon-btn af-flag-mark'}
-                aria-pressed={item.flagged}
-                aria-label={item.flagged ? 'Remove flag' : 'Flag'}
-                title={item.flagged ? 'Remove flag' : 'Flag'}
-                onClick={() => update('flagged', !item.flagged, () => service.setFlagged(item.id, !item.flagged), item.flagged ? 'Flag removed.' : 'Flagged.')}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill={item.flagged ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" />
-                </svg>
-              </button>
-            </Field>
-            <Field label="Message" wide><span className="af-list__text">{item.description}</span></Field>
-            <Field label="Meetings" wide>
-              {item.meetings?.length ? (
-                <ul className="af-meetings">
-                  {item.meetings.map((m) => (
-                    <li key={m.id}>
-                      With the {m.participantRole === 'STUDENT' ? 'student' : 'advisor'} on {formatDateTime(m.scheduledAt)}, {modeLabel(m.mode).toLowerCase()}, {(MEETING_STATUS[m.status]?.label || m.status).toLowerCase()}
-                    </li>
-                  ))}
-                </ul>
-              ) : 'None scheduled'}
-            </Field>
+            <Field label="Message" wide><p className="af-message">{item.description}</p></Field>
           </dl>
+          <h4 className="acct-label af-detail-subhead">Meetings</h4>
+          {item.meetings?.length ? (
+            <ol className="af-timeline">
+              {[...item.meetings].sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)).map((m) => (
+                <li key={m.id} className="af-timeline__item">
+                  <span className="af-timeline__dot" aria-hidden="true" />
+                  <p className="af-timeline__date">{formatDateTime(m.scheduledAt)}</p>
+                  <p className="af-timeline__who">
+                    {m.participantRole === 'STUDENT' ? (item.student?.name || 'Student') : (item.advisor?.name || 'Advisor')}
+                    <span className="af-muted">, {m.participantRole === 'STUDENT' ? 'student' : 'advisor'}</span>
+                  </p>
+                  <StatusText tone={MEETING_STATUS[m.status]?.tone || 'muted'}>{MEETING_STATUS[m.status]?.label || m.status}</StatusText>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="af-detail-empty">No meetings yet. Use Schedule meeting below to set one up.</p>}
           <div className="af-actions af-detail-actions">
             <button
               type="button"
               className="btn btn--outline"
               onClick={() => update('reviewed', !item.reviewed, () => service.setReviewed(item.id, !item.reviewed), item.reviewed ? 'Marked not reviewed.' : 'Marked reviewed.')}
             >
-              {item.reviewed ? 'Mark not reviewed' : 'Mark reviewed'}
+              {item.reviewed ? 'Mark Not Reviewed' : 'Mark Reviewed'}
             </button>
-            <button type="button" className="btn btn--primary" onClick={() => setScheduling(true)}>Schedule meeting</button>
+            <button type="button" className="btn af-btn--olive" onClick={() => setScheduling(true)}>Schedule Meeting</button>
           </div>
         </div>
       </article>

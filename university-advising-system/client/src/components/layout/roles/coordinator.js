@@ -49,7 +49,7 @@ const navigationGroups = [
     key: 'advisor-feedback',
     label: 'Advisor Feedback',
     items: [
-      { to: '/coordinator/advisor-ratings', label: 'Advisors Performance', match: ['/coordinator/advisor-ratings', '/coordinator/advisor-feedback', '/coordinator/advisor-reports'] },
+      { to: '/coordinator/advisor-ratings', label: 'Advisors Performance', match: ['/coordinator/advisor-ratings', '/coordinator/advisor-reports'] },
       { to: '/coordinator/meetings', label: 'Meetings' },
     ],
   },
@@ -98,9 +98,8 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/advisor-ratings/history') return 'Advisor History';
   if (pathname.startsWith('/coordinator/advisor-ratings/') && pathname.includes('/meetings/')) return 'Meeting Details';
   if (pathname.startsWith('/coordinator/advisor-ratings/')) return 'Advisor Feedback History';
-  if (pathname === '/coordinator/advisor-feedback') return 'Advisor Feedback';
   if (pathname === '/coordinator/advisor-reports') return 'Advisor Reports';
-  if (pathname.startsWith('/coordinator/advisor-feedback/')) return 'Feedback Details';
+  if (pathname.startsWith('/coordinator/advisor-reports/')) return 'Report Details';
   if (pathname === '/coordinator/meetings') return 'Meetings';
   if (pathname.startsWith('/coordinator/meetings/')) return 'Meeting Details';
   if (pathname === '/coordinator/schedule-templates') {

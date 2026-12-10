@@ -136,9 +136,8 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/advisor-ratings/comments` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/advisor-ratings/:advisorId/meetings/:meetingId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/advisor-ratings/:advisorId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
-| `/coordinator/advisor-feedback` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/advisor-reports` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
-| `/coordinator/advisor-feedback/:feedbackId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
+| `/coordinator/advisor-reports/:reportId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/meetings` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/meetings/:advisorId/:meetingId` | Coordinator | `CoordinatorLayout` | – | `ConfirmDialog`, `Message`, `MessageSlot`, `NotificationBell`, `NotificationsView`, `ToastContainer` | – |
 | `/coordinator/graduation-plans` | Coordinator | `CoordinatorGraduationPlansPage` | `CoordinatorLayout` | `DatePicker`, `FilterDrawer`, `Icons`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `graduationService` |
@@ -247,18 +246,14 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 
 - `GET /advisor-feedback/advisors/:id/history`
 - `GET /advisor-feedback/dashboard`
-- `GET /advisor-feedback/feedback`
+- `GET /advisor-feedback/reports`
 - `GET /advisor-feedback/meetings`
 - `GET /advisor-feedback/meetings/mine`
 - `GET /advisor-feedback/mine`
-- `PATCH /advisor-feedback/feedback/:id/flagged`
-- `PATCH /advisor-feedback/feedback/:id/reviewed`
+- `PATCH /advisor-feedback/reports/:id/reviewed`
 - `PATCH /advisor-feedback/meetings/:id/accept`
-- `PATCH /advisor-feedback/meetings/:id/confirm-proposal`
 - `PATCH /advisor-feedback/meetings/:id/outcome`
-- `PATCH /advisor-feedback/meetings/:id/propose`
-- `PATCH /advisor-feedback/meetings/:id/reject-proposal`
-- `POST /advisor-feedback/feedback`
+- `POST /advisor-feedback/reports`
 - `POST /advisor-feedback/meetings`
 - `POST /advisor-feedback/ratings`
 

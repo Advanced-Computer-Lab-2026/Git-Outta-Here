@@ -250,6 +250,28 @@
 
 .af-actions--split .af-field__count { align-self: center; }
 
+/* Main actions in this feature are olive (Schedule meeting, Submit rating, Send to Coordinator).
+   Beside a second action (Report Details) that one is white with a visible black border,
+   like Approve and Reject on Slot change request details. */
+.af-actions .btn--outline {
+  border-color: var(--color-ink);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.af-actions .btn--outline:hover:not(:disabled) { background: var(--color-surface-tint); }
+
+.btn.af-btn--olive {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-ink);
+}
+
+.btn.af-btn--olive:hover:not(:disabled) {
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+}
+
 .af-error {
   margin: 0 0 16px;
   color: var(--color-danger-strong);
@@ -422,36 +444,86 @@
 .af-past .af-section-title { margin-top: 0; }
 
 
-/* Past entries: one rule above the section only; feedback rows have no type column (the tab already says it). */
+/* Past reports: one rule above the section only. */
 .af-past .af-list li:first-child { border-top: 0; padding-top: 0; }
 .af-past .af-section-title { margin-bottom: 8px; }
-.af-past--plain .af-list li { grid-template-columns: minmax(0, 1fr) auto; }
-.af-past--plain .af-list__text { grid-column: 1; }
-.af-past--plain .af-list__date { grid-column: 2; }
 .af-past .af-list__text { line-height: 1.5; }
 
-/* Coordinator feedback table: plain type text, one-line description with the full text on hover. */
+/* Coordinator report table: plain type text, one-line description with the full text on hover. */
 .af-type { color: var(--color-ink-warm); }
 .af-type--problem { color: var(--color-danger-strong); }
 .af-cell-clip {
   display: block; max-width: 240px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.af-flagged { display: block; margin-top: 2px; color: var(--color-danger-strong); font-size: 12px; font-weight: 600; }
 
-/* Feedback details page */
+/* Report details page */
 .af-wide { grid-column: 1 / -1; }
-.af-meetings { margin: 0; padding-left: 18px; }
+/* Report Details: the student's message as bold text like the other field values (no box), then the meetings timeline. */
+.af-message {
+  margin: 0;
+  color: #1e1b13;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.af-detail-subhead { margin: 24px 0 8px; }
+/* No sideways scroll in this feature's tables: a fixed-width cell never grows past its column; text that does not fit
+   ends in an ellipsis (the full text is in the row's details page). */
+.af-page .data-table__table--fixed :is(th, td),
+.af-table .data-table__table--fixed :is(th, td) { overflow: hidden; text-overflow: ellipsis; }
+.af-page .data-table, .af-table.data-table { overflow-x: hidden; }
+/* Advisor history, Comments tab: the comment wraps instead of being cut. */
+.af-table .af-comment-text { white-space: normal; overflow-wrap: anywhere; }
+/* Meeting Details, Result: one aligned row per flag reason (name, before, arrow, after, result). */
+.af-change { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.af-change__row { display: grid; grid-template-columns: 160px 120px auto; align-items: center; gap: 16px; font-size: 14px; }
+.af-change__name { color: #1e1b13; font-weight: 600; }
+.af-change__values { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.af-change__before { color: #7c7767; font-weight: 400; }
+.af-change__after { color: #1e1b13; font-weight: 600; }
+.af-change__arrow { color: #7c7767; flex: none; }
+.af-change__pending { grid-column: 2 / -1; color: #7c7767; font-weight: 400; }
+@media (max-width: 600px) { .af-change__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; } .af-change__name { grid-column: 1 / -1; } }
+/* Report Details has four short fields (Advisor, Problem, Submitted, Status): one row of four, so Status is not left alone. */
+.acct-grid.af-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .acct-grid.af-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .acct-grid.af-grid-4 { grid-template-columns: minmax(0, 1fr); } }
+/* Meetings on Report Details: a timeline, oldest first. Olive ring per meeting, outline-coloured line between. */
+.af-timeline { margin: 0; padding: 0 0 0 24px; list-style: none; }
+.af-timeline__item { position: relative; display: grid; gap: 2px; padding-bottom: 16px; }
+.af-timeline__item:last-child { padding-bottom: 0; }
+.af-timeline__item::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: 16px;
+  bottom: -2px;
+  width: 2px;
+  background: #cdc6b4;
+}
+.af-timeline__item:last-child::before { display: none; }
+.af-timeline__dot {
+  position: absolute;
+  left: -24px;
+  top: 4px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-primary);
+  border-radius: 9999px;
+  background: #ffffff;
+}
+.af-timeline__date { margin: 0; color: #1e1b13; font-size: 14px; font-weight: 600; }
+.af-timeline__who { margin: 0; color: #4b4739; font-size: 14px; }
+
+.af-detail-empty { margin: 0; color: #7c7767; font-size: 14px; }
 .af-detail-actions { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--color-border-warm); }
 
-/* Coordinator feedback list: Reports / Feedback tabs sit on the page, not in a card. */
+/* Tabs that sit on the page, not in a card. */
 .af-page-tabs { padding: 0; }
-
-.af-flag-mark { display: inline-flex; color: var(--color-border-warm); }
-.af-flag-mark.is-on { color: var(--color-danger-strong); }
-
-.icon-btn.af-flag-mark { color: var(--color-muted-warm); }
-.icon-btn.af-flag-mark.is-on { color: var(--color-danger-strong); }
 
 /* Filter chips above a table (same chips as the student Extra Hours list). */
 .af-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -621,8 +693,11 @@
 .af-golist--one li:last-child { border-bottom: 0; }
 .af-grid--main .af-chart { max-height: 300px; }
 
-.af-chart-box { width: 100%; }
-.af-chart-box .af-chart { width: 100%; height: 260px; max-height: none; }
+/* The graph card is a column: head, then the graph box taking all the free height, then the legend.
+   The SVG is placed absolutely inside the box so its own size never pushes the box taller. */
+.af-chart-card { display: flex; flex-direction: column; }
+.af-chart-box { position: relative; width: 100%; flex: 1 1 auto; min-height: 260px; }
+.af-chart-box .af-chart { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
 
 /* Graph card head: the picker always stays on the right of the title, even with a long advisor name. */
 .af-grid--main .af-card__head { flex-wrap: nowrap; }
@@ -632,6 +707,13 @@
 
 /* All advisors average row: no fill; olive name, olive figures, a tag in the Status column and a firmer 1px rule above. */
 .data-table tr.af-total-row td { border-top: 1px solid #cdc6b4; }
+/* Note at the top of Ratings by Advisor, in body text so it is easy to read; 16px above the search. */
+.af-table-note { margin: 0 0 -8px; color: #4b4739; font-size: 14px; line-height: 1.5; }
+.af-table-note strong { color: #1e1b13; font-weight: 650; }
+/* Rows that open nothing (Ratings by advisor, Workload, Rating comments, Needs attention, the advisor's and
+   student's own meetings) get no hover tint, so only rows that open a page look clickable. */
+.af-page .data-table__row:not(.is-clickable):hover td,
+.af-table .data-table__row:not(.is-clickable):hover td { background: var(--color-surface); }
 .data-table tr.af-total-row td strong { color: #6d5e0f; }
 .af-total-tag { font-size: 12px; font-weight: 600; color: #6d5e0f; text-transform: uppercase; letter-spacing: 0.04em; }
 
