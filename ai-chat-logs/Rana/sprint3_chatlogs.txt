@@ -1,0 +1,1143 @@
+For the voting toggle in the midterm and final schedule pages, when I turn the toggle on I need something that asks me to set a deadline for voting, anywhere from 2 minutes to 48 hours. Show me your recommendations for this.
+
+I've read the voting toggle and its backend; now checking how voting notifications are sent and how deadline dates are stored, then I'll write the recommendation.
+
+I explored the code and edited nothing. Midterms and finals share one component, ExamScheduleDetails.jsx, so one change covers both. The backend stores only the voting status, openedAt and closedAt. It has no deadline and nothing that closes voting automatically.
+
+1. When you switch the toggle on
+
+Add the deadline to the existing "Turn voting on?" dialog, so you get one step instead of two dialogs:
+
+Turn voting on?
+Everyone is notified. Voting can be turned on once only,
+and each student has one vote.
+
+Voting closes after
+[ 24 ] hours [ 0 ] minutes
+Closes Wed 9 Dec, 14:30
+
+                              [Cancel]  [Turn On]
+
+Cancel leaves the toggle off. "Turn On" stays disabled until the value is valid.
+
+2. Entering the value
+   Option How it works Trade-off
+   A. Hours and minutes (recommended) Two number fields Covers 2 minutes and 48 hours exactly, with no unit switching
+   B. Number and unit One field with a Minutes/Hours dropdown Smaller, but "1 hour 30" must be typed as 90 minutes
+   C. Closing date and time The app's date and time pickers Good for "close Thursday at noon", but you must work out the 48-hour limit yourself
+
+I would not use a slider: 2 to 2,880 minutes is too wide a range to pick a value accurately.
+
+Validation, checked in the dialog and again on the server:
+
+Whole numbers only, with minutes from 0 to 59.
+The total is from 2 minutes to 48 hours, so 48 h 1 min is refused.
+The closing time cannot pass the term's final submission date, if one is set. Otherwise voting could end too late to publish the final version.
+Errors appear under the fields, for example "Enter between 2 minutes and 48 hours."
+
+I suggest starting with empty fields. Voting can only be used once, so the duration should be a deliberate choice. Prefilling 24 hours is faster if that is your usual value.
+
+3. While voting is open and after it closes
+
+These are plain text lines beside the toggle on the Voting tab, with no new card or pill.
+
+Open: "Voting is open. Closes Wed 9 Dec, 14:30 (23 h 12 min left)." Seconds appear in the last 10 minutes.
+Closing early: the toggle still turns voting off, with the current red confirmation.
+At zero: the page refreshes itself, the toggle turns off and locks, and the results become final.
+Closed: "Voting closed on Wed 9 Dec, 14:30, at its deadline." If you closed it yourself, it says "turned off early".
+Extending: I recommend not allowing it, to keep the one-time voting rule. It can be added if you want it.
+
+Students: they would also benefit from "Voting closes Wed 9 Dec, 14:30" above their exam grid. That is a different page from the ones you named, so it is your call.
+
+4. Backend changes (need your approval)
+   Model: add voting.closesAt, plus a field saying whether it closed at the deadline or was turned off.
+   Turn-on request: accept durationMinutes, validate it, and have the server work out the closing time, so a wrong computer clock cannot affect it.
+   Late votes: refuse any vote or withdrawal after closesAt.
+   Automatic closing: check about every 30 seconds, and also when a schedule is loaded. It must close only once, so notifications are not sent twice, even with two servers on the shared database.
+   History and notifications: record automatic closing as done by "System", and include the closing time in the "voting has started" notification.
+   Responses: return closesAt so the pages can show it.
+
+Votes are blocked exactly at the deadline, but the "voting has ended" notification may arrive up to about 30 seconds later. Any vote already open without a deadline would stay manual.
+
+Building this would also include updating the exam schedule tests and docs.
+
+Approve the backend changes so I can build this?
+
+put option A. No need for closing early. no need for extending. The draft final/midterm should not be shown to student after the voting is closed. They see the official published version next. plan with me the modifications for this
+
+Here is the plan. I have not edited any files.
+
+What each person sees
+Stage Coordinator Student
+Draft published, voting not started Toggle off Draft schedule
+Voting open Toggle on and locked, with the closing time and time left Draft with vote icons
+Voting closed Results; moves exams, then publishes the final version No schedule, only a message
+Final published Locked schedule Official schedule
+
+The student message would be: "Voting has closed. The official Midterms schedule appears here once it is published." Finals use the same wording with "Finals".
+
+Changes
+
+Coordinator page (midterms and finals)
+
+Turning the toggle on opens the dialog with Hours and Minutes fields (2 minutes to 48 hours), and "Turn On" stays disabled until the value is valid.
+The dialog says voting cannot be closed early or extended.
+The "Turn voting off?" dialog is removed.
+The page shows the time left and refreshes itself at zero.
+
+Student page
+
+After voting closes, the grid and vote marks are replaced by the message, and the "Draft published" status is hidden.
+While voting is open, I recommend a line showing when it closes.
+
+Server
+
+Store voting.closesAt, and require a valid duration to turn voting on.
+Close voting automatically, only once, and refuse late votes.
+Remove the close-voting endpoint.
+Stop sending draft exams to students after closing, so hiding them does not depend on the page.
+Put the closing time in the "voting started" notification (Cairo time, unless you say otherwise).
+
+Tests and docs: replace the manual-closing tests, add tests for the duration limits and the hidden draft, and update the exam schedule docs.
+
+Things that could catch you out
+Final submission date: the server already refuses to publish the final version after this date. With the draft hidden, students would then see no schedule at all. I would refuse any voting duration that ends after that date. Leave yourself time to publish after voting closes.
+Votes already open: they have no deadline and could never be closed once early closing is gone. I recommend giving them 48 hours from when the update first runs.
+Requirements: the code ties manual closing to requirement 170, so requirements.xlsx may need to change to match.
+My recommended answers
+Advisors: they keep seeing the draft after voting closes, since you only mentioned students.
+Closing-time line for students: include it.
+Votes already open: 48 hours from the update.
+
+Tell me if you want any of these different.
+
+Build it with my recommended answers, backend changes included?
+
+what is closing time line?
+
+It's a single sentence on the student's Exams page, shown above the schedule while voting is open:
+
+Voting closes Wed 9 Dec, 14:30 (23 h 12 min left).
+
+Without it, students see the vote icons on their exams but not how long they have. They would only get the closing time from the "voting has started" notification, and after the deadline the draft disappears.
+
+I recommend including it. It is plain text, with no new card or pill.
+
+ok do the changes
+
+The server and both exam pages now have the voting deadline; I'm tidying one unused style, then updating the tests and docs.
+
+The code is in and the client builds; I'm fixing one test pattern of mine, then writing the docs.
+
+client
+Browser tab closed
+
+Tests and docs are done. I'm now checking the new dialog and student messages in the browser against fake data, so nothing touches your database or notifies anyone.
+
+Both screens behave as planned, so I'm shutting down the preview server I started and wrapping up.
+
+The voting deadline now works on both the midterm and final schedules. Nothing is committed.
+
+Coordinator
+
+Turning the toggle on asks for hours and minutes, from 2 minutes to 48 hours, and shows the closing time.
+While voting is open, the toggle is locked and the time left counts down. There is no way to close early or extend.
+A time that would end after the term's final submission date is refused.
+
+Student
+
+While voting is open, they see when it closes and the time left.
+Once it closes, the draft is replaced by "Voting has closed. The official Midterms schedule appears here once it is published." Finals use the same wording.
+This also means they can no longer see which exams they voted to move, which requirement 169 currently asks for.
+
+Advisors still see the draft. A vote that was already open gets 48 hours from when the updated server first sees it. If your server does not restart by itself, restart it.
+
+Checks
+Tests: 1,112 of 1,118 pass, including all the exam tests.
+6 failures outside the exam feature:
+5 are summer term tests. I did not change summer code and did not investigate them.
+1 expects 6 active advisors and finds 5, probably because of the uncommitted change in advisors.json.
+Browser: I checked the dialog, countdown and student message using fake data, so nobody was notified. I did not run a real vote against your database.
+Docs
+
+I updated the exam schedule docs. gen-page-map.mjs and verifydocs.mjs point to a folder on another computer (C:\Users\rodai\...), so they fail here. I edited the page map by hand, and the docs are not machine-verified.
+
+Changed 4 files
+examVotingService.js
+VotingDeadline.jsx
+exams.css
+examScheduleRules.test.js
+View changes
+
+Should I update requirements 167, 169 and 170 in requirements.xlsx?
+
+why do we have midterms redundant here? We can show the schedule message in the same way we show for the weekly schedule.
+
+client
+Browser tab closed
+
+The message now shows like the weekly schedule's card; I'm running the tests and closing the preview.
+
+"Midterms" appeared twice because the page always showed a tab for each published schedule, even when there was only one. It repeated the title above it.
+
+The student page now looks like this when voting has closed:
+
+Voting has closed
+The official Midterms schedule appears here once it is published.
+
+It uses the same card as the weekly schedule's "No schedule yet" message.
+
+Tabs: they appear only when both Midterms and Finals are published, because you then need them to switch. This applies even while the schedule is visible.
+Nothing published yet: that message now uses the same card too, titled "No exam schedule yet".
+
+I checked the closed state in the browser with fake data. I did not view the two-tab case or the "No exam schedule yet" card.
+
+in the final and midterm scehdule, I want to be able to switch immediately without having to delete then add again. What do you suggest?
+
+I suggest a swap icon on each exam card, next to the ×.
+
+Click the icon on an exam, say CSEN 301. The card is highlighted.
+Then either:
+click Move here in another slot, or
+click Swap on another exam, and the two trade places.
+Click the icon again or press Esc to cancel.
+Option How it works Trade-off
+Swap icon (recommended) Pick an exam, then pick where it goes Two clicks, easy to discover, works on touch screens and keyboards
+Drag and drop Drag onto a slot to move, or onto an exam to swap Fastest with a mouse, but hard on phones and keyboards, and easy to drop in the wrong place
+Course dropdown Choose a placed course, and slots offer "Move here" Smallest change, but it cannot swap and you must find the course in the list first
+
+Drag and drop could be added on top of the icon later.
+
+How it would behave
+
+A destination that would cause a clash is disabled and names the clashing course. For a swap, both exams are checked.
+In finals, the second-chance midterm moves with its final.
+There is no confirmation dialog, since you can undo by swapping back.
+It is available only to the coordinator, and not after the final version is published.
+
+The server can already move and swap exams and records both in the history, so this needs no backend changes.
+
+Should I build the swap icon on the exam cards?
+
+Yes, build it
+
+client
+Browser tab closed
+
+Moving and swapping both work in the browser check and the test results are unchanged, so I'm wrapping up.
+
+You can now move or swap exams without deleting them first, on both midterm and final schedules.
+
+Click the swap icon next to the × on an exam.
+Click Move here in another slot (it appears when you hover), or Swap on another exam.
+To cancel, click the icon again, press Esc or click Cancel above the grid.
+
+A destination that would cause a clash is disabled and shows which course it clashes with. There is no confirmation, so you can undo by swapping back. The icons disappear once the final version is published.
+
+No backend changes were needed, and I updated the exam schedule docs. In a browser check with fake midterm data, swapping, moving, blocking a clash and cancelling with Esc all worked. I did not view a finals schedule, where the second-chance midterm should follow its final.
+
+Can you do better design for the swap white button. Make it yellow but add the dashed borders
+
+client
+Browser tab closed
+
+The Swap button is now yellow with a dashed olive border and has a small swap icon beside the word, so it matches the icon you click to start. It turns a deeper yellow on hover.
+
+When a swap would cause a clash, the button stays white with a grey dashed border, so you can tell it apart from the ones you can use.
+
+no need for the swap button. If we hover in it it shows the same move here but the label would be swap (without icon). Also does it check the violations before swapping?
+
+client
+Browser tab closed
+
+The yellow button is gone. After clicking the swap icon, hovering a slot with an exam shows Swap, styled like Move here and with no icon. Empty slots still show Move here.
+
+One catch: you can no longer move an exam into a slot that already has one, so that both share it. You can only swap with it.
+
+Does it check violations before swapping? Yes, on the page. It checks both exams in their new slots for students who take two courses in the same slot. If either would clash, the button is disabled and shows "Clashes with ...".
+
+The server does not repeat that check during a swap. It does check again when you publish the draft or final version, and blocks publishing if there is a clash. I can add the check to the swap itself, but that is a backend change and needs your approval.
+
+Should slots that already hold an exam also offer Move here?
+
+No, keep Swap only
+
+OK, it stays as it is: Move here on empty slots and Swap on slots with an exam. I made no further changes, and nothing is committed.
+
+now for the voting to be turned on is actually two steps: 1) publish draft 2) turn on voting. We want to make it one step. What do you suggest?
+
+I suggest doing both from the toggle at the top of the card.
+
+Turn the toggle on. If courses are missing or clash, you get "Fix before publishing", as now.
+Otherwise one dialog appears:
+Publish the draft and start voting?
+Students and advisors can see the schedule, and everyone
+is notified. Voting cannot be closed early or extended.
+
+Voting closes after
+[ ] hours [ ] minutes
+
+                     [Cancel]  [Publish and Start Voting]
+
+The draft is published and voting starts together.
+
+The Voting tab would lose its toggle and only show the closing time and results. After voting closes, the top toggle publishes the final version, as it does today.
+
+Where the one step lives Trade-off
+Top toggle (recommended) Visible from both tabs, and all publishing stays in one place
+Voting tab toggle Keeps "voting" in its name, but you could miss it while building the schedule
+
+What changes for you
+
+You can no longer publish a draft without starting voting. On the page you lose little, since the final version can only be published after a vote anyway.
+A draft already published without voting would still need a way forward. For those, the top toggle would just start voting.
+Both the draft submission date and the final submission date would be checked before anything happens.
+
+Backend: publishing the draft would also accept the voting time, check everything first, then do both in one request. Chaining the two existing requests from the page would avoid a backend change, but if the second failed you would be left with a published draft and no voting.
+
+Build the one-step version with the top toggle, backend change included?
+
+what shows in the toggle if the voting is over
+
+After voting is over, the top toggle goes back to off and can be pressed again. This time it publishes the final version. Hovering shows "Publish final", and pressing it asks "Publish the final version?". Once you publish, the toggle disappears.
+
+That happens today, and my one-step suggestion would keep it. The Voting tab's toggle currently shows off and locked after voting, and the suggestion removes it.
+
+The weak point is that an unlabelled toggle returning to off can look as if the draft was unpublished. I recommend a labelled button instead, which changes with the stage:
+
+Stage Top of the card
+Not published Publish and Start Voting button
+Voting open "Voting open" status text
+Voting over Publish Final button
+Final published "Final version" status text
+
+Would you like this button version, or do you prefer to keep the toggle?
+
+i want toggles though
+
+Toggles it is. To avoid the confusion, I'd keep one toggle at the top and add a short label beside it saying what it does:
+
+Stage Label and toggle
+Not published "Publish draft and voting", off
+Voting open "Voting open", on and locked
+Voting over "Publish final", off
+Final published Toggle disappears and "Final version" shows
+
+The Voting tab would have no toggle, only the closing time and results.
+
+Should I build it this way? It includes the small backend change that publishes the draft and starts voting in one request.
+
+build it
+
+client
+Browser tab closed
+
+Publishing the draft and starting voting is now one step from the toggle at the top.
+
+Stage Label and toggle
+Not published "Publish draft and voting", off
+Voting open "Voting open", on and locked
+Voting over "Publish final", off
+Final published No toggle, "Final version" shows
+Turning it on: one dialog asks for the hours and minutes, then publishes the draft and starts voting together. If the time is refused, nothing is published.
+Voting tab: it has no toggle now, only the closing time and results.
+Drafts already published without voting: the label says "Start voting" and only starts the vote.
+
+Checks: the client builds and 1,113 of 1,119 tests pass, including a new one for the one-step publish. The 6 failures are the same summer and advisor-count tests as before. I walked through the stages in the browser with fake data, so nothing touched your database.
+
+Restart your server if it does not reload by itself, or the toggle will publish the draft without starting voting. requirements.xlsx still describes the old two-step behaviour.
+
+wheres the withdraw voting?
+
+If you mean a student withdrawing their vote, it is still there. On the student's Exam Schedule page, while voting is open:
+
+Click the swap icon on an exam to ask for it to move. It turns into a green check mark.
+Click the check mark to withdraw that vote. Hovering it shows "Withdraw your vote to move ...".
+
+It is easy to miss, because a check mark does not look like an undo button. If you like, I can make it clearer with a dashed Withdraw button on hover, like Swap on the coordinator page.
+
+If you meant the coordinator stopping the vote, that was removed when you said there was no need to close early. Voting now ends only at its deadline.
+
+yes make it dashed withdraw button on hover
+
+client
+Browser tab closed
+
+The browser check caught a real bug: my last edit removed a few lines, so the student page crashed even though the build passed. Restoring them now.
+
+client
+Browser tab closed
+
+The Withdraw button is in. After a student asks to move an exam, a green check mark shows on the card, and hovering it brings up a dashed Withdraw button. Clicking it removes the vote and brings the swap icon back. On touch screens the button is always visible.
+
+My first version of this change accidentally deleted a few lines and made the student exam page go blank, even though the build passed. The browser check caught it, and I restored the lines and confirmed the page works again. If you saw a blank page in the meantime, refresh it.
+
+I checked this with fake data, so nothing touched your database. The client builds, and the only failing tests are the same 6 summer and advisor-count ones. Nothing is committed.
+
+PublishedExams.jsx
+
+can you tell me how to stage the changes into three different commits so I can make it three useful commits? do not stage or push. tell me the division. "
+
+Every team member must have at least THREE meaningful commits PER
+SPRINT. Examples of commits that are NOT meaningful include: 1 changed
+line of code, addition/ removal of a comma or semi-colon, copying an entire page
+and pasting it onto the same page or another page, etc
+
+"
+
+Here is a split into three commits. I haven't staged anything, and I didn't run git. The lists come from the files I edited, so compare them with your Source Control panel. No file appears in two commits, so you can stage whole files.
+
+Commit 1: Add timed exam voting that closes automatically (backend)
+
+All paths in the first group are inside university-advising-system/.
+
+server/services/examVotingService.js (new)
+server/services/examScheduleRules.js
+server/services/notificationTemplates.js
+server/controllers/examScheduleController.js
+server/models/ExamSchedule.js
+server/routes/examScheduleRoutes.js
+server/server.js
+testing/integration/exams/examSchedule.test.js
+testing/unit/examScheduleRules.test.js
+
+Docs, from the repository root:
+
+docs/api/exam_schedules.md
+docs/api/endpoint_index.md
+docs/file_details/server/exam_schedules.md
+docs/file_structure/server_structure.md
+docs/extra features/exam_schedules.md
+Commit 2: Coordinator exam page: one-step publish with voting, move and swap exams
+
+Inside university-advising-system/client/src/:
+
+components/exams/ExamScheduleDetails.jsx
+components/exams/VotingDeadline.jsx (new)
+components/exams/exams.css
+services/examScheduleService.js
+utils/examFormat.js
+
+Docs:
+
+docs/file_details/client/exam_schedules.md
+docs/file_structure/client_structure.md
+Commit 3: Student exam page: voting countdown, withdraw button, hide draft after voting
+university-advising-system/client/src/components/exams/PublishedExams.jsx
+university-advising-system/client/src/components/schedule/PendingScheduleCard.jsx
+docs/frontend/page_map.md
+Before you commit
+Leave out server/seed/data/advisors.json. It was already modified before this work, and is probably why the advisor-count test fails.
+Commit in this order and push all three together. After commit 1 alone, the old coordinator page no longer matches the server.
+Some docs and styles cross over. For example, exams.css in commit 2 also holds the student button styles. This keeps you from having to stage individual lines.
+
+reolve the conflicts but do not push
+
+The conflicts are resolved and the client builds. I'm checking why a few of the newly merged advisor feedback tests fail.
+
+I resolved both conflicts and kept both sides. I didn't stage, commit or push anything.
+
+server/server.js: it now starts your exam voting scheduler and also loads main's advisor feedback and food ordering features.
+docs/api/endpoint_index.md: I regenerated it, so it lists both the exam schedule and advisor feedback endpoints.
+
+The client builds, and 1,133 of 1,144 tests pass.
+
+Failing tests Cause
+5 advisor feedback and 1 advisor count server/seed/data/advisors.json marks Hadwa as inactive, and these tests expect an active account
+5 summer term The same ones that failed before the merge; I haven't investigated them
+
+If you didn't mean to deactivate Hadwa, set that status back to ACTIVE before committing the file. I left it as it is.
+
+To finish the merge, check that these two files are right, then run:
+
+git add university-advising-system/server/server.js docs/api/endpoint_index.md
+git commit --no-edit
+
+I searched for conflict markers without running git, so a conflict in a binary file such as requirements.xlsx would not show up. git status will list any that remain.
+
+server.js
+
+what modifications would you do for the requiremts for this feature?
+
+I checked the exam requirements against what we built and am now writing up the suggested changes; I haven't edited anything.
+
+First, a bigger problem: requirements.xlsx now stops at requirement 155, so the exam requirements (156–177) are missing from it. It had them earlier in our work, so the merge with main probably replaced the file. Check this before you commit the merge.
+
+The exam document, docs/extra features/exam_schedules.md, already covers the deadline, automatic closing and hiding the draft. These are the changes I'd still make:
+
+Req Change Why
+159 Add: "An empty slot offers Move here and an occupied slot offers Swap. The page refuses a move or swap that gives a student two exams at once." It doesn't say how this behaves
+161 Add: "On the page, publishing the draft also starts voting (Req. 167)." Publishing and voting are now one step
+162 Replace "with Midterms and Finals as separate tabs" with "with tabs only when both are published". Add that a message says there is no schedule yet, or that voting has closed. The current text is out of date
+167 Rename the action to "start voting, for a set time, when I publish the draft version" "Turn voting on" reads like a separate step
+168 Remove the swap icon, check mark and hover button details. Keep "can mark, change or withdraw while voting is on". A requirement should survive a design change
+169 Rename the action to "view my vote and the time left while voting is on" Students can't see their vote after closing
+170 Add: "A vote sent after the deadline is refused." This makes the deadline testable
+
+I'd keep the existing numbers and not merge 161 with 167, because the code, tests and docs refer to them.
+
+A numbering clash to raise with your team: the advisor feedback docs use 153–160. That overlaps the office hours requirements (153–155) in the spreadsheet and the exam requirements (156–160).
+
+If you say yes, I'd add the exam rows to the current spreadsheet rather than restore the old file, so nothing from main is lost.
+
+Should I apply these changes to the docs and the spreadsheet?
+
+i added the changes. But I need you to fix it
+
+166 16 Administrator set the draft and final version submission dates of the Midterms and Finals exam schedules of an academic term The four dates are optional, set when creating or updating a term, fall inside the term and are in order: Midterms draft, Midterms final, Finals draft, Finals final. Without a date there is no deadline.
+167 16, 27 Coordinator create the Midterms or Finals exam schedule of the active term with its first and last exam date At most one Midterms and one Finals schedule per term. Dates are inside the term and fall Saturday to Thursday. Only the term's published offerings can be scheduled; HUMA courses and courses without an exam are left out.
+168 167 Coordinator add each course's midterm to a slot of an exam day Midterm slots: 08:30-10:30, 11:00-13:00, 13:30-15:30, 16:00-18:00. One midterm per course. Courses can be searched and filtered by semester and by core or elective.
+169 167 Coordinator add each course's final together with its second-chance midterm Finals day: 08:30-10:30 second-chance midterm, 11:00-14:00 final, 14:30-17:30 final, 18:00-20:00 second-chance midterm. The 11:00 final pairs with 08:30 and the 14:30 final with 18:00. Adding or removing either one does the same to the other.
+170 168, 169 Coordinator get a suggested default schedule that I can change Fills only courses with no exam yet. Courses sharing a student never share a slot, and exams of the same semester and major are spread out where the period allows.
+171 168, 169 Coordinator remove a course's exam to move or swap it An exam is moved by removing it and adding it to another slot. Not possible after the final version is published.
+172 168, 169 Coordinator see what is missing or clashing before publishing a schedule Every course needs its exam. A student registered (processed schedule) in two courses with exams in the same slot is a clash. Publishing is blocked until both checks pass.
+173 166, 172 Coordinator publish the draft version so students and advisors can view the schedule and start the voting Published once, up to the draft submission date. Nothing is visible to students or advisors before it.
+174 173 Coordinator set the voting deadline once voting is over drafts arent visible to students anymore
+175 31, 32, 173 Normal Student / Advising Student view the published exam schedule of my registered courses Shown as a schedule of dates and slots, with Midterms and Finals tabs. Only the latest published version is shown, labelled Draft version or Final version.
+176 173 Advisor view the published exam schedule and filter it by advising student, semester and course type Read only. Published versions only.
+176 167 Coordinator / Administrator view all exam schedules, including past terms, filtered by exam type and term Shows the exam period, version and voting status. The Administrator sees the same details as the Coordinator, read only.
+177 173 Coordinator turn voting on for a draft version A toggle with no start or end date. Midterms and Finals vote separately. Voting can be turned on once only.
+178 174, 177 Normal Student / Advising Student vote to move the exams of my registered courses, and withdraw my vote A swap icon on an exam casts the vote and becomes a check mark; pressing it again withdraws. Courses shared between semesters or majors cannot be voted on. No changes after voting closes, and no marks once the final version is published.
+179 177 Coordinator turn voting off Closes voting for good for that exam schedule.
+180 5, 177 Normal Student / Advising Student / Advisor / Coordinator / Administrator receive a notification when voting on an exam schedule starts Sent to every active user of these roles. States the exam type and the term.
+181 5, 179 Normal Student / Advising Student / Advisor / Coordinator / Administrator receive a notification when voting on an exam schedule ends Sent to every active user of these roles. States the exam type and the term.
+182 178 Coordinator / Administrator view the voting results as a bar graph, one semester at a time Each bar is the percentage of a course's registered students who asked to move it. Shared courses are left out. Individual votes are never shown.
+183 166, 172, 179 Coordinator publish the final version of an exam schedule Allowed after voting has been turned on and closed, once the checks pass and up to the final submission date. The schedule can no longer change, and moved exams are marked Changed.
+184 5, 183 Normal Student / Advising Student / Advisor / Coordinator / Administrator receive a notification when the final exam schedule is published Sent to every active user of these roles. States the exam type and the term.
+
+tell me your modifications before applying the changes
+
+Several of your rows still describe the old voting and moving behaviour. These are my fixes; I haven't changed anything yet.
+
+Rows to rewrite
+
+Your row New no. Depends on Action Rules
+171 171 168, 169 move a course's exam to another slot, swap it with another course's exam, or remove it An empty slot offers Move here and an occupied slot offers Swap. A move or swap that would cause a clash is not allowed. A final moves with its second-chance midterm. Not possible after the final version is published.
+173, 174, 177 173 166, 172 publish the draft version and start voting with a deadline, in one step The deadline is 2 minutes to 48 hours, and ends before the final submission date if one is set. Published once, up to the draft submission date. Midterms and Finals vote separately. Nothing is visible to students or advisors before it.
+179 174 173 have voting close by itself at the deadline It cannot be closed early, extended or turned on again. A vote sent after the deadline is refused.
+175 175 31, 32, 173 view the published exam schedule of my registered courses Shows dates and slots, with tabs only when both Midterms and Finals are published. Labelled Draft version or Final version. No draft is shown once voting closes; a message says the final version is awaited.
+178 178 173, 175 vote to move the exams of my registered courses, and withdraw my vote Allowed only while voting is open, and the time left is shown. Courses shared between semesters cannot be voted on.
+
+I removed "or majors" from the voting rule, because the system only blocks courses shared between semesters.
+
+Rows to renumber only
+
+You have two rows numbered 176, so the numbers after it shift. Rows 166–170 and 172 stay as they are.
+
+Your row New no. New "Depends on"
+176 (Advisor view) 176 173
+176 (view all schedules) 177 167
+180 (voting starts) 179 5, 173
+181 (voting ends) 180 5, 174
+182 (results) 181 174, 178
+183 (publish final) 182 166, 172, 174
+184 (final notification) 183 5, 182
+
+For row 182 (publish final), I'd also change "after voting has been turned on and closed" to "after voting has closed".
+
+Before I apply them
+
+Save the spreadsheet and close it. The copy on this computer stops at 155. If you added the rows somewhere else, such as an online sheet, tell me and I'll give you the full rows to paste.
+Numbers in the project: the docs, code comments and tests number these features 156–177. Applying my fixes would not change those; matching them to 166–183 is a separate step.
+Sprint column: it looks empty in your rows. Tell me the number if you want it filled.
+
+For the midterm and final voting, We need the voting mechanism to be different. we need to ask the students which subjects to switch. disscuss with me the changes so far
+
+How voting works now
+
+Midterms and Finals work the same way, each with its own vote:
+
+The Coordinator publishes the draft and starts voting for 2 minutes to 48 hours.
+Each student presses the swap icon on any of their exams they want moved. They don't say where to, or with what. Courses shared between semesters can't be marked.
+At the deadline, voting closes and students stop seeing the draft.
+The Coordinator and Administrator see a bar graph showing, for each course, the percentage of its students who asked to move it.
+The Coordinator moves or swaps exams by hand, then publishes the final version.
+
+So the results show which exams are unpopular, but not what students want instead.
+
+Proposed change: students ask for swaps
+Area Now Proposed
+Student action Mark one exam to move Pick an exam, then a second one to switch it with
+Stored vote List of courses List of course pairs
+Choices offered Any exam not shared between semesters Only swaps that keep the one-exam-a-day rule for everyone
+Results Bar per course Row per pair, for example "CSEN 301 and MATH 301: 12 of 40"
+Coordinator Works out a new slot by hand Can apply a requested swap from the results
+
+What I recommend, and why
+
+Several swaps per student, with each course in only one of them. Two requests for the same exam would contradict each other.
+Count only students registered in both courses. They are the only ones who can ask for that pair. Showing "12 of 40" also stops "1 of 1" from reading as a landslide.
+A table instead of the bar graph. Pair names are long for bar labels, and a pair can span two semesters, which the one-semester-at-a-time graph can't show well.
+Keep the final decision with the Coordinator. Two popular swaps can conflict, so nothing should apply automatically.
+The trade-off
+
+A student's exams are always on different days. Swapping two of them changes the order, but not which days they have exams. A student can't ask for a bigger gap by moving an exam to a free day, and a student with only one eligible exam can't vote.
+
+If that matters, the alternative is exam plus new day: the student picks one subject and the day or slot they want. It is more flexible, but the answers spread across many options and are harder to act on.
+
+What would change if you approve
+Server (needs your OK): the vote model, the vote and results endpoints, the swap check, and how the final version marks courses Changed or Kept.
+Client: the student exam grid and the staff Voting tab.
+Docs and tests: requirements 178 and 181 get new wording, and the exam tests change. requirements.xlsx may need the same wording.
+
+Any votes already saved in the old format couldn't be converted into pairs, so it's best to switch while no vote is open.
+
+Should a vote be a swap between two of the student's own exams?
+
+for the vote results show only the pairs that appeared as it will be impossible to show all pairs. Allow several votes for one student. But How will table look like?
+
+The table sits on the staff Voting tab and lists only the pairs at least one student asked for, with the most requested first. The courses and numbers below are made up.
+
+Semester: All semesters
+
+COURSE SWITCH WITH REQUESTS ACTIONS
+CSEN 301
+Sun 20 Dec, 08:30 MATH 301
+Wed 23 Dec, 11:00 28 of 40 (70%) swap icon
+CSEN 501
+Mon 21 Dec, 13:30 CSEN 503
+Thu 24 Dec, 08:30 15 of 52 (29%) swap icon
+CSEN 301
+Sun 20 Dec, 08:30 PHYS 301
+Tue 22 Dec, 11:00 6 of 35 (17%) swap icon
+
+How it reads
+
+Course and Switch with: each shows the course code, with its current date and time underneath. "A with B" and "B with A" count as the same pair.
+Requests: how many students asked, out of those registered in both courses. No names are shown.
+Semester filter: it replaces the graph's previous and next arrows. A pair spanning two semesters appears under both.
+Style: the same as the Students page table, with the icon in the Actions column.
+
+The Actions column
+
+It appears only for the Coordinator, after voting closes. The Administrator sees the other three columns.
+Pressing the swap icon opens a confirmation, then exchanges the two exams. For finals, each second-chance midterm moves with its final.
+A swapped row shows Swapped and an undo icon.
+Other rows using either of those courses are disabled, because their dates are no longer the ones students voted on. In the example, applying the first row disables the third.
+
+If nobody asked for a swap, the tab says "No swaps were requested" and tells the Coordinator they can publish the final version.
+
+Several votes per student: I'd still let each course appear in only one of a student's swaps. A student could ask to switch A with B and C with D, but not A with B and also A with C. If you want any combination allowed, the table stays the same.
+
+Does this table work for you, including applying swaps from it? If so, I'll list the server changes for your approval before editing anything.
+
+yes
+
+Server changes
+Vote record (ExamVote.js): store a list of course pairs instead of a list of courses.
+Casting a vote: the server accepts a swap only if:
+both exams are the student's own;
+neither course is shared between semesters;
+each course appears in only one of the student's swaps;
+the swap keeps the one-exam-a-day rule, checked against the published draft.
+
+Sending no pairs withdraws the vote.
+
+Student's view: the server also sends which swaps are allowed, so the page offers only those.
+Results: one row per requested pair, with current dates and times, the request count out of students in both courses, the semesters, and whether the row is open, swapped or unavailable.
+Final version: each course in a requested pair is marked Changed if it moved, otherwise Kept.
+
+Applying and undoing a swap need no new endpoint. The Coordinator's existing swap action does both and already checks for clashes.
+
+Old votes: any saved in the current format would be ignored, not deleted or converted. I won't reseed or touch your database.
+
+Screen changes
+Student exam page: press the swap icon on one exam, then Swap on another, as the Coordinator's grid already works. Chosen pairs are marked on both exams, with Withdraw on hover.
+Staff Voting tab: the table we agreed replaces the bar graph.
+Also included
+
+I'll update the exam docs (including requirements 178 and 181) and the exam tests, then run npm test and build the client. I won't edit requirements.xlsx or run any git commands.
+
+Do you approve these server changes for swap voting?
+
+Approve and build
+
+The server side of swap voting is written but not yet tested. Next I'm updating the notification wording, then the student page and the results table.
+
+Docs are updated and the exam tests pass. Now I'm checking both screens against a throwaway in-memory database, so your real data stays untouched.
+
+swap-demo
+Browser tab closed
+
+I'm starting the temporary demo copy of the app; the first page load failed, so I'm checking its logs.
+
+The demo's data seeding failed. It only targets the temporary in-memory database (your .env doesn't override that), so I'm rerunning it with the output visible to see why.
+
+swap-demo
+Browser tab closed
+
+The student screen is working in the demo so far. I'm completing a swap, then checking the Coordinator's results table.
+
+The Coordinator's table matches what we agreed. I'm confirming a swap from it now, then a quick phone-width check and cleanup.
+
+Midterm and final voting now asks students which exams to swap, and the results show only the pairs someone asked for.
+
+What students see: they press the swap icon on one exam, then Swap on another. Both exams then show who they're paired with, and Withdraw appears on hover. A student can make several swaps, with each course in only one.
+
+What staff see: the table we agreed replaces the bar graph. After voting closes, the Coordinator can apply a swap from the table or undo it. One small difference from my mock-up: Swapped appears under the request count, so the Administrator can see it too.
+
+Checks
+
+Exam tests: both files pass, including new tests for swap voting.
+Full npm test: 1,139 pass and 13 fail, in the advisor feedback, seed and summer tests. Those tests don't use the exam code, so I believe they were failing before, but I couldn't confirm it without git. One expects 6 active advisors and finds 5.
+Demo: on a temporary in-memory database, I made a swap as a student and applied one as the Coordinator, with no console errors. The page didn't scroll sideways at phone width, though I didn't scroll down to view the table there. I didn't try the Finals screen or the Administrator view.
+
+Not done
+
+Test workbook and doc scripts: they point to folders on another computer (C:\Users\rodai\...), so TEST_MASTER.xlsx wasn't rebuilt. I updated the file tree and page map by hand.
+requirements.xlsx: I didn't edit it. Requirements 178 and 181 have new wording in exam_schedules.md that you may want to copy over.
+
+I also changed two exam notification messages to talk about swapping and changing exams instead of moving them. I added a temporary entry to .claude/launch.json for the demo and removed it afterwards. Your own servers and database weren't touched.
+
+launch.json
+
+Delete the old bar graph file and its styles, which nothing uses now?
+
+Yes, delete them
+
+I deleted the old bar graph (VoteResultsChart.jsx), its styles and its mentions in the docs. Nothing refers to it now, and the client still builds.
+
+why do i get this Not saved. The draft submission date for this exam schedule has passed when i try to toggle
+
+This happens because the schedule's academic term has a Draft Version Date that is already in the past, so publishing the draft is blocked. The switch publishes the draft and starts voting together, so neither happens. This rule (requirement 166) was there before the swap voting change.
+
+To fix it:
+
+Sign in as the Administrator and edit the term this schedule belongs to, under Academic Terms.
+Find Midterms Schedule or Finals Schedule, matching the schedule you're publishing.
+Set Draft Version Date to today or later, or press Clear to remove the deadline.
+Save, then try the switch again.
+
+If you set new dates, they have to stay in order: Midterms draft, Midterms final, Finals draft, Finals final. The Final Version Date also needs to be late enough for voting to close before it.
+
+The seed data doesn't set these dates, so this one was most likely entered on the term form. I didn't check your database.
+
+I did the fixing steps but still get the same error message
+
+The save and publish code look right, so I need the actual stored dates. I'll do a read-only check of just the terms and exam schedules in your database.
+
+Your change didn't reach the database. Winter 2026, which your Midterms schedule belongs to, still has these dates:
+
+Date Stored value
+Midterms draft version 14 Nov 2026 (already past)
+Midterms final version 12 Dec 2026
+
+Today is 8 Dec, so publishing is still blocked.
+
+Try this again as the Administrator:
+
+Edit Winter 2026.
+Under Midterms Schedule, set Draft Version Date to a day from 8 to 12 Dec, or press Clear next to it.
+Save, and check that you get a success message. Reopen the term to confirm the new value is there.
+
+A draft date later than 12 Dec is rejected unless you also move the final date later. If you keep 12 Dec as the final date, voting also has to close before the end of that day.
+
+If saving shows an error, send me the exact message. That would be the real problem, and I can trace it from there.
+
+Do you want me to clear the Winter 2026 Midterms draft date in your database?
+
+why does 14 nov 2026 doesnt work when I am past ?
+
+The Draft Version Date is a deadline, not a start date. It means "publish the draft on or before this day".
+
+14 Nov was the last day you could publish.
+It's now 8 Dec, so you're 24 days late and the system blocks it.
+
+To publish now, the date has to be today or later, or empty:
+
+Draft Version Date Can you publish on 8 Dec?
+14 Nov No, the deadline has passed
+8 to 12 Dec Yes
+Cleared Yes, there is no deadline
+
+If you meant it to work the other way, so that publishing is only allowed after that date, that would be a change to requirement 166. Tell me and we can discuss it before I change anything.
+
+too much whitespace here. also for the vote table: Show it as percentages no need for 1 of 3. do not show the status swapped in the same column. no need for status make the action go from two arrows to nothing
+
+swap-demo
+Browser tab closed
+
+The spacing is fixed. Now I'm closing the demo vote to check the simpler results table as the Coordinator.
+
+Both changes work in the demo. I'm shutting it down and rebuilding once more, since the last spacing tweak came after the previous build.
+
+I made both changes:
+
+Voting lines: the two lines now sit close together, and I also removed the extra gap above them.
+Results table: Requests shows only a percentage, the Swapped label is gone, and after you confirm a swap that row's arrows disappear.
+
+Without the arrows you can no longer undo a swap from the table. To reverse one, use the swap icon on the Schedule tab, and the confirmation dialog now says so.
+
+launch.json
+
+for the swap button here do not make it white!!
+
+The Swap button on the student's exam page is now dark with white text, like Sign in. The disabled Cannot swap state is light grey. I haven't checked it in the browser.
+
+No screenshot came with your message, so I assumed you meant that button. If you meant the Swap on the Coordinator's schedule grid, or want Withdraw to match too, tell me.
+
+do not make it black!!! make it have dahsed line just like swithc in cooridnator. as well as withdraw
+
+swap-demo
+Browser tab closed
+
+The new style is built. I'm making one swap in the demo so I can see both Swap and Withdraw before cleaning up.
+
+The student's Swap and Withdraw buttons now have a dashed outline like the Coordinator's Swap, and the black fill is gone.
+
+One difference: the Coordinator's button has a white fill, but since you didn't want white, the student's two buttons have no fill and the card colour shows through. They get a light tint when you hover over them.
+
+launch.json
+
+do we need to change anything in requirements sheet?
+
+Yes, requirements 178 and 181 need new wording. Make the change in your team's Sprint 3 sheet: the requirements.xlsx in this project only goes up to 155, so it doesn't contain the exam requirements.
+
+You can paste these in. "Depends on" and "As a" stay the same.
+
+Requirement 178
+
+I should be able to: vote to swap pairs of exams of my registered courses, and withdraw my vote
+Rules: Allowed only while voting is open, and the time left is shown. Each course is in at most one of my swaps. Courses shared between semesters cannot be swapped, and a swap that would give anyone two exams on one day is not allowed.
+
+Requirement 181
+
+I should be able to: view the voting results as a table of the requested swaps
+Rules: Only pairs at least one student asked for are shown, most requested first, filtered by semester. Each shows the percentage of the students registered in both courses who asked. Individual votes are never shown. After voting closes, the Coordinator can apply a swap from the table.
+
+The other exam requirements (166 to 183) still describe what the system does.
+
+exam_schedules.md already has the new wording.
+
+go ahead and make the changes in the spread shee
+
+I haven't made the edit yet, because the sheet with requirements 178 and 181 isn't in this project. The only requirements spreadsheet here, requirements.xlsx, stops at 155.
+
+If your Sprint 3 sheet is a separate Excel file: copy it into the project folder, or tell me its full path, and I'll update just those two rows.
+If it's online, such as a Google Sheet: the quickest way is to paste the wording from my last message into rows 178 and 181 yourself.
+If you want them in requirements.xlsx: I'd suggest adding all of 166 to 183 from exam_schedules.md, since adding only 178 and 181 would leave them without the requirements they depend on.
+
+Where is your Sprint 3 sheet with requirements 178 and 181?
+
+filtered by semester.
+
+can you show me a screenshot of this?
+
+swap-demo
+Browser tab closed
+
+I have the results table with the semester filter. I'm opening the dropdown for a second shot, then I'll send you both.
+
+The semester filter on the Coordinator's Voting tab, open and closed (demo data)
+
+I sent you two screenshots from the Coordinator's Voting tab, one with the semester dropdown open and one closed. They use demo data.
+
+Where it is: above the results table, defaulting to All semesters.
+What it lists: only semesters that have a requested swap, here Semester 1 and Semester 3.
+When it's hidden: if every requested pair is from the same semester, there's nothing to filter, so the dropdown doesn't appear.
+
+That last point isn't in the wording I gave you for requirement 181. If you want it spelled out, add: "The filter appears when the requests cover more than one semester."
+
+launch.json
+
+how are dates for midterm and finals in the term creation and edit working?
+
+Checking how the term page converts these dates before saving, then I'll explain.
+
+The midterm and finals dates in the term form are not exam dates. They are the deadlines by which the Coordinator must publish each exam schedule.
+
+The four dates
+
+Schedule Field If it has passed Default on first + or −
+Midterms Draft Version Date Draft can't be published Term start + 35 days
+Midterms Final Version Date Final can't be published Term start + 49 days
+Finals Draft Version Date Draft can't be published Teaching end − 14 days
+Finals Final Version Date Final can't be published Teaching end − 7 days
+
+In the form (TermForm.jsx)
+
+All four are optional. They start as "Not set", and Clear unsets them. A date that isn't set means no deadline.
+Each must fall inside the term.
+The ones you set must be in order: midterms draft, midterms final, finals draft, finals final. Two can share a day.
+The + and − buttons skip Fridays.
+
+On save
+
+Each date is sent as 23:59:59 UTC on that day (TermsPage.jsx:224).
+The server repeats the inside-the-term and order checks (termController.js:104).
+When editing, saved dates load back into the form, and clearing one removes that deadline.
+
+Where they are enforced (examScheduleController.js:129)
+
+Publishing a draft or final version after its date is refused.
+Voting on a draft must close before that schedule's final date.
+
+Problems I noticed
+
+Season or year changes: the six term dates move, but the exam dates keep their old values. You then get "must fall inside the term" errors until you clear or step them. Suggest Dates doesn't fill them either.
+Hint text: it says "Press Shift to move all dates by a day". In fact, a click moves only that date by one day, and Shift-click moves it by a week.
+Time zone: 23:59 UTC is 1:59 or 2:59 AM the next day in Cairo. The deadline runs a few hours late, and the voting error message would show the following day.
+
+The first two are client-only fixes in the term form. The third changes how deadlines are stored or sent, so I'd treat it separately.
+
+Should I fix the two term form problems?
+
+Not now
+
+Okay, I'll leave the term form as it is. Nothing was changed.
+
+Did you make sure that for midterms and final. I never be able to put 2 courses for the same major and semester in the same day? I cannot have a student in general have 2 finals or mid in the same day
+
+No. Your rule is not enforced right now, and I hadn't checked it before you asked.
+
+Case What happens now
+A student has two exams in the same time slot Publishing is blocked
+A student has two exams on the same day, different times Allowed, and it can be published
+Two courses of the same major and semester on the same day Allowed when placed by hand
+The same, using Suggest Avoided if possible, but not guaranteed (examScheduleRules.js:159)
+
+The publish check groups exams by date and slot (examScheduleRules.js:184), so it never compares different times on one day. This applies to both midterms and finals.
+
+Proposed fix
+
+Any student: two courses with a registered student in common can never be on the same day.
+Same major and semester: two core courses can never be on the same day, even before anyone registers.
+Electives: rule 1 covers them. Students usually take only some of them, so keeping every elective on a separate day may not fit in the exam period.
+Where it applies: placing, moving, swapping, Suggest and both publish steps. The schedule page would show why a day is not allowed.
+
+What to expect
+
+If the exam period has too few days, Suggest will leave some courses unplaced, and you would need a longer period.
+A draft that already has two exams on one day could not be published as final until one is moved.
+In finals, a course's second-chance midterm would stay on the same day as its own final, since it is the same course.
+
+Should I enforce one exam per day, with the elective rule I proposed?
+
+what is the elective rule you will propose?
+
+Electives get no separate "same major and semester" block. They are only kept apart by who is actually registered.
+
+Pair of courses Same day?
+Core and core, same major and semester Never
+Any two courses (elective or core) with at least one student registered in both Never
+Two electives with no student in common Allowed
+An elective and a core course with no student in common Allowed
+
+For example, if semester 7 offers Elective A and Elective B and nobody takes both, they can share a day. As soon as one student is registered in both, they must be on different days.
+
+Why: your real requirement is that no student sits two exams in one day, and the registration check guarantees that. Forcing every elective onto its own day would use up exam days for clashes that no student has.
+
+The catch: it depends on registrations being processed. If you build the schedule before then, two electives could land on the same day, and publishing would later be blocked once a shared student appears. A draft or final already published would not be rechecked automatically.
+
+If you build exam schedules before registration is finished, I'd choose the stricter option instead: electives of the same major and semester also never share a day.
+
+enforce one exam per day for same major and semester and the elective rule you proposed
+
+The day rule is written; my first test run used the wrong Jest config, so I'm rerunning the exam tests with the project's own.
+
+server
+Browser tab closed
+client
+Browser tab closed
+
+Tests and build are done; now I'm checking the schedule page in the browser, without changing any data.
+
+There's an existing Midterms draft for Dec 15 to 22, so I'm opening it read-only to check the clash labels.
+
+One exam per day is now enforced for both midterms and finals.
+
+The rule
+
+Two courses with any registered student in common can't be on the same day.
+Two core courses of the same major and semester can't be on the same day, even before anyone registers.
+Electives are kept apart only when a student takes both.
+A course's own final and second-chance midterm still share a day.
+
+Where it applies
+
+Adding, moving or swapping into a clashing day is refused. The page shows "Clashes with …", with the reason on hover.
+Suggest never creates a clash, and leaves a course out if no day works.
+Draft and final publishing are blocked while any clash exists.
+
+Your current draft needs two fixes
+
+I opened the Winter 2026 Midterms schedule and changed nothing. Both clashes are on Wednesday, Dec 16:
+
+Courses Why
+CSEN 704 and DMET 502 2 students take both
+DMET 502 and MATH 501 Core courses of the same semester and major
+
+Moving DMET 502 to another day would clear both, if you find a day that is free for it.
+
+Checks
+
+All 73 exam tests pass, and the client builds.
+The full run has 1,132 passing and 13 failing, in the Summer, feedback, meetings and seeding suites. None of those are exam tests.
+In the browser I checked the red cards and the "Fix before publishing" list. I did not try a move or swap there, but the tests cover a refused placement.
+I updated the exam schedule docs. The test workbook is generated and has no exam cases, so I left it.
+
+One limitation: I found no way to change a schedule's exam period after it is created. If a period is too short for this rule, some courses can't be placed and it can't be published. Your current one has all 37 courses placed over 7 days.
+
+Should I find out why the 13 other tests fail?
+
+Not now
+
+Okay, I'll leave the 13 failing tests as they are. Before publishing your Midterms draft, move the exams to clear the two clashes on Dec 16.
+
+what are you suggestions to fix limitations? Do we make the dates we have as the actual mid and final dates?
+
+I wouldn't turn those four dates into exam dates. They answer "by when must the schedule be published?", and requirement 166 asks for exactly that. The exam days are already set separately, when the Coordinator creates a schedule with its first and last exam date.
+
+Suggested fix: let the Coordinator edit the exam period
+
+Situation What happens
+Making the period longer Always allowed before the final version
+Making it shorter Refused while an exam sits on a removed day; move it first
+Voting is open Not allowed, so students don't vote on a changing schedule
+Draft already published Allowed after voting closes; exam changes reach students with the final version
+Final published Locked, as now
+
+The new dates would follow the same checks as creation (inside the term, never a Friday), and each change would be recorded in the history. On the page, it would be an edit icon beside the period under the schedule title.
+
+I'd also have the create and edit dialog warn when the period has fewer days than the largest set of same-semester core courses. That is only a minimum, since shared students can require more days.
+
+The alternative: the Administrator sets the midterm and final periods in the term form, as four new start and end dates beside the deadlines. That makes sense if your university fixes exam weeks in the academic calendar. It is a bigger change, touching the term form, the term data and schedule creation, and it moves a decision from the Coordinator to the Administrator.
+
+Should I add editing of the exam period?
+
+how will its frontend look like?
+
+This is a proposal only; nothing is built yet. It adds one icon to the schedule page and one dialog.
+
+Schedule page header
+
+Midterms · Winter 2026 Publish draft and voting (o )
+Tue, Dec 15, 2026 – Tue, Dec 22, 2026 [pencil]
+
+Dialog after pressing the pencil
+
++------------------------------------------------+
+| Edit exam period x |
+| |
+| First exam date Last exam date |
+| [ Dec 15, 2026 v ] [ Dec 24, 2026 v ] |
+| |
+| 9 exam days |
+| |
+| [ Cancel ] [ Save ] |
++------------------------------------------------+
+
+It reuses the layout and date pickers of the "Create exam schedule" dialog, so it looks familiar.
+
+Behavior
+
+State What you see
+Dialog opens Current dates filled in; Save is disabled until a date changes
+Dates picked A live count of exam days, not counting Fridays
+An exam would fall outside Red line: "3 exams are on days you are removing (Dec 15). Move them first." Save is disabled
+Period too short for the core courses Warning: "Semester 5 DMET has 6 core courses, so you need at least 6 days."
+Saved The header and the grid's rows update, with no success message, like other edits on this page
+Voting open The pencil is greyed out; hover says "The period cannot change while voting is open"
+Final published, or Administrator No pencil
+
+Design choices
+
+A pencil beside the dates, not a button on the right: the right side already holds your one main action, the publish switch.
+A dialog, not a new page: it is only two fields.
+Icon style: grey with no border, and the same hover as the download PDF icon on the weekly schedule page, following your rule for icons in cards.
+
+go ahead
+
+The endpoint, pencil and dialog are in place; now running the tests and build.
+
+client
+Browser tab closed
+
+The dialog opens correctly; now checking the removed-days error, without saving anything.
+
+Editing the exam period is built. On a schedule's page, press the pen icon beside the dates to change the first and last exam date.
+
+How it behaves
+
+Save stays disabled until a date changes.
+You can't shorten the period over a placed exam, including one in a published draft. The dialog names the courses.
+If there are fewer days than the largest set of same-semester core courses, you get a warning, but you can still save.
+The pen is greyed out while voting is open. It's hidden after the final version, and from the Administrator.
+Each change is recorded in the schedule history.
+
+One difference from my earlier table: I said exam changes reach students with the final version. That is still true for the exams themselves, but new period dates show to students and advisors as soon as you save.
+
+Checks
+
+All 75 exam tests pass, and the client builds.
+The full run has 1,134 passing and the same 13 failing in the Summer, feedback, meetings and seeding suites.
+In the browser I checked the pencil, the dialog and the removed-days message on your Midterms draft. I cancelled, so your data is unchanged. Saving is covered by the tests, not clicked by hand.
+I updated the docs and the API index.
+
+I haven't added the warning to the "Create exam schedule" dialog, which I had suggested earlier. That dialog doesn't load the course list, so it needs a little extra server work.
+
+Should I add the short-period warning to the create dialog too?
+
+what is short period warning
+
+It's a heads-up that the exam period you picked has too few days to fit the one-exam-per-day rule.
+
+Core courses of the same major and semester each need their own day. So if Semester 5 DMET has 6 core courses, you need at least 6 exam days. Pick only 4, and the dialog shows in red:
+
+Semester 5 DMET has 6 core courses, so you need at least 6 exam days.
+
+It doesn't block you. You can still save, but at least 2 of those courses would have no valid day, so the schedule couldn't be published until you extend the period.
+Fridays don't count as exam days.
+It's only a minimum. Having 6 days doesn't guarantee everything fits, because students who take courses from other semesters can require more.
+
+Right now it appears only when editing a period. Adding it to the create dialog would warn you before you make a schedule that is too short.
+
+add
+
+client
+Browser tab closed
+
+The warning shows correctly in the create dialog; now closing it without creating anything.
+
+I added the short-period warning to the Create exam schedule dialog. Once you choose the exam and both dates, it shows the number of exam days, plus a red warning if that's too few.
+
+I tried Finals from Dec 26 to 29 on your data, and it showed:
+
+Semester 5 CS has 6 core courses, so you need at least 6 exam days.
+
+You can still press Create, since it's only a warning. I cancelled, so no schedule was created.
+
+To support this, I added a small server request that returns the minimum days. The edit dialog now uses the same number, so the two always agree.
+
+All 77 exam tests pass, the client builds and the docs are updated. The full test run still has the same 13 failures outside the exam tests.
+
+why does calendar not be above and it expands the modal
+
+It expands because a style forces the calendar to take up space inside the dialog instead of floating over it (exams.css:440, position: static).
+
+That was done for the "Create exam schedule" dialog. A normal dialog scrolls when its content overflows, so a floating calendar would be cut off inside it. The workaround was to let the dialog grow. I reused the same date layout for "Edit exam period", so it got the same behavior.
+
+The fix
+
+Let the calendar float over the dialog, as date pickers normally do.
+Let these two dialogs show content past their edges, so the calendar isn't clipped.
+The dialog then stays the same size when the calendar opens.
+
+Since both dialogs share the style, I'd change both so they match. The create dialog is on the list page, so I'm checking with you first.
+
+Also visible in your screenshot: the calendar lets you pick Friday the 25th and only then shows an error. I can grey out Fridays in these two calendars, leaving other date pickers in the app as they are.
+
+Should I float the calendar in both dialogs and grey out Fridays?
+
+Only float calendar
+
+client
+Browser tab closed
+
+The calendar now floats over the dialog instead of stretching it, in both Edit exam period and Create exam schedule. I left Fridays as they were, so picking one still shows the red message.
+
+I checked both at a 1024 × 768 window: neither dialog changed size when the calendar opened. In the create dialog the calendar ends only 24 px above the bottom of the window, so on a slightly shorter screen its last line could be cut off. I didn't test smaller sizes.
+
+The client builds and the docs are updated. The full test run still has the same 13 failures outside the exam tests.
+
+exams.css
