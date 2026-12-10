@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Dropdown from '../common/Dropdown/Dropdown';
 import TimePicker from '../common/TimePicker/TimePicker';
-import { PlusIcon } from '../common/Icons/Icons';
+import { PlusIcon, SaveIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../hooks/useAuth';
 import { meetingService } from '../../services/meetingService';
@@ -18,14 +18,11 @@ const UNITS = [{ value: 1, label: 'minutes' }, { value: 60, label: 'hours' }, { 
 const sorted = (list) => [...list].sort((a, b) => b - a);
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 const daysLabel = (days) => `${days} day${days === 1 ? '' : 's'}`;
-const FOLLOW_UP_ABOUT = {
-  student: 'follow-up actions you still have to do',
-  advisor: 'follow-up actions you still have to do and submitted ones waiting for your review',
-  coordinator: 'submitted follow-up actions waiting for your review',
-};
+// What each role is reminded of, kept short so the note fits on one desktop line.
+const FOLLOW_UP_ABOUT = { student: 'your tasks', advisor: 'your tasks and reviews', coordinator: 'your reviews' };
 
 /** The checkboxes of one kind of reminder, then the custom time. `units` adds the unit choice; without it, days. */
-function Times({ chosen, setChosen, presets, limits, label, units, name }) {
+function Times({ chosen, setChosen, presets, limits, label, units, name, children }) {
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState(60);
   const custom = Number(amount) * (units ? Number(unit) : 1);
@@ -40,12 +37,15 @@ function Times({ chosen, setChosen, presets, limits, label, units, name }) {
 
   return (
     <div className="meetings-reminders">
-      {options.map((value) => (
-        <label key={value} className="meetings-form__check">
-          <input type="checkbox" checked={chosen.includes(value)} disabled={full && !chosen.includes(value)} onChange={() => toggle(value)} />
-          {label(value)} before
-        </label>
-      ))}
+      <div className="meetings-reminders__presets">
+        {options.map((value) => (
+          <label key={value} className="meetings-form__check">
+            <input type="checkbox" checked={chosen.includes(value)} disabled={full && !chosen.includes(value)} onChange={() => toggle(value)} />
+            {label(value)} before
+          </label>
+        ))}
+        {children}
+      </div>
       <div className="meetings-reminders__custom">
         <div className="meetings-field">
           <input type="number" min="1" step="1" value={amount} aria-label={`Custom ${name}`} placeholder="e.g. 3" onChange={(event) => setAmount(event.target.value)} />
@@ -84,31 +84,39 @@ function Form({ saved, onSaved }) {
   };
 
   return (
-    <>
-      <div className="meetings__head">
-        <h3 className="meetings__title">Meeting reminders</h3>
-        <button type="button" className="btn btn--sm meetings__primary" disabled={!changed || busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+    <div className="meetings-reminders__columns">
+      <div className="meetings-reminders__column">
+        <div className="meetings-reminders__head">
+          <h3 className="meetings__title">Meeting reminders</h3>
+        </div>
+        <Times chosen={minutes} setChosen={setMinutes} presets={MEETING_PRESETS} limits={saved.limits} label={reminderLabel} units={UNITS} name="meeting reminder" />
+        <p className="meetings__note">Sent by email and notification. Up to {saved.limits.count}, from 5 minutes to 7 days before.</p>
       </div>
-      <Times chosen={minutes} setChosen={setMinutes} presets={MEETING_PRESETS} limits={saved.limits} label={reminderLabel} units={UNITS} name="meeting reminder" />
-      <p className="meetings__note">Sent by email and notification. Up to {saved.limits.count}, from 5 minutes to 7 days before.</p>
-      <h3 className="meetings__title meetings-reminders__next">Follow-up reminders</h3>
-      <Times chosen={days} setChosen={setDays} presets={FOLLOW_UP_PRESETS} limits={saved.followUpLimits} label={daysLabel} name="follow-up reminder" />
-      <div className="meetings-field meetings-reminders__time">
-        <label htmlFor="follow-up-time">Send at</label>
-        <TimePicker id="follow-up-time" value={time} clearable={false} onChange={setTime} />
+      <div className="meetings-reminders__column">
+        {/* One Save for both columns, at the top right of the card. */}
+        <div className="meetings-reminders__head">
+          <h3 className="meetings__title">Follow-up reminders</h3>
+          <button type="button" className="icon-btn" title="Save reminders" aria-label="Save reminders" disabled={!changed || busy} onClick={save}><SaveIcon /></button>
+        </div>
+        <Times chosen={days} setChosen={setDays} presets={FOLLOW_UP_PRESETS} limits={saved.followUpLimits} label={daysLabel} name="follow-up reminder">
+          <div className="meetings-field meetings-reminders__time">
+            <label htmlFor="follow-up-time">Send at</label>
+            <TimePicker id="follow-up-time" value={time} clearable={false} onChange={setTime} />
+          </div>
+        </Times>
+        <p className="meetings__note">
+          Email and notification for {FOLLOW_UP_ABOUT[String(user?.role || 'student').toLowerCase()]}.
+          Up to {saved.followUpLimits.count}, 1 to {saved.followUpLimits.max} days before due.
+        </p>
       </div>
-      <p className="meetings__note">
-        Sent by email and notification, for {FOLLOW_UP_ABOUT[String(user?.role || 'student').toLowerCase()]}.
-        Up to {saved.followUpLimits.count}, from 1 to {saved.followUpLimits.max} days before the due date.
-      </p>
-    </>
+    </div>
   );
 }
 
 export default function ReminderPreferencesCard() {
   const { data, setData, error, reload } = useLoad(meetingService.getReminderPreferences, 'Your reminder settings could not be loaded.');
   return (
-    <section className="acct-card meetings__card" aria-label="Reminders">
+    <section className="acct-card meetings__card meetings__card--reminders" aria-label="Reminders">
       {data
         ? <Form key={`${data.minutes.join()}|${data.followUpDays.join()}|${data.followUpTime}`} saved={data} onSaved={setData} />
         : <LoadState error={error} reload={reload} label="reminders" />}

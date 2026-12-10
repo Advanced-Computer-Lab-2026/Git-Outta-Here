@@ -32,7 +32,7 @@
 | `RescheduleView.jsx` | Open times of the host; a row or its icon opens a confirmation, which asks for the mode only when the time offers both. |
 | `MeetingDialogs.jsx` | Cancel and switch dialogs. |
 | `MeetingRecordCard.jsx` | The host's record form (Notes; open follow-ups editable, submitted and reviewed ones listed with their icons); read-only notes for other staff; follow-ups with their status and icons for whoever booked. |
-| `ReminderPreferencesCard.jsx` | One card with **Meeting reminders** (24 hours, 1 hour, custom) and under it **Follow-up reminders** (3 days, 1 day, custom days, and the hour and minute to send them), one Save; shown on Calendar Sync, which every role with meetings reaches from the sidebar. |
+| `ReminderPreferencesCard.jsx` | One card with **Meeting reminders** (24 hours, 1 hour, custom) and beside it **Follow-up reminders** (3 days, 1 day, custom days, and the hour and minute to send them), in a wider column, stacked on narrow screens, with one Save icon at the top right. In each section the reminder times are on one line and the fields for a new one on the next; follow-ups have "Send at" beside their reminder times, since it sets when those are sent. The follow-up note is kept short, to fit one desktop line; shown on Calendar Sync, which every role with meetings reaches from the sidebar. |
 | `LoadState.jsx` | Shared loading and retry states (`useLoad`). |
 | `meetings.css` | Styles of these views. |
 

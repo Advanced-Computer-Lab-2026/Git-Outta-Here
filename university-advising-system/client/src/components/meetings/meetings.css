@@ -494,13 +494,77 @@
   }
 }
 
-.meetings-reminders__time {
-  max-width: 200px;
+.meetings__card--reminders {
+  gap: 8px;
+  padding: 12px 16px;
 }
 
-.meetings-reminders__next {
-  padding-top: 16px;
-  border-top: 1px solid #cdc6b4;
+.meetings__card--reminders .meetings-reminders {
+  gap: 8px 16px;
+}
+
+.meetings-reminders__time {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.meetings-reminders__time .date-picker {
+  width: 136px;
+}
+
+.meetings-reminders__columns {
+  display: grid;
+  /* Follow-ups hold more (Send at and a longer note), so their column is wider. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+}
+
+.meetings-reminders__column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meetings-reminders__column + .meetings-reminders__column {
+  padding-left: 24px;
+  border-left: 1px solid #cdc6b4;
+}
+
+/* Both headings sit on one line, whether or not Save is beside them. */
+.meetings-reminders__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.meetings-reminders__custom .meetings-field {
+  width: 104px;
+}
+
+/* The checkboxes take their own line, so the custom times of the two columns line up. */
+.meetings-reminders__presets {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  min-height: 40px; /* the height of "Send at", so the lines below stay level across the columns */
+  align-items: center;
+}
+
+@media (max-width: 1100px) {
+  .meetings-reminders__columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .meetings-reminders__column + .meetings-reminders__column {
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 1px solid #cdc6b4;
+  }
 }
 
 /* A long list of open times scrolls inside the dialog. */
