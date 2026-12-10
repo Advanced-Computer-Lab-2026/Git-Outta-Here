@@ -627,7 +627,7 @@ function readFollowUps(value, current) {
     known.delete(String(item?.id));
     if (before && statusOf(before) !== 'Open') return before.toObject();
     return {
-      ...(before && { _id: before._id }),
+      ...(before && { _id: before._id, reminders: before.reminders }),
       text: cleanText(item?.text, 500, 'The text of a follow-up action', { required: true }),
       dueDate: readDueDate(item.dueDate),
     };
@@ -666,7 +666,16 @@ async function calendarFile(userId, meetingId, now = new Date()) {
   return calendar.buildIcs(meeting, actor.id);
 }
 
+// Req. 153 — every upcoming meeting of a staff member in one file, those they host and those they booked.
+async function upcomingCalendarFile(userId, now = new Date()) {
+  const actor = await rules.loadActor(userId);
+  const upcoming = await Meeting.find({ $or: [{ host: actor.id }, { guest: actor.id }], status: 'Scheduled', endsAt: { $gt: now } })
+    .sort({ startsAt: 1 });
+  if (!upcoming.length) fail(409, 'You have no upcoming meetings to download.');
+  return calendar.buildIcsOfAll(upcoming, actor.id);
+}
+
 module.exports = {
   list, getOne, followUps, submitFollowUp, reviewFollowUp, book, cancel, rescheduleSlots, changeMeeting,
-  closeLeftoverRequests, cancelInvalid, record, calendarFile,
+  closeLeftoverRequests, reviewerOf, cancelInvalid, record, calendarFile, upcomingCalendarFile,
 };

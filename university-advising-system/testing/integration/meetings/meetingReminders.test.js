@@ -130,6 +130,21 @@ describe('Req. 153 — Google Calendar and calendar files', () => {
     expect(text).not.toContain('VALARM');
   });
 
+  test('TC-615: staff download all their upcoming meetings, hosted and booked', async () => {
+    const all = (token) => request(getApp()).get('/api/meetings/calendar.ics').set(bearer(token));
+    expect((await all(t.mina)).status).toBe(409);
+    expect((await all(t.ahmed)).status).toBe(403);
+    await m.bookedMeeting(t, { startsIn: 3 * m.DAY });
+    const booked = await m.book(t.mina, await m.slotFor(A.coordinator.email, { startsIn: 4 * m.DAY }));
+    const res = await all(t.mina);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toContain('upcoming-meetings.ics');
+    expect(res.text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    await api.post(`/api/meetings/${booked.body.data.id}/cancel`, t.mina, {});
+    expect((await all(t.mina)).text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect((await all(t.coordinator)).status).toBe(409);
+  });
+
   test('TC-588: a connected calendar reminds at the chosen times and follows changes and cancellation', async () => {
     await m.connectCalendar(A.ahmed.email);
     const { id } = await m.bookedMeeting(t);

@@ -6,6 +6,7 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/advisor/dashboard', label: 'Dashboard' },
+      { to: '/advisor/calendar', label: 'Calendar Sync' },
     ],
   },
   {

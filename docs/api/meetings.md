@@ -1,6 +1,6 @@
 # Office Hours and Meetings API
 
-Publishing office hours, booking, changes, reminders, calendar files and records (Req. 149-155, 184-189). The requirements and shared rules are in [../extra features/office_hours.md](../extra%20features/office_hours.md). Connecting a Google Calendar is part of the [Calendar API](calendar.md).
+Publishing office hours, booking, changes, reminders, calendar files and records (Req. 149-155, 184-190). The requirements and shared rules are in [../extra features/office_hours.md](../extra%20features/office_hours.md). Connecting a Google Calendar is part of the [Calendar API](calendar.md).
 
 ## General Information
 - **Base URL**: `/api/meetings`
@@ -39,6 +39,7 @@ Publishing office hours, booking, changes, reminders, calendar files and records
 | 14 | `POST /:meetingId/follow-ups/:followUpId/submit` (184, 189) | whoever it was assigned to | `{ note? }` | The meeting detail. `409` unless the action is `Open` or `Needs Meeting`. |
 | 15 | `POST /:meetingId/follow-ups/:followUpId/review` (186-188) | the student's current advisor, or the coordinator host | `{ decision: "accept" \| "reject" \| "meeting", feedback?, nextText?, nextDueDate? }` | The meeting detail. `reject` needs `nextText`. `accept` and `reject` from `Open`, `Under Review` or `Needs Meeting`; `meeting` from `Open` or `Under Review`; otherwise `409`. |
 | 17 | `GET /:meetingId/calendar.ics` (153) | participants | none | `text/calendar` attachment with the caller's reminders as alarms; `METHOD:CANCEL` for a cancelled meeting. |
+| 17a | `GET /calendar.ics` (153) | Advisor, Coordinator | none | `text/calendar` attachment with all the caller's upcoming meetings, hosted and booked; `409` when there are none. |
 
 Changes (11–14) need a `Scheduled` meeting that has not started.
 
@@ -46,17 +47,17 @@ Changes (11–14) need a `Scheduled` meeting that has not started.
 
 **Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `switchOption` (`{ mode, available, reason }`, or `null` when the meeting cannot be changed or its time offers one mode only), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRecord, canSubmitFollowUps, canReviewFollowUps, canSeeNotes`).
 
-## Reminder preferences (152)
+## Reminder preferences (152, 190)
 
 | # | Method and path | Input | Returns |
 | :-- | :--- | :--- | :--- |
-| 18 | `GET /reminder-preferences` | none | `{ minutes, limits: { min: 5, max: 10080, count: 5 } }`; default `[1440, 60]`. |
-| 19 | `PUT /reminder-preferences` | `{ minutes: [..] }` whole numbers from 5 to 10080, at most 5; `[]` turns reminders off | As above. Upcoming calendar events are updated. |
+| 18 | `GET /reminder-preferences` | none | `{ minutes, limits: { min: 5, max: 10080, count: 5 }, followUpDays, followUpLimits: { min: 1, max: 30, count: 5 }, followUpTime }`; default `[1440, 60]`, `[1]` and `"09:00"`. |
+| 19 | `PUT /reminder-preferences` | `{ minutes?: [..], followUpDays?: [..], followUpTime?: "HH:mm" }`, at least one; whole numbers, minutes 5 to 10080, days 1 to 30, at most 5 of each; `[]` turns that kind off, anything left out stays as it was | As above. Upcoming calendar events are updated when `minutes` is sent. |
 
 ## Timed jobs
 
-`meetingReminderService` runs once a minute (not in tests): cancels upcoming meetings made invalid by a deactivation, a removed advisor or a reassignment; closes change requests left from when changes waited for approval; retries failed calendar updates (up to 5 times); sends due reminders once each.
+`meetingReminderService` runs once a minute (not in tests): cancels upcoming meetings made invalid by a deactivation, a removed advisor or a reassignment; closes change requests left from when changes waited for approval; retries failed calendar updates (up to 5 times); sends due meeting reminders once each, and follow-up reminders at each person's chosen time (university time) on the chosen days before the due date: to the person assigned while `Open` or `Needs Meeting`, to the reviewer while `Under Review`.
 
 ## Notifications
 
-Type `MEETING`: booked, cancelled, rescheduled, mode switched, and reminders go in app and by email (template `MEETING_NOTICE`); new follow-up actions, submissions and acceptances go in app only; a rejection or a request to meet also goes by email.
+Type `MEETING`: booked, cancelled, rescheduled, mode switched, and meeting and follow-up reminders go in app and by email (template `MEETING_NOTICE`); new follow-up actions, submissions and acceptances go in app only; a rejection or a request to meet also goes by email.

@@ -459,8 +459,8 @@
   gap: 8px;
 }
 
-/* The calendar floats over the card: a clipping card would cut it off and scroll its own content to show it. */
-.acct-card.meetings__card:has(.date-picker.is-open) {
+/* The calendar or list floats over the card: a clipping card would cut it off and scroll its own content to show it. */
+.acct-card.meetings__card:has(.date-picker.is-open, .dropdown.is-open) {
   overflow: visible;
 }
 
@@ -492,6 +492,15 @@
   .meetings__card .acct-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.meetings-reminders__time {
+  max-width: 200px;
+}
+
+.meetings-reminders__next {
+  padding-top: 16px;
+  border-top: 1px solid #cdc6b4;
 }
 
 /* A long list of open times scrolls inside the dialog. */

@@ -2224,5 +2224,11 @@
  {"id": "TC-606", "req": "189", "type": "Positive", "pre": "A booked discussion", "steps": "Cancel it", "expected": "The action is Needs Meeting again", "priority": "High"},
  {"id": "TC-607", "req": "189", "type": "Positive", "pre": "An action needing a meeting", "steps": "Submit it as done, then book and cancel a meeting", "expected": "Stays Under Review", "priority": "High"},
  {"id": "TC-608", "req": "189", "type": "Positive", "pre": "A booked discussion", "steps": "Move it to another open time", "expected": "Still Under Review, with the new date", "priority": "Medium"},
- {"id": "TC-609", "req": "187", "type": "Positive", "pre": "An open action", "steps": "Reject it, ask for a meeting on the new one, repeat both", "expected": "Rejected and Needs Meeting; repeats refused", "priority": "High"}
+ {"id": "TC-609", "req": "187", "type": "Positive", "pre": "An open action", "steps": "Reject it, ask for a meeting on the new one, repeat both", "expected": "Rejected and Needs Meeting; repeats refused", "priority": "High"},
+ {"id": "TC-610", "req": "190", "type": "Positive", "pre": "No saved preference", "steps": "Read, save each kind, send invalid values", "expected": "Default 1 day; kinds saved separately; invalid refused", "priority": "High"},
+ {"id": "TC-611", "req": "190", "type": "Positive", "pre": "An open action due in ten days", "steps": "Run the job the day before, twice", "expected": "One reminder, to the person assigned", "priority": "High"},
+ {"id": "TC-612", "req": "190", "type": "Positive", "pre": "A submitted action", "steps": "Run the job, then complete it", "expected": "The reviewer is reminded; none once completed", "priority": "High"},
+ {"id": "TC-613", "req": "190", "type": "Negative", "pre": "Custom days, none, no due date, past due", "steps": "Run the job", "expected": "Only the chosen days send", "priority": "High"},
+ {"id": "TC-614", "req": "190", "type": "Positive", "pre": "An open action with a due date", "steps": "Set 18:30, send invalid times, run the job around 18:30", "expected": "Invalid refused; sent only after 18:30", "priority": "High"},
+ {"id": "TC-615", "req": "153", "type": "Positive", "pre": "An advisor with hosted and booked meetings", "steps": "Download all upcoming meetings, cancel one, download again", "expected": "Two entries then one; students and an empty list refused", "priority": "Medium"}
 ]

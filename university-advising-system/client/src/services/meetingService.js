@@ -24,6 +24,7 @@ export const meetingService = {
   changeMeeting: (meetingId, change) => data(api.post(`/meetings/${meetingId}/change-requests`, change)),
   saveRecord: (meetingId, record) => data(api.put(`/meetings/${meetingId}/record`, record)),
   getReminderPreferences: () => data(api.get('/meetings/reminder-preferences')),
-  saveReminderPreferences: (minutes) => data(api.put('/meetings/reminder-preferences', { minutes })),
+  saveReminderPreferences: (preferences) => data(api.put('/meetings/reminder-preferences', preferences)),
+  downloadUpcomingCalendarFile: () => api.get('/meetings/calendar.ics', { responseType: 'blob' }),
   downloadCalendarFile: (meetingId) => api.get(`/meetings/${meetingId}/calendar.ics`, { responseType: 'blob' }),
 };

@@ -10,12 +10,11 @@ import { useToast } from '../../context/ToastContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { formatRoom } from '../../utils/formatUtils';
 import { useAuth } from '../../hooks/useAuth';
-import { scheduleService } from '../../services/scheduleService';
 import ReminderPreferencesCard from '../../components/meetings/ReminderPreferencesCard';
-import ScheduleGrid, { scheduleCardTitle } from '../../components/schedule/ScheduleGrid';
+import { meetingService } from '../../services/meetingService';
+import { saveBlob } from '../../utils/meetingFormat';
 
 import '../../components/common/ProfileView/AccountProfileView.css';
-import '../../components/schedule/adminSchedule.css';
 import './CalendarSyncPage.css';
 /**
  * Req. 116 - connect the student's account to a third-party calendar using
@@ -36,12 +35,6 @@ const formatDateTime = (value) => {
     : date.toLocaleString('en-US', { ...dateFormat, hour: 'numeric', minute: '2-digit' });
 };
 
-const formatDate = (value) => {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString('en-US', dateFormat);
-};
-
 const capitalize = (value) => (value ? `${String(value).charAt(0).toUpperCase()}${String(value).slice(1)}` : '—');
 
 export default function CalendarSyncPage() {
@@ -56,13 +49,14 @@ export default function CalendarSyncPage() {
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
   const { showSuccess, showError } = useToast();
   const { user } = useAuth() || {};
-  const studentId = user?.studentId;
   const role = String(user?.role || 'student').toLowerCase();
   const isStudent = role === 'student';
   // Reqs. 152, 153 — people who can have meetings connect here even without a schedule, and set their reminders.
   const hasMeetings = !isStudent || user?.studentType === 'ADVISING';
   const pagePath = `/${role}/calendar`;
-  const [schedule, setSchedule] = useState(null);
+  // Every calendar file downloaded here is named after its owner, without characters a file name cannot hold.
+  const ownerName = String(user?.name || user?.fullName || '').replace(/[\\/:*?"<>|]/g, '').trim();
+  const fileName = ownerName ? `${ownerName}'s Events.ics` : 'My Events.ics';
   const [loadError, setLoadError] = useState('');
 
   const loadStatus = useCallback(async ({ silent = false } = {}) => {
@@ -132,18 +126,6 @@ export default function CalendarSyncPage() {
     loadStatus();
   }, [exchangeCode, loadStatus, navigate, pagePath, searchParams, showError]);
 
-  // The schedule that is going to be added, shown below the options so the student sees what lands in the calendar.
-  const hasPreview = Boolean(status?.schedulePreview);
-  useEffect(() => {
-    if (!studentId || !hasPreview) return undefined;
-    let current = true;
-    scheduleService
-      .getWeeklySchedule(studentId)
-      .then((response) => { if (current) setSchedule(response.data || response); })
-      .catch(() => { if (current) setSchedule(null); });
-    return () => { current = false; };
-  }, [studentId, hasPreview]);
-
   const handleConnect = async () => {
     setBusy('connect');
     try {
@@ -199,23 +181,25 @@ export default function CalendarSyncPage() {
   const handleExport = async () => {
     setBusy('export');
     try {
-      const response = await calendarService.exportIcs();
-      const blob = new Blob([response.data], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const disposition = response.headers?.['content-disposition'] || '';
-      const match = disposition.match(/filename="?([^";]+)"?/);
-
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = match ? match[1] : 'schedule.ics';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      saveBlob(await calendarService.exportIcs(), fileName, { keepName: true });
 
       showSuccess('Open the file in any calendar app to add your weekly classes.', 'Calendar file downloaded');
     } catch (err) {
       showError(err.response?.data?.message || 'The calendar file could not be created. Try again in a moment.', 'Download failed');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Req. 153 - staff have no class schedule; their file holds their upcoming meetings.
+  const handleMeetingsExport = async () => {
+    setBusy('export');
+    try {
+      saveBlob(await meetingService.downloadUpcomingCalendarFile(), fileName, { keepName: true });
+      showSuccess('Open the file in any calendar app to add your upcoming meetings.', 'Calendar file downloaded');
+    } catch (err) {
+      if (err.response?.status === 409) showError('You have no upcoming meetings to download yet.', 'Nothing to download');
+      else showError('The calendar file could not be created. Try again in a moment.', 'Download failed');
     } finally {
       setBusy(null);
     }
@@ -234,7 +218,6 @@ export default function CalendarSyncPage() {
   const syncDisabled = busy !== null || !preview?.readyToSync;
   // Class events are a student's own synchronization; meetings are added on their own.
   const showClassFacts = isStudent && (!hasMeetings || Boolean(preview) || status?.syncedEventCount > 0);
-  const timezone = status?.timezone || provider.timezone || 'Africa/Cairo';
 
   const connectionTone = connected ? 'active' : needsReauth ? 'danger' : 'muted';
   const connectionLabel = connected
@@ -244,13 +227,6 @@ export default function CalendarSyncPage() {
       : configured
         ? 'Not connected'
         : 'Not available yet';
-
-  const scheduleStatus = preview?.scheduleStatus;
-  const scheduleTone = String(scheduleStatus || '').toUpperCase() === 'PROCESSED' ? 'active' : 'pending';
-  const teachingPeriod =
-    formatDate(preview?.teachingStart) && formatDate(preview?.teachingEnd)
-      ? `${formatDate(preview.teachingStart)} – ${formatDate(preview.teachingEnd)}`
-      : null;
 
   const eventColumns = [
     {
@@ -278,7 +254,7 @@ export default function CalendarSyncPage() {
         <section className="acct-card calendar-sync__empty" aria-label="No schedule yet">
           <h3 className="calendar-sync__title">No schedule to add yet</h3>
           <p className="calendar-sync__intro">
-            Once your schedule is processed it appears here, and you can add it to Google Calendar or download it as a
+            Once your schedule is processed, you can add it to Google Calendar or download it as a
             calendar file.
           </p>
           <div className="calendar-sync__actions">
@@ -337,6 +313,14 @@ export default function CalendarSyncPage() {
                     label="Download your schedule as a calendar file"
                   />
                 )}
+                {!isStudent && (
+                  <DownloadIconButton
+                    onClick={handleMeetingsExport}
+                    disabled={busy !== null}
+                    title="Download calendar file (.ics)"
+                    label="Download your upcoming meetings as a calendar file"
+                  />
+                )}
               </div>
             </div>
 
@@ -367,6 +351,9 @@ export default function CalendarSyncPage() {
               </dl>
             )}
 
+            {/* Why the schedule cannot be synchronized or downloaded yet. */}
+            {preview?.reason && <p className="calendar-sync__meta">{preview.reason}</p>}
+
             {status?.lastSyncStatus === 'FAILED' && (
               <Message variant="error" title="The last synchronization failed">
                 {status?.lastSyncError || 'Try again in a moment.'}
@@ -374,28 +361,6 @@ export default function CalendarSyncPage() {
             )}
           </section>
 
-          {preview && (
-            <div className="admin-schedule acct-schedule calendar-sync__schedule">
-              <section className="admin-schedule__calendar-card acct-schedule__card" aria-label="Schedule to add">
-                <div className="calendar-sync__head">
-                  <h3 className="admin-schedule__calendar-title">
-                    {scheduleCardTitle({
-                      status: String(scheduleStatus || '').toUpperCase() === 'PROCESSED' ? 'Processed' : scheduleStatus,
-                      term: preview.termName || preview.term,
-                      studyGroup: preview.studyGroup,
-                    })}
-                  </h3>
-                  <StatusText tone={scheduleTone}>{scheduleStatus}</StatusText>
-                </div>
-                <p className="calendar-sync__meta">
-                  {preview.slotCount} weekly slot{preview.slotCount === 1 ? '' : 's'} added as events
-                  {teachingPeriod ? ` every week from ${teachingPeriod}` : ''} · Timezone {timezone}
-                </p>
-                {preview.reason && <p className="calendar-sync__meta">{preview.reason}</p>}
-                {schedule?.slots?.length > 0 && <ScheduleGrid slots={schedule.slots} />}
-              </section>
-            </div>
-          )}
         </>
       )}
 

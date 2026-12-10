@@ -1,6 +1,6 @@
-# Office Hours and Meetings Requirements (149–155, 184–189)
+# Office Hours and Meetings Requirements (149–155, 184–190)
 
-These requirements continue the numbering after 148 (and 184–189 after 183, the last number used by the other features), are also listed in `requirements.xlsx`, and describe office hours and meetings as the system behaves.
+These requirements continue the numbering after 148 (and 184–190 after 183, the last number used by the other features), are also listed in `requirements.xlsx`, and describe office hours and meetings as the system behaves.
 
 ## Workflow
 
@@ -30,7 +30,7 @@ These requirements continue the numbering after 148 (and 184–189 after 183, th
 | 151 | 150 | Advising Student / Advisor / Coordinator | reschedule, cancel, or switch a booking between online and in-person | Every change takes effect at once and the other party is notified (in app and by email). A host must give a reason when cancelling. A reschedule moves the meeting to another open time of the same host. A switch is only possible when the time was published as both online and in person. Deactivating an account, removing an advisor or reassigning the student cancels the upcoming meeting. |
 | 152 | 150 | Advising Student / Advisor / Coordinator | set my own flexible email reminder preferences for upcoming meetings | Default 24 hours and 1 hour. Up to 5 reminders, from 5 minutes to 7 days before; an empty list turns them off. Sent by email and in app, once each. A reminder whose time had passed when the meeting time or the preference was set is skipped. |
 | 153 | 116 | Advising Student / Advisor / Coordinator | receive calendar reminders via a connected Google Calendar, or download a calendar file | Connected on **Calendar Sync**. The events carry my reminder times and follow every change; disconnecting removes them. The `.ics` file of each meeting works with no Google account; the file of a cancelled meeting cancels the earlier entry. |
-| 154 | 149, 150 | Advisor / Coordinator | record notes, follow-up actions, attendance and no-shows for office hour and coordinator meetings | The host only, from the start time, never for a cancelled meeting. Attendance is Attended or No-show. Follow-ups have a text and an optional due date, and start Open (their later statuses are in 184–189). The record changes open actions only. |
+| 154 | 149, 150 | Advisor / Coordinator | record notes, follow-up actions, attendance and no-shows for office hour and coordinator meetings | The host only, from the start time, never for a cancelled meeting. Attendance is Attended or No-show. Follow-ups have a text and an optional due date, and start Open (their later statuses are in 184–190). The record changes open actions only. |
 | 155 | 150 | Advising Student | view my meeting history and any follow-up actions assigned to me | Past, upcoming and cancelled meetings, and my follow-ups. Notes are not shown. |
 | 184 | 154, 155 | Advising Student / Advisor | submit a follow-up action assigned to me, with an optional note, so it can be reviewed | Only whoever it was assigned to, only while Open. Note at most 500 characters. It becomes Under Review and the reviewer is notified in app. |
 | 185 | 154, 184 | Advisor / Coordinator | view the follow-up actions I am responsible for in one tab, with those awaiting review at the top | An advisor reviews their assigned students and also sees what a coordinator assigned to them; a coordinator reviews the actions of advisors. |
@@ -38,6 +38,7 @@ These requirements continue the numbering after 148 (and 184–189 after 183, th
 | 187 | 184, 185 | Advisor / Coordinator | reject a follow-up action and assign a new one | The new action needs a text, may have a due date and starts Open; the old one stays as Rejected. Feedback is optional. Notified in app and by email. |
 | 188 | 150, 184, 185 | Advisor / Coordinator | ask for a meeting to discuss a follow-up action | It becomes Needs Meeting; the other person is notified in app and by email to book one of my open times. I then accept or reject it. |
 | 189 | 184, 188 | Advising Student / Advisor | choose one of my advisor's or coordinator's open times from a follow-up action that needs a meeting, or submit it as done | The open times of the reviewer are offered on the action, with the reason filled in as "Required follow up meeting". Booking one, here or on the booking tab, sets every action waiting for it to Under Review with that note. The time can be changed to another open one before the meeting starts. Cancelling the meeting returns the action to Needs Meeting. The person assigned may also submit it as done without a meeting. |
+| 190 | 152, 154 | Advising Student / Advisor / Coordinator | be reminded of follow-up actions before their due date and choose when | Email and in-app, at the hour and minute the person chooses (default 9:00 AM), up to 5 times from 1 to 30 days before (default 1 day), set under the meeting reminders in Calendar Sync. The person assigned is reminded while the action is Open or Needs Meeting; the reviewer while it is Under Review. Actions without a due date get none. |
 
 ## Known limits
 

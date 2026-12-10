@@ -17,20 +17,6 @@
 }
 
 /* The schedule that will be added: the shared schedule card, with its heading and facts on top. */
-.calendar-sync__schedule .acct-schedule__card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.calendar-sync__schedule .admin-schedule__calendar-title {
-  margin: 0;
-}
-
-.calendar-sync__schedule .calendar-sync__meta {
-  margin-bottom: 8px;
-}
-
 .calendar-sync__card,
 .calendar-sync__empty {
   padding: 24px;

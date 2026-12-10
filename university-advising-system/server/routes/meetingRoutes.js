@@ -13,6 +13,7 @@ const booker = authorizeRoles(['STUDENT', 'ADVISOR']);
 router.use(protect, authorizeRoles(['STUDENT', 'ADVISOR', 'COORDINATOR']));
 
 // Literal paths before /:meetingId (Express matches top-down).
+router.get('/calendar.ics', staff, controller.downloadUpcomingCalendarFile);
 router.get('/slots/mine', staff, controller.getMySlots);
 router.get('/slots/available', booker, controller.getAvailableSlots);
 router.post('/slots', staff, controller.publishSlots);

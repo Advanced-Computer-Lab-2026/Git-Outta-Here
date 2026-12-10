@@ -67,6 +67,19 @@ exports.getReminderPreferences = handle(async (req) => ({ data: await reminders.
 // Req. 152
 exports.setReminderPreferences = handle(async (req) => ({ data: await reminders.setPreferences(req.user.id, body(req)) }));
 
+// Req. 153 - GET /api/meetings/calendar.ics
+exports.downloadUpcomingCalendarFile = async (req, res, next) => {
+  try {
+    const { filename, ics } = await meetings.upcomingCalendarFile(req.user.id);
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.status(200).send(ics);
+  } catch (err) {
+    if (err.statusCode) return errorResponse(res, err.message, err.statusCode);
+    return next(err);
+  }
+};
+
 // Req. 153 - GET /api/meetings/:meetingId/calendar.ics
 exports.downloadCalendarFile = async (req, res, next) => {
   try {

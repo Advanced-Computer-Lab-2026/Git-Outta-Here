@@ -496,6 +496,15 @@ const followUpSubmitted = ({ name, text }) =>
   build(TYPE.MEETING, EVENT.FOLLOW_UP_SUBMITTED, 'Follow-up submitted for review', `${name} submitted "${text}".`);
 
 
+// Req. 190 — the wording depends on whose turn it is.
+const FOLLOW_UP_REMINDERS = {
+  Open: (name, text, due) => `Reminder: "${text}" from ${name} is due on ${due}.`,
+  'Needs Meeting': (name, text, due) => `Reminder: "${text}" is due on ${due}. Book a meeting with ${name} to discuss it.`,
+  'Under Review': (name, text, due) => `Reminder: ${name} submitted "${text}", due on ${due}. It is waiting for your review.`,
+};
+const followUpReminder = ({ name, text, due, status }) =>
+  build(TYPE.MEETING, EVENT.REMINDER, 'Follow-up reminder', FOLLOW_UP_REMINDERS[status](name, text, due));
+
 const REVIEWS = {
   accept: ['Follow-up completed', (name, text) => `${name} accepted "${text}".`],
   reject: ['Follow-up rejected', (name, text, next) => `${name} rejected "${text}" and asked instead: "${next}".`],
@@ -655,6 +664,7 @@ module.exports = {
   meetingModeSwitched,
   meetingChangeClosed,
   meetingReminder,
+  followUpReminder,
   meetingFollowUps,
   followUpSubmitted,
   followUpReviewed,

@@ -11,20 +11,20 @@ Rendered by two routes in `AppRoutes.jsx`:
 
 `/advisor/calendar` and `/coordinator/calendar` render the same page for staff. `/student/calendar/callback` is now `routes/CalendarCallback.jsx` (inside `ProtectedRoute` only), which forwards the query to the Calendar Sync page of the signed-in role.
 
-**Advising students and staff** always see the *Google Calendar* card (they can connect without a schedule) and, below it, the *Meeting reminders* card (`components/meetings/ReminderPreferencesCard.jsx`). The schedule button, download icon and schedule card appear only when a student has a schedule.
+**Advising students and staff** always see the *Google Calendar* card (they can connect without a schedule) and, below it, the *Meeting reminders* card (`components/meetings/ReminderPreferencesCard.jsx`). The schedule button and the schedule download icon appear only when a student has a schedule. Advisors and coordinators always have a download icon for a calendar file of their upcoming meetings (`GET /meetings/calendar.ics`). Every calendar file downloaded on this page is named `<Name>'s Events.ics`.
 
 The facts shown when connected are **Account**; **Meetings in calendar** (`meetingEventCount`, advising students and staff); and **Class events in calendar** and **Schedule last synchronized** (normal students, and advising students with a schedule or synchronized classes). The disconnect message counts class and meeting events together. Normal students see the page as described below.
 
 ### 2. Component responsibilities
-The page has no heading of its own (the top bar shows the page name). It reads top to bottom: one card for adding the schedule to a calendar, then the schedule that will be added, then the last run. For a Normal student with no processed schedule the page shows one card, "No schedule to add yet", with an *Open weekly schedule* button.
+The page has no heading of its own (the top bar shows the page name). It reads top to bottom: one card for adding the schedule to a calendar, then the last run. The schedule itself is not shown here (it is on Weekly Schedule). For a Normal student with no processed schedule the page shows one card, "No schedule to add yet", with an *Open weekly schedule* button.
 - **One card**, *Google Calendar*: the status as coloured text on the right of the title (`Connected` green, `Reconnect required` red, `Not connected` or `Not available yet` grey; `StatusText`), one line of description that covers both ways of adding the schedule ("Sync with Google Calendar or download your classes as a calendar file and import it into any calendar app.", the same in every state; whether syncing is available is shown by the status text), the connected account facts, and the actions at the bottom right: *Connect Google Calendar* (or *Disconnect* and *Synchronize schedule* when connected) and, right next to the main button, the bordered download icon for the calendar file (.ics, no account needed).
-- **Schedule card**: the schedule that will be added, shown with the shared schedule card and `ScheduleGrid` (title "Group 2 · Winter 2026", status as coloured text, one line with the weekly slots, the teaching period and the timezone, the `reason` when the schedule is not ready). The slots come from `getWeeklySchedule` for the signed-in student.
+- **Not ready**: when the schedule cannot be synchronized yet, the card shows the `reason`.
 - **Actions**:
   - *Connect Google Calendar* $\rightarrow$ `GET /calendar/connect/google`, then `window.location.assign(authorizationUrl)`.
   - *Synchronize schedule* $\rightarrow$ `POST /calendar/sync`; disabled until `schedulePreview.readyToSync`.
   - *Disconnect* $\rightarrow$ `POST /calendar/disconnect` after the shared confirmation dialog.
   - *Download icon (.ics)* $\rightarrow$ `GET /calendar/export` as a blob, saved through an object URL.
-- **Last synchronization**: below the schedule card, the events created by the most recent sync in the shared table (course code and name, type, day, time, room). The course code has the table's normal first-column weight (600) and the course name is regular (`.calendar-sync__course-name`). Every synced or exported event repeats weekly until the term's last teaching day (`teachingEnd`, 23:59:59 in the university timezone).
+- **Last synchronization**: below the cards, the events created by the most recent sync in the shared table (course code and name, type, day, time, room). The course code has the table's normal first-column weight (600) and the course name is regular (`.calendar-sync__course-name`). Every synced or exported event repeats weekly until the term's last teaching day (`teachingEnd`, 23:59:59 in the university timezone).
 - **Messages**: results of the actions (connected, synchronized, disconnected, downloaded, or why not) use the shared success / error messages with a title and a detail; only a failed status load is shown as a banner on the page.
 
 ### 3. State management

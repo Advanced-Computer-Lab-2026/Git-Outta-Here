@@ -1,9 +1,11 @@
-// Requirements: 151, 152, 153 — reminder preferences and the timed meeting jobs
+// Requirements: 151, 152, 153, 190 — reminder preferences and the timed meeting jobs
 
 const Meeting = require('../models/Meeting');
 const ReminderPreference = require('../models/ReminderPreference');
+const Student = require('../models/Student');
 const User = require('../models/User');
 const calendar = require('./meetingCalendarService');
+const { localToUtc } = require('./calendarService');
 const meetings = require('./meetingService');
 const notices = require('./meetingNotificationService');
 const templates = require('./notificationTemplates');
@@ -14,29 +16,58 @@ const MIN_MINUTES = 5;
 const MAX_MINUTES = 7 * 24 * 60;
 const MAX_REMINDERS = 5;
 const INTERVAL_MS = MINUTE;
+const MAX_FOLLOW_UP_DAYS = 30;
+const DEFAULT_FOLLOW_UP_DAYS = [1];
+// A due date has no time, so each person chooses when in the day its reminders go out.
+const DEFAULT_FOLLOW_UP_TIME = '09:00';
 
-// Req. 152
+// Reqs. 152, 190
 async function getPreferences(userId) {
   await rules.loadActor(userId);
+  const preference = await ReminderPreference.findOne({ user: userId }).lean();
   return {
     minutes: [...(await calendar.reminderMinutes(userId))].sort((a, b) => b - a),
     limits: { min: MIN_MINUTES, max: MAX_MINUTES, count: MAX_REMINDERS },
+    followUpDays: [...(preference?.followUpDays ?? DEFAULT_FOLLOW_UP_DAYS)].sort((a, b) => b - a),
+    followUpLimits: { min: 1, max: MAX_FOLLOW_UP_DAYS, count: MAX_REMINDERS },
+    followUpTime: preference?.followUpTime ?? DEFAULT_FOLLOW_UP_TIME,
   };
 }
 
-// Req. 152 — up to five times before a meeting; an empty list turns reminders off.
+function readTimes(value, { min, max, shape, range }) {
+  if (!Array.isArray(value)) rules.fail(400, shape);
+  const unique = [...new Set(value)];
+  if (unique.some((item) => !Number.isInteger(item) || item < min || item > max)) rules.fail(400, range);
+  if (unique.length > MAX_REMINDERS) rules.fail(400, `Choose at most ${MAX_REMINDERS} reminders.`);
+  return unique;
+}
+
+// Reqs. 152, 190 — up to five times of each kind; an empty list turns that kind off, anything left out stays as it was.
 async function setPreferences(userId, body) {
   await rules.loadActor(userId);
-  const { minutes } = body;
-  if (!Array.isArray(minutes)) rules.fail(400, 'Send the reminder times as a list of minutes.');
-  const unique = [...new Set(minutes)];
-  if (unique.some((value) => !Number.isInteger(value) || value < MIN_MINUTES || value > MAX_MINUTES)) {
-    rules.fail(400, 'A reminder is between 5 minutes and 7 days before the meeting.');
+  const { minutes, followUpDays, followUpTime } = body;
+  const change = {};
+  if (minutes !== undefined || (followUpDays === undefined && followUpTime === undefined)) {
+    change.minutes = readTimes(minutes, {
+      min: MIN_MINUTES, max: MAX_MINUTES,
+      shape: 'Send the reminder times as a list of minutes.', range: 'A reminder is between 5 minutes and 7 days before the meeting.',
+    });
   }
-  if (unique.length > MAX_REMINDERS) rules.fail(400, `Choose at most ${MAX_REMINDERS} reminders.`);
-  await ReminderPreference.findOneAndUpdate({ user: userId }, { $set: { minutes: unique } }, { upsert: true });
+  if (followUpDays !== undefined) {
+    change.followUpDays = readTimes(followUpDays, {
+      min: 1, max: MAX_FOLLOW_UP_DAYS,
+      shape: 'Send the follow-up reminders as a list of days.', range: 'A follow-up reminder is between 1 and 30 days before the due date.',
+    });
+  }
+  if (followUpTime !== undefined) {
+    if (typeof followUpTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(followUpTime)) {
+      rules.fail(400, 'The follow-up reminder time must be a time of day (HH:mm).');
+    }
+    change.followUpTime = followUpTime;
+  }
+  await ReminderPreference.findOneAndUpdate({ user: userId }, { $set: change }, { upsert: true });
   // Req. 153 — the connected calendar reminds at the same times.
-  await calendar.syncUserMeetings(userId);
+  if (change.minutes) await calendar.syncUserMeetings(userId);
   return getPreferences(userId);
 }
 
@@ -47,7 +78,7 @@ async function setPreferences(userId, body) {
  */
 async function remind(meeting, userId, now) {
   const preference = await ReminderPreference.findOne({ user: userId }).lean();
-  const minutes = preference ? preference.minutes : calendar.DEFAULT_REMINDERS;
+  const minutes = preference?.minutes ?? calendar.DEFAULT_REMINDERS;
   const since = Math.max(meeting.timeSetAt.getTime(), preference?.updatedAt?.getTime() || 0);
   const due = minutes.filter((value) => {
     const at = meeting.startsAt.getTime() - value * MINUTE;
@@ -85,12 +116,76 @@ async function sendReminders(now = new Date()) {
   return sent;
 }
 
+const dayOf = (iso) => new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
+}).format(new Date(`${iso}T12:00:00Z`));
+
+/**
+ * Req. 190 — one follow-up action: whoever has to act is reminded, the person it was assigned to while it is Open or
+ * Needs Meeting, the reviewer while it is Under Review. As with meetings, a reminder whose time passed before that (or
+ * before the preference was set) is skipped, and several due at once are one message.
+ */
+async function remindFollowUp(meeting, followUp, now) {
+  const reviewing = followUp.status === 'Under Review';
+  const student = meeting.student ? await Student.findById(meeting.student).select('advisor').lean() : null;
+  const reviewer = await meetings.reviewerOf(meeting, student);
+  const userId = reviewing ? reviewer : meeting.guest;
+  if (!userId) return false;
+
+  const preference = await ReminderPreference.findOne({ user: userId }).lean();
+  const [year, month, day] = followUp.dueDate.split('-').map(Number);
+  const entered = { 'Under Review': followUp.submittedAt, 'Needs Meeting': followUp.reviewedAt }[followUp.status]
+    || followUp._id.getTimestamp();
+  const since = Math.max(entered.getTime(), preference?.updatedAt?.getTime() || 0);
+  const [hour, minute] = (preference?.followUpTime ?? DEFAULT_FOLLOW_UP_TIME).split(':').map(Number);
+  const due = (preference?.followUpDays ?? DEFAULT_FOLLOW_UP_DAYS).filter((days) => {
+    const at = localToUtc(rules.TIMEZONE, year, month - 1, day - days, hour, minute).getTime();
+    return at <= now.getTime() && at >= since && !(followUp.reminders || []).some(
+      (sent) => String(sent.user) === String(userId) && sent.days === days && sent.dueDate === followUp.dueDate
+    );
+  });
+  if (!due.length) return false;
+  const claimed = await Meeting.updateOne(
+    {
+      _id: meeting._id,
+      followUps: {
+        $elemMatch: {
+          _id: followUp._id, status: followUp.status,
+          reminders: { $not: { $elemMatch: { user: userId, days: Math.min(...due), dueDate: followUp.dueDate } } },
+        },
+      },
+    },
+    { $push: { 'followUps.$.reminders': { $each: due.map((days) => ({ user: userId, days, dueDate: followUp.dueDate })) } } }
+  );
+  if (!claimed.modifiedCount) return false;
+  const other = await User.findById(reviewing ? meeting.guest : reviewer).select('fullName').lean();
+  await notices.toUser(userId, templates.followUpReminder({
+    name: other?.fullName || 'the other participant', text: followUp.text, due: dayOf(followUp.dueDate), status: followUp.status,
+  }), meeting);
+  return true;
+}
+
+// Req. 190
+async function sendFollowUpReminders(now = new Date()) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: rules.TIMEZONE }).format(now);
+  const waiting = ['Open', 'Under Review', 'Needs Meeting'];
+  const found = await Meeting.find({ followUps: { $elemMatch: { status: { $in: waiting }, dueDate: { $gte: today } } } });
+  let sent = 0;
+  for (const meeting of found) {
+    for (const followUp of meeting.followUps.filter((f) => waiting.includes(f.status) && f.dueDate >= today)) {
+      // eslint-disable-next-line no-await-in-loop
+      if (await remindFollowUp(meeting, followUp, now)) sent += 1;
+    }
+  }
+  return sent;
+}
+
 /** One pass over everything about meetings that happens by time. Safe to run repeatedly. */
 async function runMeetingJobs(now = new Date()) {
   await meetings.cancelInvalid(now);
   await meetings.closeLeftoverRequests(now);
   await calendar.retryPending(now);
-  return { reminders: await sendReminders(now) };
+  return { reminders: await sendReminders(now), followUpReminders: await sendFollowUpReminders(now) };
 }
 
 let timer = null;

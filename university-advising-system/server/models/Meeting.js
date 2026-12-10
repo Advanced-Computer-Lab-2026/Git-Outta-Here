@@ -33,6 +33,8 @@ const FollowUpSchema = new mongoose.Schema({
   feedback: { type: String, default: '' }, // from the reviewer
   reviewedAt: { type: Date, default: null },
   linkedMeeting: { type: mongoose.Schema.Types.ObjectId, ref: 'Meeting', default: null }, // Req. 189 — its discussion
+  // Req. 190 — reminders already sent, so each goes out once per person and due date.
+  reminders: { type: [{ _id: false, user: mongoose.Schema.Types.ObjectId, days: Number, dueDate: String }], default: [] },
 });
 
 const MeetingSchema = new mongoose.Schema(

@@ -209,7 +209,7 @@ university-advising-system/client/
 │   │   │   ├── meetings.css                        # Styles: meetings
 │   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
 │   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role
-│   │   │   ├── ReminderPreferencesCard.jsx         # Meeting reminder times (on Calendar Sync)
+│   │   │   ├── ReminderPreferencesCard.jsx         # Meeting and follow-up reminder settings (on Calendar Sync)
 │   │   │   ├── RescheduleView.jsx                  # Req 151: pick another of the host's open times for a meeting
 │   │   │   └── UpcomingMeetings.jsx                # Coming meetings on the first Office Hours tab
 │   │   ├── schedule/                               # Scheduling and modification UI

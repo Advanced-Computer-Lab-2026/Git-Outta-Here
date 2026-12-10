@@ -79,7 +79,7 @@ university-advising-system/server/
 │   ├── Payment.js                        # Schema for completed financial transactions
 │   ├── ProcessedSchedule.js              # Schema for finalized student schedules
 │   ├── RegisteredStaff.js                # Schema for university staff registry
-│   ├── ReminderPreference.js             # Schema for meeting reminder times (Req. 152)
+│   ├── ReminderPreference.js             # Schema for meeting and follow-up reminder times (Reqs. 152, 190)
 │   ├── ScheduleActivity.js               # Audit entry written when an advisor is assigned to a student
 │   ├── ScheduleTemplate.js               # Schema for reusable schedule patterns
 │   ├── SchedulingPreference.js           # Schema for student/advisor time preferences
