@@ -312,6 +312,13 @@
   gap: 12px;
 }
 
+.meetings__followup-table {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
 .meetings__followup-table .data-table td {
   font-size: 15px;
 }

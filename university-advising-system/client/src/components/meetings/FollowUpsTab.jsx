@@ -56,7 +56,7 @@ export default function FollowUpsTab({ basePath, role }) {
   const mine = () => table(sorted(data.assigned, ASSIGNED_ORDER), {
     reviewing: false,
     person: 'From',
-    emptyMessage: 'You have no follow-up actions. Your advisor adds them after a meeting.',
+    emptyMessage: `You have no follow-up actions. ${role === 'advisor' ? 'The coordinator' : 'Your advisor'} adds them after a meeting.`,
   });
   const review = () => table(sorted(data.toReview, REVIEW_ORDER), {
     reviewing: true,
@@ -65,7 +65,7 @@ export default function FollowUpsTab({ basePath, role }) {
   });
 
   // An advisor has both sides: their students' actions, and those a coordinator gave them.
-  const both = role === 'advisor' && data.assigned.length > 0;
+  const both = role === 'advisor';
 
   return (
     <div className="meetings__followup-table">
