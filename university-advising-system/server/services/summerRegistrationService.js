@@ -399,19 +399,30 @@ async function overview(userId, now = new Date()) {
       const request = requests.find((r) => String(r.summerOffering) === String(o._id) && ['AWAITING_ADVISOR', 'PENDING', 'APPROVED'].includes(r.status));
       let state = 'AVAILABLE';
       let message = null;
-      if (mine) state = mine.status === 'Waitlisted' ? 'WAITLISTED' : 'REGISTERED';
-      else if (!open) state = 'CLOSED';
-      else if (exceedsLimit(term, seats, exempt, o.course)) {
-        state = 'OVER_LIMIT';
-        message = `Above the ${term.maxSummerCreditHours} credit-hour limit.`;
+      
+      if (mine) {
+        state = mine.status === 'Waitlisted' ? 'WAITLISTED' : 'REGISTERED';
+      } else if (!open) {
+        state = 'CLOSED';
       } else {
         const incoming = { courseCode: o.course.courseCode, groups };
         const plan = planSeat(incoming, held);
         const fit = plan.reason === 'FULL' ? planSeat(incoming, held, { ignoreCapacity: true }) : plan;
+        
+        // 1. Check CLASH first
         if (fit.reason === 'CLASH') {
           state = 'CLASH';
           message = clashMessage(o.course.courseCode, fit.clashesWith);
-        } else if (plan.reason === 'FULL') state = 'FULL';
+        } 
+        // 2. Then check OVER_LIMIT
+        else if (exceedsLimit(term, seats, exempt, o.course)) {
+          state = 'OVER_LIMIT';
+          message = `Above the ${term.maxSummerCreditHours} credit-hour limit.`;
+        } 
+        // 3. Then check FULL
+        else if (plan.reason === 'FULL') {
+          state = 'FULL';
+        }
       }
       const { amount, isRepeated } = rules.priceOf(o.course, transcript);
       return {
