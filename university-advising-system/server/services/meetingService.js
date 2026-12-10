@@ -196,8 +196,8 @@ const followUpView = (f) => ({
 // Who may review: the decision, the statuses it applies to and what it leads to.
 const DECISIONS = {
   accept: { from: ['Open', 'Under Review', 'Needs Meeting'], to: 'Completed', history: 'Follow-up completed' },
-  reject: { from: ['Under Review', 'Needs Meeting'], to: 'Rejected', history: 'Follow-up rejected' },
-  meeting: { from: ['Under Review'], to: 'Needs Meeting', history: 'Meeting requested' },
+  reject: { from: ['Open', 'Under Review', 'Needs Meeting'], to: 'Rejected', history: 'Follow-up rejected' },
+  meeting: { from: ['Open', 'Under Review'], to: 'Needs Meeting', history: 'Meeting requested' },
 };
 
 /**

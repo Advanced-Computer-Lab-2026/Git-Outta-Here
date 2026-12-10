@@ -75,7 +75,6 @@ describe('Reqs. 186–188 — reviewing', () => {
 
   test('TC-602: rejecting keeps the old action as Rejected and adds a new open one', async () => {
     const { id, followUpId } = await assigned();
-    expect((await review(t.mina, id, followUpId, { decision: 'reject', nextText: 'x' })).status).toBe(409);
     await submit(t.ahmed, id, followUpId);
     expect((await review(t.mina, id, followUpId, { decision: 'reject' })).status).toBe(400);
     const res = await review(t.mina, id, followUpId, { decision: 'reject', feedback: 'Two courses are missing', nextText: 'Send the full list', nextDueDate: '2027-02-01' });
@@ -83,6 +82,17 @@ describe('Reqs. 186–188 — reviewing', () => {
       expect.objectContaining({ id: followUpId, status: 'Rejected', feedback: 'Two courses are missing' }),
       expect.objectContaining({ text: 'Send the full list', dueDate: '2027-02-01', status: 'Open' }),
     ]);
+  });
+
+  test('TC-609: an action not yet submitted can be rejected or taken to a meeting', async () => {
+    const first = await assigned();
+    const rejected = await review(t.mina, first.id, first.followUpId, { decision: 'reject', nextText: 'Send the full list' });
+    expect(rejected.body.data.followUps.map((f) => f.status)).toEqual(['Rejected', 'Open']);
+    const next = rejected.body.data.followUps[1].id;
+    const asked = await review(t.mina, first.id, next, { decision: 'meeting' });
+    expect(asked.body.data.followUps[1].status).toBe('Needs Meeting');
+    expect((await review(t.mina, first.id, next, { decision: 'meeting' })).status).toBe(409);
+    expect((await review(t.mina, first.id, first.followUpId, { decision: 'accept' })).status).toBe(409);
   });
 
   test('TC-603: booking the discussion asked for puts the action Under Review by itself', async () => {

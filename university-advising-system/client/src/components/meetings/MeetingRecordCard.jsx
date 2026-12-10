@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Dropdown from '../common/Dropdown/Dropdown';
 import DatePicker from '../common/DatePicker/DatePicker';
 import StatusText from '../common/StatusText/StatusText';
-import { CheckIcon, PlusIcon, TrashIcon } from '../common/Icons/Icons';
+import { PenIcon, PlusIcon, TrashIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
@@ -14,23 +14,20 @@ import FollowUpDialog, { FollowUpDetails, followUpButtons } from './FollowUpActi
 const ATTENDANCE = [{ value: '', label: 'Not recorded' }, { value: 'Attended', label: 'Attended' }, { value: 'No-show', label: 'No-show' }];
 const dueText = (dueDate) => (dueDate ? `Due ${formatDay(`${dueDate}T12:00:00Z`)}` : 'No due date');
 
-function FollowUpList({ items, buttons }) {
+/** One saved action, the same for everyone; only the icons differ with what they may do. */
+function FollowUpRow({ item, buttons }) {
   return (
-    <ul className="meetings__followups">
-      {items.map((item) => (
-        <li key={item.id}>
-          <div>
-            <span className="meetings__followup-text">{item.text}</span>
-            <span className="meetings__followup-due">{dueText(item.dueDate)}</span>
-            <FollowUpDetails item={item} />
-          </div>
-          <div className="meetings__followup-side">
-            <StatusText tone={FOLLOW_UP_TONES[item.status]}>{item.status}</StatusText>
-            {buttons(item)}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <li>
+      <div>
+        <span className="meetings__followup-text">{item.text}</span>
+        <span className="meetings__followup-due">{dueText(item.dueDate)}</span>
+        <FollowUpDetails item={item} />
+      </div>
+      <div className="meetings__followup-side">
+        <StatusText tone={FOLLOW_UP_TONES[item.status]}>{item.status}</StatusText>
+        {buttons}
+      </div>
+    </li>
   );
 }
 
@@ -51,7 +48,19 @@ function RecordForm({ meeting, onSaved, onAct, reviewed }) {
       return [...editable(meeting.followUps).map((item) => typed.get(item.id) || item), ...list.filter((item) => !item.id)];
     });
   }
-  const locked = meeting.followUps.filter((f) => f.status !== 'Open');
+  const [editing, setEditing] = useState([]);
+  const drop = (key) => setItems((list) => list.filter((x) => x.key !== key));
+  const rowAct = (kind, item) => {
+    if (kind === 'edit') setEditing((keys) => [...keys, item.id]);
+    else if (kind === 'remove') drop(item.id);
+    else onAct(kind, item);
+  };
+  const OWN_ICONS = [['edit', 'Edit', PenIcon], ['remove', 'Remove', TrashIcon]];
+  // Saved actions in their order, without those removed and not yet saved, then the new ones.
+  const rows = [
+    ...meeting.followUps.map((f) => (f.status === 'Open' ? items.find((item) => item.id === f.id) : f)).filter(Boolean),
+    ...items.filter((item) => !item.id),
+  ];
   const change = (key, field, value) => setItems((list) => list.map((item) => (item.key === key ? { ...item, [field]: value } : item)));
 
   const save = async () => {
@@ -61,6 +70,7 @@ function RecordForm({ meeting, onSaved, onAct, reviewed }) {
       const saved = await meetingService.saveRecord(meeting.id, { attendance: attendance || null, notes, followUps });
       showSuccess('The meeting record was saved.', 'Saved');
       setItems(editable(saved.followUps));
+      setEditing([]);
       setBusy(false);
       onSaved(saved);
     } catch (err) {
@@ -91,29 +101,35 @@ function RecordForm({ meeting, onSaved, onAct, reviewed }) {
           <PlusIcon />
         </button>
       </div>
-      {items.map((item, index) => (
-        <div key={item.key} className="meetings-followup">
-          <label className="meetings-field">
-            Action
-            <input type="text" value={item.text} maxLength={500} placeholder="e.g. Send the list of electives" onChange={(event) => change(item.key, 'text', event.target.value)} />
-          </label>
-          <div className="meetings-field">
-            <label htmlFor={`follow-up-due-${item.key}`}>Due date</label>
-            <DatePicker id={`follow-up-due-${item.key}`} value={item.dueDate || ''} onChange={(value) => change(item.key, 'dueDate', value || null)} placeholder="None" />
-          </div>
-          <div className="meetings__actions-cell">
-            {item.id && (
-              <button type="button" className="icon-btn" title="Mark completed" aria-label={`Mark follow-up action ${index + 1} completed`} onClick={() => onAct('complete', item)}>
-                <CheckIcon />
-              </button>
-            )}
-            <button type="button" className="icon-btn" title="Remove" aria-label={`Remove follow-up action ${index + 1}`} onClick={() => setItems((list) => list.filter((x) => x.key !== item.key))}>
-              <TrashIcon />
-            </button>
-          </div>
-        </div>
-      ))}
-      {locked.length > 0 && <FollowUpList items={locked} buttons={(item) => followUpButtons(item, { canReview: true, onAct })} />}
+      {rows.length > 0 && (
+        <ul className="meetings__followups">
+          {rows.map((item, index) => (item.id && !editing.includes(item.id) ? (
+            <FollowUpRow
+              key={item.id}
+              item={item}
+              buttons={followUpButtons(item, { canReview: true, onAct: rowAct, extra: item.status === 'Open' ? OWN_ICONS : [] })}
+            />
+          ) : (
+            <li key={item.key} className="meetings__followup-edit">
+              <div className="meetings-followup">
+                <label className="meetings-field">
+                  Action
+                  <input type="text" value={item.text} maxLength={500} placeholder="e.g. Send the list of electives" onChange={(event) => change(item.key, 'text', event.target.value)} />
+                </label>
+                <div className="meetings-field">
+                  <label htmlFor={`follow-up-due-${item.key}`}>Due date</label>
+                  <DatePicker id={`follow-up-due-${item.key}`} value={item.dueDate || ''} onChange={(value) => change(item.key, 'dueDate', value || null)} placeholder="None" />
+                </div>
+                <div className="meetings__actions-cell">
+                  <button type="button" className="icon-btn" title="Remove" aria-label={`Remove follow-up action ${index + 1}`} onClick={() => drop(item.key)}>
+                    <TrashIcon />
+                  </button>
+                </div>
+              </div>
+            </li>
+          )))}
+        </ul>
+      )}
       <div className="meetings__buttons">
         <button type="button" className="btn meetings__primary" disabled={busy || items.some((item) => !item.text.trim())} onClick={save}>
           {busy ? 'Saving…' : 'Save'}
@@ -149,7 +165,7 @@ export default function MeetingRecordCard({ meeting, onSaved }) {
         <>
           {canSeeNotes && <p className="meetings__text">{meeting.notes || 'No notes.'}</p>}
           {meeting.followUps.length
-            ? <FollowUpList items={meeting.followUps} buttons={buttons} />
+            ? <ul className="meetings__followups">{meeting.followUps.map((item) => <FollowUpRow key={item.id} item={item} buttons={buttons(item)} />)}</ul>
             : <p className="meetings__note">No follow-up actions.</p>}
         </>
       )}

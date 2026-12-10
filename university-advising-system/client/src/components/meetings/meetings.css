@@ -278,6 +278,10 @@
   border-top: 1px solid #cdc6b4;
 }
 
+.meetings__followups li.meetings__followup-edit {
+  display: block;
+}
+
 .meetings__followup-side {
   display: flex;
   flex: none;

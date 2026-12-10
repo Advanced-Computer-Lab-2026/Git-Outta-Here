@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
 import DatePicker from '../common/DatePicker/DatePicker';
-import { CalendarCheckIcon, CalendarPlusIcon, CheckIcon, ReviewIcon, SendIcon } from '../common/Icons/Icons';
+import { CalendarCheckIcon, CalendarPlusIcon, ReviewIcon, SendIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
@@ -22,17 +22,17 @@ export function FollowUpDetails({ item }) {
 }
 
 /** What the signed-in person can do with an action; each icon calls onAct(kind, item). Returns null when nothing. */
-export function followUpButtons(item, { canSubmit, canReview, onAct }) {
+export function followUpButtons(item, { canSubmit, canReview, onAct, extra = [] }) {
   const needsMeeting = item.status === 'Needs Meeting';
-  const waiting = needsMeeting || item.status === 'Under Review';
+  const unsettled = needsMeeting || item.status === 'Open' || item.status === 'Under Review';
   // The discussion can move while it has not started.
   const movable = item.status === 'Under Review' && Boolean(item.linkedMeetingAt) && new Date(item.linkedMeetingAt) > new Date();
   const options = [
     canSubmit && (item.status === 'Open' || needsMeeting) && ['submit', 'Submit as done', SendIcon],
     canSubmit && needsMeeting && ['book', 'Choose a meeting time', CalendarPlusIcon],
     canSubmit && movable && ['move', 'Change the meeting time', CalendarCheckIcon],
-    canReview && waiting && ['review', 'Review', ReviewIcon],
-    canReview && item.status === 'Open' && ['complete', 'Mark completed', CheckIcon],
+    canReview && unsettled && ['review', 'Accept, reject or ask for a meeting', ReviewIcon],
+    ...extra,
   ].filter(Boolean);
   if (!options.length) return null;
   return (
@@ -48,13 +48,12 @@ export function followUpButtons(item, { canSubmit, canReview, onAct }) {
 
 const DONE = {
   submit: ['Submitted', 'The action is now under review.'],
-  complete: ['Completed', 'The action was marked completed.'],
   accept: ['Accepted', 'The action is completed.'],
   reject: ['Rejected', 'The new action was assigned.'],
   meeting: ['Meeting requested', 'They were asked to book one of your open times.'],
 };
 
-/** target: { kind: 'submit' | 'complete' | 'review', item, meetingId }. onDone receives the updated meeting. */
+/** target: { kind: 'submit' | 'review', item, meetingId }. onDone receives the updated meeting. */
 function DecisionDialog({ target, onClose, onDone }) {
   const { kind, item, meetingId } = target;
   const { showSuccess } = useToast();
@@ -69,11 +68,10 @@ function DecisionDialog({ target, onClose, onDone }) {
     setBusy(true);
     setError('');
     try {
-      const chosen = kind === 'complete' ? 'accept' : decision;
       const meeting = kind === 'submit'
         ? await meetingService.submitFollowUp(meetingId, item.id, note.trim())
         : await meetingService.reviewFollowUp(meetingId, item.id, {
-          decision: chosen, feedback: chosen === 'accept' ? '' : note.trim(), nextText: nextText.trim(), nextDueDate: nextDueDate || null,
+          decision, feedback: decision === 'accept' ? '' : note.trim(), nextText: nextText.trim(), nextDueDate: nextDueDate || null,
         });
       const [title, message] = DONE[kind === 'review' ? decision : kind];
       showSuccess(message, title);
@@ -85,10 +83,6 @@ function DecisionDialog({ target, onClose, onDone }) {
   };
 
   const shared = { idPrefix: 'follow-up', busy, error, onCancel: onClose, onConfirm: run };
-
-  if (kind === 'complete') {
-    return <ConfirmDialog {...shared} title="Mark as completed?" description={item.text} confirmLabel="Mark Completed" />;
-  }
 
   if (kind === 'submit') {
     return (
@@ -107,7 +101,7 @@ function DecisionDialog({ target, onClose, onDone }) {
     ['accept', 'Accept as completed'],
     ['reject', 'Reject and assign a new action'],
     // A meeting already asked for is not asked for again.
-    item.status === 'Under Review' && ['meeting', 'Needs another meeting'],
+    item.status !== 'Needs Meeting' && ['meeting', 'Ask for a follow-up meeting'],
   ].filter(Boolean);
 
   return (

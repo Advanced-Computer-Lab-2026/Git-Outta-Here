@@ -19,7 +19,7 @@ const TABS = {
   ],
   advisor: [
     ['book', 'Book a Meeting', BookingTab],
-    ['meetings', 'Meetings', MeetingsTab],
+    ['meetings', 'My Meetings', MeetingsTab],
     ['follow-ups', 'Follow-up Actions', FollowUpsTab],
     ['availability', 'My Availability', AvailabilityTab],
   ],

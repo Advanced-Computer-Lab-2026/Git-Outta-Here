@@ -2223,5 +2223,6 @@
  {"id": "TC-605", "req": "184", "type": "Boundary", "pre": "An action stored with the old Done status", "steps": "List and submit it", "expected": "Shown as Completed; submission refused", "priority": "Low"},
  {"id": "TC-606", "req": "189", "type": "Positive", "pre": "A booked discussion", "steps": "Cancel it", "expected": "The action is Needs Meeting again", "priority": "High"},
  {"id": "TC-607", "req": "189", "type": "Positive", "pre": "An action needing a meeting", "steps": "Submit it as done, then book and cancel a meeting", "expected": "Stays Under Review", "priority": "High"},
- {"id": "TC-608", "req": "189", "type": "Positive", "pre": "A booked discussion", "steps": "Move it to another open time", "expected": "Still Under Review, with the new date", "priority": "Medium"}
+ {"id": "TC-608", "req": "189", "type": "Positive", "pre": "A booked discussion", "steps": "Move it to another open time", "expected": "Still Under Review, with the new date", "priority": "Medium"},
+ {"id": "TC-609", "req": "187", "type": "Positive", "pre": "An open action", "steps": "Reject it, ask for a meeting on the new one, repeat both", "expected": "Rejected and Needs Meeting; repeats refused", "priority": "High"}
 ]

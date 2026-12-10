@@ -71,13 +71,13 @@ export default function FollowUpsTab({ basePath, role }) {
     <div className="meetings__followup-table">
       {both ? (
         <>
-          <section className="meetings__section" aria-label="From my students">
-            <h3 className="meetings__heading">From my students</h3>
-            {review()}
-          </section>
           <section className="meetings__section" aria-label="Assigned to me">
             <h3 className="meetings__heading">Assigned to me</h3>
             {mine()}
+          </section>
+          <section className="meetings__section" aria-label="From my students">
+            <h3 className="meetings__heading">From my students</h3>
+            {review()}
           </section>
         </>
       ) : (role === 'student' ? mine() : review())}
