@@ -13,8 +13,18 @@ university-advising-system/client/
 │   │   │   ├── gameicon.png                        # Icon of the mini-game button in the top bar
 │   │   │   └── Notification Bell.png               # Image asset
 │   │   └── images/                                 # Application images and logos
+│   │       ├── friends.png                         # Image asset
+│   │       ├── friends2.png                        # Image asset
+│   │       ├── friends3.png                        # Image asset
 │   │       ├── guc.png                             # Image asset
-│   │       └── gucBG.png                           # Image asset
+│   │       ├── gucBG.png                           # Image asset
+│   │       ├── laroma.png                          # Image asset
+│   │       ├── laroma4.png                         # Image asset
+│   │       ├── mulliri.png                         # Image asset
+│   │       ├── mulliri2.png                        # Image asset
+│   │       ├── tbs.png                             # Image asset
+│   │       ├── tbs2.png                            # Image asset
+│   │       └── tbs3.png                            # Image asset
 │   ├── components/                                 # Reusable UI components, grouped by domain
 │   │   ├── administrator/                          # Administrator-specific UI
 │   │   │   ├── ui/                                 # Shared administrator UI primitives (card, heading, notice, state block, pill button)
@@ -154,8 +164,17 @@ university-advising-system/client/
 │   │   │       └── TransferIcons.jsx               # The download, upload, export and import glyphs
 │   │   ├── coordinator/                            # Coordinator-specific UI
 │   │   │   ├── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
-│   │   │   ├── ScheduleMeetingDialog.jsx           # Coordinator schedules a meeting with the advisor or the student (Reqs 155, 160)
-│   │   │   └── goColumn.jsx                    # Arrow column (dashboard GoArrow) for table rows that open a page
+│   │   │   ├── goColumn.jsx                        # Arrow column (dashboard GoArrow) for table rows that open a page
+│   │   │   └── ScheduleMeetingDialog.jsx           # Coordinator schedules a meeting with the advisor or the student (Reqs 155, 160)
+│   │   ├── exams/
+│   │   │   ├── AdvisorExams.jsx                    # The published schedule as a read-only grid for advisors, with an advising-student filter
+│   │   │   ├── exams.css                           # Styles: exams
+│   │   │   ├── ExamScheduleDetails.jsx             # One schedule: Schedule and Voting tabs, course picker and the slot grid, publish and voting switches (Coordinator; read only for the Administrator)
+│   │   │   ├── ExamSchedulesList.jsx               # The schedules of the term and the create dialog
+│   │   │   ├── ExamTimetable.jsx                   # Dates by slots grid, with an add action per cell
+│   │   │   ├── PublishedExams.jsx                  # A student's published exams as a grid, with the swap-icon vote
+│   │   │   ├── VoteResultsTable.jsx                # Voting results: the requested exam swaps as a table
+│   │   │   └── VotingDeadline.jsx                  # When voting closes, the time left, and the reload at the deadline
 │   │   ├── extraHours/                             # Extra hours, payment and wallet UI
 │   │   │   ├── ExtraHoursDecisionHistory.css       # Styles for ExtraHoursDecisionHistory.jsx
 │   │   │   ├── ExtraHoursDecisionHistory.jsx       # Status and decision history of an extra hours request (Req 95)
@@ -177,27 +196,22 @@ university-advising-system/client/
 │   │   │   ├── layoutUtils.js                      # Helper that builds the initials shown in avatars
 │   │   │   ├── LogoutDialog.jsx                    # Logout confirmation dialog
 │   │   │   └── PageTitleContext.js                 # usePageTitleSuffix / usePageTitle: a page adds a detail after the top bar title, or replaces it; useBackGuard holds Back
-│   │   ├── exams/                                  # Exam schedules (Req. 166-183)
-│   │   │   ├── ExamScheduleDetails.jsx             # One schedule: Schedule and Voting tabs, course picker and the slot grid, publish and voting switches (Coordinator; read only for the Administrator)
-│   │   │   ├── ExamSchedulesList.jsx               # The schedules of the term and the create dialog
-│   │   │   ├── ExamTimetable.jsx                   # Dates by slots grid, with an add action per cell
-│   │   │   ├── AdvisorExams.jsx                    # The published schedule as a read-only grid for advisors, with an advising-student filter
-│   │   │   ├── PublishedExams.jsx                  # A student's published exams as a grid, with the swap-icon vote
-│   │   │   ├── VoteResultsTable.jsx                # Voting results: the requested exam swaps as a table
-│   │   │   ├── VotingDeadline.jsx                  # When voting closes, the time left, and the reload at the deadline
-│   │   │   └── exams.css                           # Styles: exams
 │   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
 │   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator
 │   │   │   ├── BookingTab.jsx                      # Open times and the booking dialog
-│   │   │   ├── FollowUpsTab.jsx                    # The student's follow-up actions
+│   │   │   ├── FollowUpActions.jsx                 # Submit and review icons and dialogs
+│   │   │   ├── FollowUpTimeDialog.jsx              # Meeting time of a follow-up action
+│   │   │   ├── FollowUpsTab.jsx                    # Follow-up actions to do and to review
 │   │   │   ├── LoadState.jsx                       # Loading and retry states of the meeting views
 │   │   │   ├── MeetingDetails.jsx                  # One meeting: facts, changes, calendar file, record, history
-│   │   │   ├── MeetingDialogs.jsx                  # Cancel, reschedule and mode-switch dialogs
+│   │   │   ├── MeetingDialogs.jsx                  # Cancel and mode-switch dialogs
 │   │   │   ├── MeetingRecordCard.jsx               # Attendance, notes and follow-up actions
 │   │   │   ├── meetings.css                        # Styles: meetings
 │   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
 │   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role
-│   │   │   └── ReminderPreferencesCard.jsx         # Meeting reminder times (on Calendar Sync)
+│   │   │   ├── ReminderPreferencesCard.jsx         # Meeting and follow-up reminder settings (on Calendar Sync)
+│   │   │   ├── RescheduleView.jsx                  # Req 151: pick another of the host's open times for a meeting
+│   │   │   └── UpcomingMeetings.jsx                # Coming meetings on the first Office Hours tab
 │   │   ├── schedule/                               # Scheduling and modification UI
 │   │   │   ├── adminSchedule.css                   # Styles: adminSchedule
 │   │   │   ├── DownloadScheduleButton.jsx          # Download-as-PDF icon for a schedule card (weekly schedule, profile)
@@ -242,6 +256,7 @@ university-advising-system/client/
 │   │   │   ├── CoursesPage.jsx                     # Management page for all courses
 │   │   │   ├── DashboardHero.jsx                   # Welcome band, list rows, next class card and helpers shared by the dashboards
 │   │   │   ├── ExtraHoursFinancialsPage.jsx        # Administrator extra hours financial records
+│   │   │   ├── FoodOutletsPage.jsx
 │   │   │   ├── ImportCoursesPage.jsx               # Interface for CSV course import
 │   │   │   ├── ImportCoursesPage.module.css        # Scoped styles for ImportCoursesPage
 │   │   │   ├── OfferingDetailsPage.jsx             # Detailed view of a course offering
@@ -258,14 +273,22 @@ university-advising-system/client/
 │   │   ├── advisor/                                # Advisor pages
 │   │   │   ├── AdvisorDashboard.jsx                # Advisor main activity overview
 │   │   │   ├── advisorRequests.css                 # Styles of the new exit exam and extra hours request forms
+│   │   │   ├── AdvisorSummerSchedulesPage.jsx
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One advisor exit exam request (read-only)
 │   │   │   ├── ExitExamRequestPage.jsx             # New exit exam request form
 │   │   │   ├── ExitExamRequestsPage.jsx            # Advisor exit exam requests list and creation workspace
 │   │   │   ├── ExtraHoursRequestPage.jsx           # New extra hours request form
 │   │   │   ├── ExtraHoursRequestsPage.jsx          # Advisor extra hours requests list and creation workspace
+│   │   │   ├── FoodOrdersPage.css                  # Styles for FoodOrdersPage.jsx
+│   │   │   ├── FoodOrdersPage.jsx
 │   │   │   ├── GraduationPlanPage.jsx              # One graduation plan: account card with the Roadmap (builder) and Plan details tabs; new, edit or read-only
 │   │   │   ├── GraduationPlansPage.css             # Styles for the advisor graduation plans list and plan page
 │   │   │   ├── GraduationPlansPage.jsx             # Graduation plans list with the tabs Eligible students and Submitted plans
+│   │   │   ├── OrderDetailsPage.css                # Styles for OrderDetailsPage.jsx
+│   │   │   ├── OrderDetailsPage.jsx
+│   │   │   ├── OrdersPage.css                      # Styles for OrdersPage.jsx
+│   │   │   ├── OrdersPage.jsx
+│   │   │   ├── OutletMenuPage.jsx
 │   │   │   ├── ProfilePage.jsx                     # Advisor profile settings
 │   │   │   ├── RequestsPage.css                    # Styles for RequestsPage.jsx
 │   │   │   ├── RequestsPage.jsx                    # Advisor's request queue
@@ -287,10 +310,10 @@ university-advising-system/client/
 │   │   │   ├── ActivityHistoryPage.jsx             # Global system activity logs
 │   │   │   ├── AdvisorAssignmentPage.jsx           # Assign or reassign a student's advisor and see the advisor history
 │   │   │   ├── AdvisorDetailsPage.jsx              # One advisor: account card and the advisor's students
+│   │   │   ├── AdvisorFeedbackDetailsPage.jsx      # One feedback entry: message, flag, mark reviewed, schedule a meeting (Req 155)
 │   │   │   ├── AdvisorFeedbackHistoryPage.jsx      # One advisor: flags, feedback, meetings and improvement results, newest first (Req 160)
-│   │   │   ├── AdvisorMeetingDetailsPage.jsx     # One meeting from an advisor history (Req 160)
 │   │   │   ├── AdvisorFeedbackListPage.jsx         # Advisor feedback list: mark reviewed, flag, schedule a meeting (Req 155)
-│   │   │   ├── AdvisorFeedbackDetailsPage.jsx         # One feedback entry: message, flag, mark reviewed, schedule a meeting (Req 155)
+│   │   │   ├── AdvisorMeetingDetailsPage.jsx       # One meeting from an advisor history (Req 160)
 │   │   │   ├── AdvisorRatingsDashboardPage.jsx     # Ratings page: ratings, workload, comments and trend views, Needs attention (Reqs 157-159)
 │   │   │   ├── AdvisorsPage.jsx                    # Advisors directory (same design as the administrator Users page; add or remove an advisor)
 │   │   │   ├── CoordinatorDashboard.jsx            # Coordinator main overview
@@ -316,10 +339,11 @@ university-advising-system/client/
 │   │   │   ├── SlotChangeRequestDetailsPage.jsx    # Details of one slot-change request (coordinator)
 │   │   │   ├── SlotChangeRequestsPage.jsx          # Slot-change requests across all advisors
 │   │   │   ├── StudentDetailsPage.jsx              # Detailed student view for coordinators
-│   │   │   └── MyCoordinatorMeetingsPage.jsx       # Coordinator meetings: confirm or reject a proposed time, record the outcome (Reqs 155-156, 160)
 │   │   │   ├── StudentsPage.jsx                    # Global student record management
 │   │   │   ├── summerFinalize.css                  # Styles: summerFinalize
 │   │   │   └── SummerFinalizePage.jsx              # Summer votes, enrolment and finalization of the offerings (Req. 132, 135)
+│   │   ├── shared/
+│   │   │   └── MyCoordinatorMeetingsPage.jsx
 │   │   └── student/                                # Student pages
 │   │       ├── wallet/                             # Student awaiting payments, transactions and receipts pages
 │   │       │   ├── DeferredDetailsPage.jsx         # Deferred Payment Details, opened from a Deferred row
@@ -330,9 +354,9 @@ university-advising-system/client/
 │   │       │   ├── TransactionsPage.jsx            # Payments: Awaiting payment, Transactions and Deferred tabs
 │   │       │   ├── wallet.css                      # Styles for these pages and scoped theme overrides of Payment / PaymentReceipt
 │   │       │   └── walletData.js                   # useWalletData hook and wallet / receipt helpers
-│   │       ├── AdvisorFeedbackPage.jsx             # Advising student rates the advisor and sends feedback or a problem report (Reqs 153-154)
 │   │       ├── AdvisingStudentDashboard.jsx        # Dashboard of an advising student
 │   │       ├── AdvisingStudentsList.css            # Styles for the advising students list
+│   │       ├── AdvisorFeedbackPage.jsx             # Advising student rates the advisor and sends feedback or a problem report (Reqs 153-154)
 │   │       ├── CalendarSyncPage.css                # Styles for CalendarSyncPage.jsx
 │   │       ├── CalendarSyncPage.jsx                # Google Calendar connection and schedule sync (Req. 116)
 │   │       ├── CoursesPage.jsx                     # Student's registered courses
@@ -377,10 +401,12 @@ university-advising-system/client/
 │   │   ├── calendarService.js                      # API calls for calendar sync
 │   │   ├── coordinatorService.js                   # API calls for coordinator functions
 │   │   ├── courseService.js                        # API calls for course data
+│   │   ├── examScheduleService.js                  # Exam schedule API calls (Req. 166-183)
 │   │   ├── extraHoursService.js                    # API calls for extra hours
+│   │   ├── foodOrderService.js
+│   │   ├── foodOutletService.js
 │   │   ├── graduationService.js                    # API calls for graduation tracking
 │   │   ├── mandatoryCourseService.js               # API calls for mandatory course removals
-│   │   ├── examScheduleService.js                  # Exam schedule API calls (Req. 166-183)
 │   │   ├── meetingService.js                       # API calls for office hours and meetings
 │   │   ├── notificationService.js                  # API calls for notifications
 │   │   ├── offeringService.js                      # API calls for term offerings
@@ -417,6 +443,7 @@ university-advising-system/client/
 │   ├── utils/                                      # Utility helper functions
 │   │   ├── courseOrder.js                          # Sorts course codes in catalogue order
 │   │   ├── dateUtils.js                            # Formatting and manipulating dates
+│   │   ├── examFormat.js
 │   │   ├── extraHoursFinancialCsv.js               # Builds the CSV export of extra hours financial records
 │   │   ├── extraHoursFormat.js                     # Shared formatting helpers for the extra hours flow
 │   │   ├── formatUtils.js                          # String and currency formatting

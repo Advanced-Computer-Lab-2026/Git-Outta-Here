@@ -6,6 +6,7 @@ const navigationGroups = [
     label: 'Overview',
     items: [
       { to: '/advisor/dashboard', label: 'Dashboard' },
+      { to: '/advisor/calendar', label: 'Calendar Sync' },
     ],
   },
   {
@@ -135,6 +136,7 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/advisor/calendar') return 'Calendar Sync';
   if (pathname === '/advisor/exams') return 'Exam Schedule';
   if (pathname === '/advisor/office-hours') return 'Office Hours';
+  if (/^\/advisor\/office-hours\/[^/]+\/reschedule$/.test(pathname)) return 'Reschedule';
   if (pathname.startsWith('/advisor/office-hours/')) return 'Meeting Details';
   if (pathname === '/advisor/profile') return 'My Profile';
   if (pathname === '/advisor/students') return 'Advisees';

@@ -96,6 +96,7 @@ function getPageTitle(pathname) {
   if (pathname === '/student/transactions') return 'Payments';
   if (pathname === '/student/calendar') return 'Calendar Sync';
   if (pathname === '/student/office-hours') return 'Office Hours';
+  if (/^\/student\/office-hours\/[^/]+\/reschedule$/.test(pathname)) return 'Reschedule';
   if (pathname.startsWith('/student/office-hours/')) return 'Meeting Details';
   if (pathname === '/student/summer-voting') return 'Summer Voting';
 if (pathname === '/student/summer-courses') return 'Summer Courses';

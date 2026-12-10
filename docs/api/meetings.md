@@ -1,6 +1,6 @@
 # Office Hours and Meetings API
 
-Publishing office hours, booking, changes, reminders, calendar files and records (Req. 149-155). The requirements and shared rules are in [../extra features/office_hours.md](../extra%20features/office_hours.md). Connecting a Google Calendar is part of the [Calendar API](calendar.md).
+Publishing office hours, booking, changes, reminders, calendar files and records (Req. 149-155, 184-190). The requirements and shared rules are in [../extra features/office_hours.md](../extra%20features/office_hours.md). Connecting a Google Calendar is part of the [Calendar API](calendar.md).
 
 ## General Information
 - **Base URL**: `/api/meetings`
@@ -22,41 +22,42 @@ Publishing office hours, booking, changes, reminders, calendar files and records
 
 **Publish rules**: end after start, at most 60 minutes, in the future, not a Friday, a location when in person is offered, a connected calendar when online is offered (`409`), no overlap with own times (`409`), weekly repeat up to 26 weeks.
 
-**Time statuses**: `Open`, `Held` (by a pending reschedule), `Booked`, `Withdrawn`.
+**Time statuses**: `Open`, `Booked`, `Withdrawn` (`Held` only on data from when a reschedule waited for approval; the meeting jobs free it).
 
 ## Meetings
 
 | # | Method and path | Roles | Input | Returns / behaviour |
 | :-- | :--- | :--- | :--- | :--- |
-| 6 | `POST /` (150) | Advising Student, Advisor | `{ slotId, mode, reason }` (reason up to 500 characters) | `201`, the meeting. Takes the time, updates the calendars, tells both sides. `409` taken, overlapping, or online without a connected host. |
+| 6 | `POST /` (150) | Advising Student, Advisor | `{ slotId, mode, reason }` (reason up to 500 characters) | `201`, the meeting. Takes the time, updates the calendars, tells both sides. `409` taken, overlapping, or online without a connected host. Follow-up actions that were waiting for this meeting become `Under Review` (189). |
 | 7 | `GET /` (151, 154, 155) | all three | `scope=students` (Coordinator only) | Summaries, newest first. A student: own meetings. An advisor: meetings they booked and those of currently assigned students. A coordinator: meetings they host. |
 | 8 | `GET /:meetingId` (151) | participants, assigned advisor, coordinators | none | The detail below. |
-| 9 | `GET /follow-ups` (155) | Student | none | `[{ id, meetingId, meetingStartsAt, withName, text, dueDate, status }]` |
+| 9 | `GET /follow-ups` (155, 185) | Student, Advisor, Coordinator | none | `{ assigned: [row], toReview: [row] }`, a row being `{ id, meetingId, meetingStartsAt, withName, text, dueDate, status, note, feedback, submittedAt, linkedMeetingId, linkedMeetingAt, reviewerId }`. `reviewerId` is the person whose open times the discussion of the action is booked from. |
 | 10 | `GET /:meetingId/reschedule-slots` (151) | participants | none | Open times of the same host. |
 | 11 | `POST /:meetingId/cancel` (151) | participants | `{ reason }` (required from the host) | Cancels at once. A time the student gives up reopens; one the host gives up is withdrawn. |
-| 12 | `POST /:meetingId/change-requests` (151) | participants | `{ type: "RESCHEDULE", slotId, mode? }` or `{ type: "SWITCH", mode, location? }` | `201`. One pending request at a time; a reschedule holds the new time. |
-| 13 | `POST /:meetingId/change-requests/decision` (151) | the other participant | `{ decision: "accept" \| "decline", location? }` | Applies or drops the request. The host gives the location when a switch to in person has none. |
-| 14 | `DELETE /:meetingId/change-requests` (151) | the requester | none | Withdraws the request and frees the held time. |
-| 15 | `PUT /:meetingId/record` (154) | the host | `{ attendance: "Attended" \| "No-show" \| null, notes, followUps: [{ id?, text, dueDate, status: "Open" \| "Done" }] }` | From the start time, not when cancelled. New follow-ups notify the guest in app. |
-| 16 | `GET /:meetingId/calendar.ics` (153) | participants | none | `text/calendar` attachment with the caller's reminders as alarms; `METHOD:CANCEL` for a cancelled meeting. |
+| 12 | `POST /:meetingId/change-requests` (151) | participants | `{ type: "RESCHEDULE", slotId, mode? }` or `{ type: "SWITCH", mode }` | `201`. Takes effect at once and notifies the other person. A reschedule reopens the old time, or withdraws it when the host moved the meeting. A switch needs a time published with both modes, otherwise `409`; in person uses the office of the time. `409` also when the time is taken or online is not available. |
+| 13 | `PUT /:meetingId/record` (154) | the host | `{ attendance: "Attended" \| "No-show" \| null, notes, followUps: [{ id?, text, dueDate }] }` | From the start time, not when cancelled. New follow-ups notify the guest in app. |
+| 14 | `POST /:meetingId/follow-ups/:followUpId/submit` (184, 189) | whoever it was assigned to | `{ note? }` | The meeting detail. `409` unless the action is `Open` or `Needs Meeting`. |
+| 15 | `POST /:meetingId/follow-ups/:followUpId/review` (186-188) | the student's current advisor, or the coordinator host | `{ decision: "accept" \| "reject" \| "meeting", feedback?, nextText?, nextDueDate? }` | The meeting detail. `reject` needs `nextText`. `accept` and `reject` from `Open`, `Under Review` or `Needs Meeting`; `meeting` from `Open` or `Under Review`; otherwise `409`. |
+| 17 | `GET /:meetingId/calendar.ics` (153) | participants | none | `text/calendar` attachment with the caller's reminders as alarms; `METHOD:CANCEL` for a cancelled meeting. |
+| 17a | `GET /calendar.ics` (153) | Advisor, Coordinator | none | `text/calendar` attachment with all the caller's upcoming meetings, hosted and booked; `409` when there are none. |
 
 Changes (11–14) need a `Scheduled` meeting that has not started.
 
-**Summary**: `{ id, startsAt, endsAt, mode, location, reason, status, displayStatus, host: { id, name, role }, guest: { id, name, role, studentId }, withName, changePending, needsMyAnswer }`. `status` is `Scheduled` or `Cancelled`; `displayStatus` is `Scheduled`, `Awaiting record`, `Attended`, `No-show` or `Cancelled`.
+**Summary**: `{ id, startsAt, endsAt, mode, location, reason, status, displayStatus, host: { id, name, role }, guest: { id, name, role, studentId }, withName }`. `status` is `Scheduled` or `Cancelled`; `displayStatus` is `Scheduled`, `Awaiting record`, `Attended`, `No-show` or `Cancelled`.
 
-**Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `changeRequest` (`{ type, requestedByName, requestedByMe, startsAt, endsAt, mode, location, needsLocation }` or `null`), `switchOption` (`{ mode, available, needsLocation }` or `null`), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRequestChange, canDecide, canWithdrawRequest, canRecord, canSeeNotes`).
+**Detail** adds: `timezone, meetLink, meetStatus` (`None`, `Pending`, `Ready`), `cancelledByName, cancelReason`, `switchOption` (`{ mode, available, reason }`, or `null` when the meeting cannot be changed or its time offers one mode only), `attendance`, `notes` (absent for students), `followUps`, `history`, `permissions` (`isHost, isParticipant, canChange, canRecord, canSubmitFollowUps, canReviewFollowUps, canSeeNotes`).
 
-## Reminder preferences (152)
+## Reminder preferences (152, 190)
 
 | # | Method and path | Input | Returns |
 | :-- | :--- | :--- | :--- |
-| 17 | `GET /reminder-preferences` | none | `{ minutes, limits: { min: 5, max: 10080, count: 5 } }`; default `[1440, 60]`. |
-| 18 | `PUT /reminder-preferences` | `{ minutes: [..] }` whole numbers from 5 to 10080, at most 5; `[]` turns reminders off | As above. Upcoming calendar events are updated. |
+| 18 | `GET /reminder-preferences` | none | `{ minutes, limits: { min: 5, max: 10080, count: 5 }, followUpDays, followUpLimits: { min: 1, max: 30, count: 5 }, followUpTime }`; default `[1440, 60]`, `[1]` and `"09:00"`. |
+| 19 | `PUT /reminder-preferences` | `{ minutes?: [..], followUpDays?: [..], followUpTime?: "HH:mm" }`, at least one; whole numbers, minutes 5 to 10080, days 1 to 30, at most 5 of each; `[]` turns that kind off, anything left out stays as it was | As above. Upcoming calendar events are updated when `minutes` is sent. |
 
 ## Timed jobs
 
-`meetingReminderService` runs once a minute (not in tests): cancels upcoming meetings made invalid by a deactivation, a removed advisor or a reassignment; expires unanswered change requests; retries failed calendar updates (up to 5 times); sends due reminders once each.
+`meetingReminderService` runs once a minute (not in tests): cancels upcoming meetings made invalid by a deactivation, a removed advisor or a reassignment; closes change requests left from when changes waited for approval; retries failed calendar updates (up to 5 times); sends due meeting reminders once each, and follow-up reminders at each person's chosen time (university time) on the chosen days before the due date: to the person assigned while `Open` or `Needs Meeting`, to the reviewer while `Under Review`.
 
 ## Notifications
 
-Type `MEETING`: booked, cancelled, change requested, accepted, declined, withdrawn or expired, and reminders go in app and by email (template `MEETING_NOTICE`); new follow-up actions go in app only.
+Type `MEETING`: booked, cancelled, rescheduled, mode switched, and meeting and follow-up reminders go in app and by email (template `MEETING_NOTICE`); new follow-up actions, submissions and acceptances go in app only; a rejection or a request to meet also goes by email.

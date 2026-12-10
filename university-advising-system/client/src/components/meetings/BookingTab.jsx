@@ -4,11 +4,15 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Table from '../common/Table/Table';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
+import { CalendarPlusIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
 import { MODE_LABELS, formatDay, formatRange, formatWhen, modesText } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
+import UpcomingMeetings, { useUpcomingMeetings } from './UpcomingMeetings';
+
+const modeText = (slot, value) => `${MODE_LABELS[value]} (${value === 'in_person' ? slot.location : 'Google Meet'})`;
 
 function BookDialog({ slot, onClose, onBooked, onStale }) {
   const [mode, setMode] = useState(slot.modes.length === 1 ? slot.modes[0] : '');
@@ -32,7 +36,9 @@ function BookDialog({ slot, onClose, onBooked, onStale }) {
     <ConfirmDialog
       idPrefix="book-meeting"
       title={`Book a meeting with ${slot.host.name}?`}
-      description={formatWhen(slot.startsAt, slot.endsAt)}
+      description={slot.modes.length === 1
+        ? `${formatWhen(slot.startsAt, slot.endsAt)} · ${modeText(slot, slot.modes[0])}`
+        : formatWhen(slot.startsAt, slot.endsAt)}
       confirmLabel="Book Meeting"
       busy={busy}
       confirmDisabled={!mode || !reason.trim()}
@@ -41,15 +47,17 @@ function BookDialog({ slot, onClose, onBooked, onStale }) {
       onConfirm={book}
     >
       <div className="meetings-form">
-        <div className="confirm-dialog__group" role="radiogroup" aria-label="Mode">
-          <span className="confirm-dialog__label">Mode</span>
-          {slot.modes.map((value) => (
-            <label key={value} className="confirm-dialog__option">
-              <input type="radio" name="book-mode" checked={mode === value} onChange={() => setMode(value)} />
-              <span>{value === 'in_person' ? `${MODE_LABELS[value]} (${slot.location})` : `${MODE_LABELS[value]} (Google Meet)`}</span>
-            </label>
-          ))}
-        </div>
+        {slot.modes.length > 1 && (
+          <div className="confirm-dialog__group" role="radiogroup" aria-label="Mode">
+            <span className="confirm-dialog__label">Mode</span>
+            {slot.modes.map((value) => (
+              <label key={value} className="confirm-dialog__option">
+                <input type="radio" name="book-mode" checked={mode === value} onChange={() => setMode(value)} />
+                <span>{modeText(slot, value)}</span>
+              </label>
+            ))}
+          </div>
+        )}
         <label className="meetings-field">
           Reason for the meeting
           <textarea value={reason} maxLength={500} placeholder="e.g. Choosing electives for next term" onChange={(event) => setReason(event.target.value)} />
@@ -64,15 +72,19 @@ export default function BookingTab({ basePath, role }) {
   const { showSuccess } = useToast();
   const { data, setData, error, reload } = useLoad(meetingService.getAvailableSlots, 'The open times could not be loaded.');
   const [booking, setBooking] = useState(null);
+  const upcoming = useUpcomingMeetings();
 
   if (!data) return <LoadState error={error} reload={reload} label="open times" />;
 
   if (!data.hasHost) {
     return (
-      <div className="meetings__empty">
-        <p>{role === 'student' ? 'You have no assigned advisor yet, so there is nobody to book.' : 'There is no active coordinator to book.'}</p>
-        <button type="button" className="btn btn--outline" onClick={() => navigate(`${basePath}/notifications`)}>View Notifications</button>
-      </div>
+      <>
+        <UpcomingMeetings upcoming={upcoming} basePath={basePath} />
+        <div className="meetings__empty">
+          <p>{role === 'student' ? 'You have no assigned advisor yet, so there is nobody to book.' : 'There is no active coordinator to book.'}</p>
+          <button type="button" className="btn meetings__primary" onClick={() => navigate(`${basePath}/notifications`)}>View Notifications</button>
+        </div>
+      </>
     );
   }
 
@@ -92,7 +104,11 @@ export default function BookingTab({ basePath, role }) {
       key: 'actions',
       title: 'Actions',
       nowrap: true,
-      render: (_, slot) => <button type="button" className="btn btn--outline btn--sm" onClick={() => setBooking(slot)}>Book</button>,
+      render: (_, slot) => (
+        <button type="button" className="icon-btn" title="Book" aria-label={`Book the time on ${formatWhen(slot.startsAt, slot.endsAt)}`} onClick={() => setBooking(slot)}>
+          <CalendarPlusIcon />
+        </button>
+      ),
     },
   ];
 
@@ -100,15 +116,19 @@ export default function BookingTab({ basePath, role }) {
 
   return (
     <>
-      <Table
-        columns={columns}
-        data={data.slots}
-        emptyMessage={role === 'student'
-          ? 'Your advisor has no open times right now. You will find new times here once they are published.'
-          : 'No coordinator has open times right now.'}
-        onRowClick={setBooking}
-        rowTitle="Book this time"
-      />
+      <UpcomingMeetings upcoming={upcoming} basePath={basePath} />
+      <section className="meetings__section" aria-label="Open times">
+        {upcoming.meetings.length > 0 && <h3 className="meetings__heading">Open times</h3>}
+        <Table
+          columns={columns}
+          data={data.slots}
+          emptyMessage={role === 'student'
+            ? 'Your advisor has no open times right now. You will find new times here once they are published.'
+            : 'No coordinator has open times right now.'}
+          onRowClick={setBooking}
+          rowTitle="Book this time"
+        />
+      </section>
       {booking && <BookDialog slot={booking} onClose={() => setBooking(null)} onBooked={booked} onStale={refreshQuietly} />}
     </>
   );

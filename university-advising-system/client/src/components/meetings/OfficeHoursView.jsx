@@ -1,6 +1,6 @@
 // Requirements: 149, 150, 154, 155 — the Office Hours page of students, advisors and coordinators
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import MessageSlot from '../common/Toast/MessageSlot';
 import AvailabilityTab from './AvailabilityTab';
@@ -18,13 +18,15 @@ const TABS = {
     ['follow-ups', 'Follow-up Actions', FollowUpsTab],
   ],
   advisor: [
-    ['meetings', 'Meetings', MeetingsTab],
+    ['book', 'Book a Meeting', BookingTab],
+    ['meetings', 'My Meetings', MeetingsTab],
+    ['follow-ups', 'Follow-up Actions', FollowUpsTab],
     ['availability', 'My Availability', AvailabilityTab],
-    ['book', 'Book a Coordinator', BookingTab],
   ],
   coordinator: [
-    ['meetings', 'My Meetings', MeetingsTab],
     ['availability', 'My Availability', AvailabilityTab],
+    ['meetings', 'My Meetings', MeetingsTab],
+    ['follow-ups', 'Follow-up Actions', FollowUpsTab],
     ['students', 'Advising Meetings', (props) => <MeetingsTab {...props} scope="students" />],
   ],
 };
@@ -34,24 +36,30 @@ export default function OfficeHoursView({ role }) {
   const tabs = TABS[role];
   const [key, , Panel] = tabs.find(([id]) => id === params.get('tab')) || tabs[0];
 
+  // A tab puts its main button on the tab row, so the content starts right below it.
+  const [actionsSlot, setActionsSlot] = useState(null);
+
   return (
     <div className="acct-page meetings">
-      <div className="acct-tabs" role="tablist" aria-label="Office hours sections">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={id === key}
-            className={`acct-tab${id === key ? ' is-active' : ''}`}
-            onClick={() => setParams({ tab: id }, { replace: true })}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="meetings__tabbar">
+        <div className="acct-tabs" role="tablist" aria-label="Office hours sections">
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={id === key}
+              className={`acct-tab${id === key ? ' is-active' : ''}`}
+              onClick={() => setParams({ tab: id }, { replace: true })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="meetings__tabactions" ref={setActionsSlot} />
       </div>
       <MessageSlot inline />
-      <Panel key={key} basePath={`/${role}`} role={role} />
+      <Panel key={key} basePath={`/${role}`} role={role} actionsSlot={actionsSlot} />
     </div>
   );
 }

@@ -474,19 +474,16 @@ const meetingCancelled = ({ name, when, reason }) =>
   build(TYPE.MEETING, EVENT.CANCELLED, 'Meeting cancelled',
     `The meeting with ${name} on ${when} was cancelled.${reason ? ` Reason: ${reason}` : ''}`);
 
-const meetingChangeRequested = ({ name, when, change }) =>
-  build(TYPE.MEETING, EVENT.CHANGE_REQUESTED, 'A meeting change needs your answer',
-    `${name} asks to ${change}, for your meeting on ${when}. Accept or decline it on the meeting page.`);
+const meetingRescheduled = ({ name, previous, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.RESCHEDULED, 'Meeting rescheduled',
+    `${name} moved your meeting of ${previous}. It is now ${mode} on ${when}. ${where}`);
 
-const meetingChangeAccepted = ({ name, when, mode, where }) =>
-  build(TYPE.MEETING, EVENT.ACCEPTED, 'Meeting changed', `${name} accepted the change. Your meeting is now ${mode} on ${when}. ${where}`);
+const meetingModeSwitched = ({ name, when, mode, where }) =>
+  build(TYPE.MEETING, EVENT.SWITCHED, 'Meeting mode switched', `${name} switched your meeting on ${when} to ${mode}. ${where}`);
 
-const meetingChangeDeclined = ({ name, when }) =>
-  build(TYPE.MEETING, EVENT.DECLINED, 'Meeting change declined', `${name} declined the change. Your meeting on ${when} stays as it was.`);
-
-const meetingChangeClosed = ({ name, when, reason }) =>
+const meetingChangeClosed = ({ name, when }) =>
   build(TYPE.MEETING, EVENT.WITHDRAWN, 'Meeting change closed',
-    `The requested change to your meeting with ${name} on ${when} ${reason}. The meeting stays as it was.`);
+    `Changes no longer wait for approval, so your pending request about your meeting with ${name} on ${when} was closed. The meeting stays as it was.`);
 
 const meetingReminder = ({ name, when, mode, where }) =>
   build(TYPE.MEETING, EVENT.REMINDER, 'Meeting reminder', `Reminder: your ${mode} meeting with ${name} is on ${when}. ${where}`);
@@ -494,6 +491,30 @@ const meetingReminder = ({ name, when, mode, where }) =>
 const meetingFollowUps = ({ name, when, count }) =>
   build(TYPE.MEETING, EVENT.FOLLOW_UP, 'New follow-up actions',
     `${name} added ${count} follow-up ${count === 1 ? 'action' : 'actions'} from your meeting on ${when}.`);
+
+const followUpSubmitted = ({ name, text }) =>
+  build(TYPE.MEETING, EVENT.FOLLOW_UP_SUBMITTED, 'Follow-up submitted for review', `${name} submitted "${text}".`);
+
+
+// Req. 190 — the wording depends on whose turn it is.
+const FOLLOW_UP_REMINDERS = {
+  Open: (name, text, due) => `Reminder: "${text}" from ${name} is due on ${due}.`,
+  'Needs Meeting': (name, text, due) => `Reminder: "${text}" is due on ${due}. Book a meeting with ${name} to discuss it.`,
+  'Under Review': (name, text, due) => `Reminder: ${name} submitted "${text}", due on ${due}. It is waiting for your review.`,
+};
+const followUpReminder = ({ name, text, due, status }) =>
+  build(TYPE.MEETING, EVENT.REMINDER, 'Follow-up reminder', FOLLOW_UP_REMINDERS[status](name, text, due));
+
+const REVIEWS = {
+  accept: ['Follow-up completed', (name, text) => `${name} accepted "${text}".`],
+  reject: ['Follow-up rejected', (name, text, next) => `${name} rejected "${text}" and asked instead: "${next}".`],
+  meeting: ['Follow-up needs a meeting', (name, text) => `${name} wants to discuss "${text}". Book one of their open times.`],
+};
+
+const followUpReviewed = ({ name, text, decision, next, feedback }) => {
+  const [title, message] = REVIEWS[decision];
+  return build(TYPE.MEETING, EVENT.FOLLOW_UP_REVIEWED, title, `${message(name, text, next)}${feedback ? ` Feedback: ${feedback}` : ''}`);
+};
 
 // ── Exam schedules (Reqs. 179, 180, 183) ──────────────────────────────────────
 
@@ -639,12 +660,14 @@ module.exports = {
   meetingBooked,
   meetingBookingConfirmed,
   meetingCancelled,
-  meetingChangeRequested,
-  meetingChangeAccepted,
-  meetingChangeDeclined,
+  meetingRescheduled,
+  meetingModeSwitched,
   meetingChangeClosed,
   meetingReminder,
+  followUpReminder,
   meetingFollowUps,
+  followUpSubmitted,
+  followUpReviewed,
   summerVotingOpened,
   summerVotingReminder,
   summerVotingEndedAdmin,

@@ -68,6 +68,7 @@ function getPageTitle(pathname, search = '') {
   if (pathname === '/coordinator/dashboard') return 'Dashboard';
   if (pathname === '/coordinator/calendar') return 'Calendar Sync';
   if (pathname === '/coordinator/office-hours') return 'Office Hours';
+  if (/^\/coordinator\/office-hours\/[^/]+\/reschedule$/.test(pathname)) return 'Reschedule';
   if (pathname.startsWith('/coordinator/office-hours/')) return 'Meeting Details';
   if (pathname === '/coordinator/profile') return 'My Profile';
   if (pathname === '/coordinator/students') return 'Students';
@@ -166,6 +167,7 @@ const coordinatorShellConfig = {
         ? `/coordinator/extra-hours-financials?record=${recordId}`
         : '/coordinator/extra-hours-financials');
     } else if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) navigate('/coordinator/activity');
+    else if (/^\/coordinator\/office-hours\/[^/]+\/reschedule$/.test(pathname)) navigate(pathname.replace(/\/reschedule$/, ''));
     else if (/^\/coordinator\/office-hours\/[^/]+$/.test(pathname)) navigate('/coordinator/office-hours');
     else if (studentSub) navigate(`/coordinator/students/${studentSub[1]}`);
     else if (/^\/coordinator\/students\/[^/]+$/.test(pathname)) navigate('/coordinator/students');

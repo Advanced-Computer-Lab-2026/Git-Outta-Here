@@ -12,7 +12,7 @@ const MAX_ATTEMPTS = 5;
 /** Req. 152 — minutes before a meeting at which this person wants to be reminded. */
 async function reminderMinutes(userId) {
   const preference = await ReminderPreference.findOne({ user: userId }).lean();
-  return preference ? preference.minutes : DEFAULT_REMINDERS;
+  return preference?.minutes ?? DEFAULT_REMINDERS;
 }
 
 /** The sentence that says how to attend. */
@@ -166,10 +166,29 @@ async function removeUserEvents(userId) {
 
 /** Req. 153 — a calendar file for one meeting, with the participant's reminder times. Works with no Google account. */
 async function buildIcs(meeting, userId) {
+  const method = meeting.status === 'Cancelled' ? 'CANCEL' : 'PUBLISH';
+  return {
+    filename: `meeting-${meeting.startsAt.toISOString().slice(0, 10)}.ics`,
+    ics: icsFile([await icsEvent(meeting, userId)], method),
+  };
+}
+
+/** Req. 153 — one file with several meetings. */
+async function buildIcsOfAll(meetings, userId) {
+  const events = await Promise.all(meetings.map((meeting) => icsEvent(meeting, userId)));
+  return { filename: 'upcoming-meetings.ics', ics: icsFile(events, 'PUBLISH') };
+}
+
+function icsFile(events, method) {
+  return calendarService.buildIcsCalendar(events, { timezone: rules.TIMEZONE, calendarName: 'Advising meetings', method });
+}
+
+/** One meeting as a calendar file entry, with the participant's reminder times as alarms. */
+async function icsEvent(meeting, userId) {
   const names = await people(meeting);
   const other = String(userId) === String(meeting.host) ? names.guest : names.host;
   const cancelled = meeting.status === 'Cancelled';
-  const event = {
+  return {
     uid: `meeting-${meeting._id}`,
     summary: `Meeting with ${other.fullName || 'the other participant'}`,
     description: description(meeting),
@@ -181,14 +200,9 @@ async function buildIcs(meeting, userId) {
     cancelled,
     alarmMinutes: cancelled ? [] : await reminderMinutes(userId),
   };
-  return {
-    filename: `meeting-${meeting.startsAt.toISOString().slice(0, 10)}.ics`,
-    ics: calendarService.buildIcsCalendar([event], {
-      timezone: rules.TIMEZONE, calendarName: 'Advising meetings', method: cancelled ? 'CANCEL' : 'PUBLISH',
-    }),
-  };
 }
 
 module.exports = {
   DEFAULT_REMINDERS, reminderMinutes, whereText, syncMeeting, retryPending, syncUserMeetings, removeUserEvents, buildIcs,
+  buildIcsOfAll,
 };

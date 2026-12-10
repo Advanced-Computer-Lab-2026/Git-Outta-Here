@@ -23,11 +23,18 @@ const ChangeRequestSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Req. 154 — a follow-up action for the person who booked the meeting.
+// Req. 154 — a follow-up action for the person who booked the meeting. Reqs. 184–188: submitted, then reviewed.
 const FollowUpSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true, maxlength: 500 },
   dueDate: { type: String, default: null }, // 'YYYY-MM-DD'
   status: { type: String, enum: FOLLOW_UP_STATUSES, default: 'Open' },
+  note: { type: String, default: '' }, // from whoever submitted it
+  submittedAt: { type: Date, default: null },
+  feedback: { type: String, default: '' }, // from the reviewer
+  reviewedAt: { type: Date, default: null },
+  linkedMeeting: { type: mongoose.Schema.Types.ObjectId, ref: 'Meeting', default: null }, // Req. 189 — its discussion
+  // Req. 190 — reminders already sent, so each goes out once per person and due date.
+  reminders: { type: [{ _id: false, user: mongoose.Schema.Types.ObjectId, days: Number, dueDate: String }], default: [] },
 });
 
 const MeetingSchema = new mongoose.Schema(
@@ -46,6 +53,7 @@ const MeetingSchema = new mongoose.Schema(
     location: { type: String, default: '' },
     reason: { type: String, required: true, trim: true, maxlength: 500 },
     status: { type: String, enum: MEETING_STATUSES, default: 'Scheduled' },
+    // Only set on meetings saved when changes waited for approval; the meeting jobs clear it.
     changeRequest: { type: ChangeRequestSchema, default: null },
 
     cancelledBy: ref('User', { default: null }),
