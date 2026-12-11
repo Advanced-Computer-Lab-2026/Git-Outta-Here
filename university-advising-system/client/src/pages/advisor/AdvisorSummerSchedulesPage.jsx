@@ -8,7 +8,7 @@ import { errorMessage, summerService } from '../../services/summerService';
 import { useSessionState } from '../../hooks/useSessionState';
 import { daysAndTimes } from '../../utils/summerFormat';
 import '../administrator/adminUsers.css';
-import '../../pages/student/studentSummer.css'; // 👈 Import the student CSS for the dark button style
+import '../../pages/student/studentSummer.css';
 
 export default function AdvisorSummerSchedulesPage() {
   const { showSuccess } = useToast();
@@ -20,7 +20,6 @@ export default function AdvisorSummerSchedulesPage() {
   const [confirming, setConfirming] = useState(null); 
   const [dialogError, setDialogError] = useState('');
 
-  // Search state preserved across navigation
   const [search, setSearch] = useSessionState('advisor:summer:schedules:search', '');
 
   const load = useCallback(async () => {
@@ -56,7 +55,6 @@ export default function AdvisorSummerSchedulesPage() {
     }
   };
 
-  // Filter logic based on search
   const visibleStudents = useMemo(() => {
     if (!data?.students) return [];
     const term = search.trim().toLowerCase();
@@ -77,8 +75,14 @@ export default function AdvisorSummerSchedulesPage() {
   );
   if (!data || !data.term) return <div className="admin-users__loading">No Summer term is currently active.</div>;
 
-  // 👇 NEW: Check if registration has ended
+  // 👇 Check both registration deadline and term finalization
   const registrationClosed = data.term.registrationClosed;
+  const termFinalized = Boolean(data.term.finalizedAt);
+  const canFinalize = registrationClosed && termFinalized;
+
+  let disabledReason = '';
+  if (!registrationClosed) disabledReason = "You can only finalize schedules after the registration deadline has passed.";
+  else if (!termFinalized) disabledReason = "The Coordinator must finalize the Summer offerings before schedules can be finalized.";
 
   const columns = [
     {
@@ -125,9 +129,9 @@ export default function AdvisorSummerSchedulesPage() {
         student.finalized ? '—' : (
           <button
             type="button"
-            className="btn btn--sm student-summer__btn-dark" // 👈 Same style as student page
-            disabled={finalizingId === student.id || !registrationClosed}
-            title={!registrationClosed ? "You can only finalize schedules after the registration deadline has passed." : ""}
+            className="btn btn--sm student-summer__btn-dark"
+            disabled={finalizingId === student.id || !canFinalize}
+            title={!canFinalize ? disabledReason : ""}
             onClick={() => { setDialogError(''); setConfirming(student); }}
           >
             Finalize
@@ -139,7 +143,6 @@ export default function AdvisorSummerSchedulesPage() {
 
   return (
     <div className="admin-users">
-      {/* --- Filter Bar --- */}
       <section className="slot-requests__filters filter-bar" aria-label="Summer schedule filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="summer-schedule-search">Search</label>
