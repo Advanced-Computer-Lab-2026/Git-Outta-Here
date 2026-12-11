@@ -2,9 +2,16 @@
   {
     "studentId": "64-10001",
     "studentEmail": "ahmed.ali@student.guc.edu.eg",
-    "balance": 0,
+    "balance": 12000,
     "status": "ACTIVE",
-    "transactions": []
+    "transactions": [
+      {
+        "amount": 12000,
+        "type": "refund",
+        "resultingBalance": 12000,
+        "date": "2026-12-11T10:00:00.000Z"
+      }
+    ]
   },
   {
     "studentId": "64-10002",
