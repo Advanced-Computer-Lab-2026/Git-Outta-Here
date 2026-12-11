@@ -9,6 +9,7 @@ import { PenIcon, PlusIcon, TrashIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
+import advisorFeedbackService from '../../services/advisorFeedbackService';
 import { FOLLOW_UP_TONES, formParts, formatDay } from '../../utils/meetingFormat';
 import FollowUpDialog, { FollowUpDetails, followUpButtons } from './FollowUpActions';
 
@@ -17,10 +18,11 @@ const OWN_ICONS = [['edit', 'Edit', PenIcon], ['remove', 'Remove', TrashIcon]];
 const toPayload = (list) => list.map(({ id, text, dueDate }) => ({ id, text, dueDate }));
 
 /** The host records attendance and notes. Attendance is final once saved, so setting it is confirmed first. */
-function RecordForm({ meeting, onSaved }) {
+function RecordForm({ meeting, report, onSaved, onReportSaved }) {
   const { showSuccess, showError } = useToast();
   const [attendance, setAttendance] = useState(meeting.attendance || '');
-  const [notes, setNotes] = useState(meeting.notes || '');
+  // On a Report meeting (advisor feedback) the notes are the meeting's outcome, which the other person sees
+  const [notes, setNotes] = useState(meeting.notes || report?.outcome || '');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const locked = Boolean(meeting.attendance);
@@ -30,6 +32,12 @@ function RecordForm({ meeting, onSaved }) {
     setBusy(true);
     try {
       const saved = await meetingService.saveRecord(meeting.id, { attendance: attendance || null, notes, followUps: toPayload(meeting.followUps) });
+      const started = new Date(meeting.startsAt).getTime() <= Date.now();
+      // Only a meeting that took place has an outcome: a No-show keeps the text as notes and the request stays open
+      if (report && started && attendance === 'Attended' && notes.trim() && notes.trim() !== (report.outcome || '')) {
+        await advisorFeedbackService.recordOutcome(report.id, notes.trim());
+        await onReportSaved?.();
+      }
       showSuccess('The meeting record was saved.', 'Saved');
       onSaved(saved);
     } catch (err) {
@@ -60,8 +68,9 @@ function RecordForm({ meeting, onSaved }) {
         {locked && <p className="meetings__note">Attendance cannot be changed once saved.</p>}
       </div>
       <label className="meetings-field">
-        Notes
-        <textarea value={notes} maxLength={4000} placeholder="e.g. Reviewed the study plan and the elective options" onChange={(event) => setNotes(event.target.value)} />
+        {report ? 'Outcome' : 'Notes'}
+        {report && <span className="meetings__note">Saved as the outcome when Attendance is Attended.</span>}
+        <textarea value={notes} maxLength={report ? 2000 : 4000} placeholder={report ? 'e.g. Agreed to reply to students within two working days' : 'e.g. Reviewed the study plan and the elective options'} onChange={(event) => setNotes(event.target.value)} />
       </label>
       <div className="meetings__buttons">
         <button type="button" className="btn meetings__primary" disabled={busy || !changed} onClick={() => (!locked && attendance ? setConfirming(true) : save())}>
@@ -84,8 +93,8 @@ function RecordForm({ meeting, onSaved }) {
 }
 
 /** The host writes the record; other staff read it. */
-export function MeetingRecord({ meeting, onSaved }) {
-  if (meeting.permissions.canRecord) return <RecordForm meeting={meeting} onSaved={onSaved} />;
+export function MeetingRecord({ meeting, report, onSaved, onReportSaved }) {
+  if (meeting.permissions.canRecord) return <RecordForm meeting={meeting} report={report} onSaved={onSaved} onReportSaved={onReportSaved} />;
   return <p className="meetings__text">{meeting.notes || 'No notes.'}</p>;
 }
 

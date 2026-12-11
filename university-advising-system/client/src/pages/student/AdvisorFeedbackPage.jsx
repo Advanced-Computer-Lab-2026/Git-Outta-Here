@@ -1,8 +1,10 @@
 // Requirements: 158 (rate the advisor once per term) and 159 (report a problem)
-// Journey: the first card shows the student's advisor and two choices (Rate, Report a problem).
+// Journey: the first card shows the student's advisor and two tabs (Rate Your Advisor, Reports).
 // The chosen one opens in its own card below; nothing opens until the student picks.
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
+import Table from '../../components/common/Table/Table';
+import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import advisorFeedbackService, {
   CRITERIA, PROBLEM_CATEGORIES, categoryLabel, formatDate, formatDateTime, errorMessage,
 } from '../../services/advisorFeedbackService';
@@ -49,7 +51,7 @@ export default function AdvisorFeedbackPage({ service = advisorFeedbackService }
 
   const options = [
     { key: 'rate', title: 'Rate Your Advisor', text: 'Score four points from 1 to 5. Anonymous, once per term.' },
-    { key: 'report', title: 'Report A Problem', text: 'Something went wrong and needs follow-up.' },
+    { key: 'report', title: 'Reports', text: 'Reports you sent, and a new report when something went wrong.' },
   ];
 
   return (
@@ -114,10 +116,9 @@ function RateCard({ data, service, onSent }) {
   };
 
   return (
-    <section className="af-card af-card--rate" aria-labelledby="af-rate-title">
+    <section className="af-card af-card--rate" aria-label="Rate Your Advisor">
       <div className="af-card__head">
         <div>
-          <h2 className="af-card__title" id="af-rate-title">Rate Your Advisor</h2>
           <p className="af-card__sub">
             Your advisor only sees averages, never your name. You cannot change it after you submit.
             {term?.advisingDeadline && rating.open && !rating.submittedAt ? ` Open until ${formatDate(term.advisingDeadline)}.` : ''}
@@ -189,88 +190,98 @@ function RateCard({ data, service, onSent }) {
   );
 }
 
-// A problem report: a short form, then the reports the student already sent.
+// Reports (req. 159): the reports the student already sent, as a table, and a + button that opens the report form in a dialog.
+const PlusIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M12 5v14" />
+    <path d="M5 12h14" />
+  </svg>
+);
+
+const reportColumns = [
+  { key: 'category', width: '22%', title: 'Problem', nowrap: true, render: (v) => categoryLabel(v) },
+  { key: 'description', width: '60%', title: 'Description', nowrap: true, render: (v) => <span title={v}>{v}</span> },
+  { key: 'createdAt', width: '18%', title: 'Date', nowrap: true, render: (v) => formatDate(v) },
+];
+
 function ReportCard({ items = [], service, onSent }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="af-card" aria-label="Reports">
+      <div className="af-card__head">
+        <div>
+          <p className="af-card__sub">The Coordinator reviews every report and may contact you or meet your advisor. Only the Coordinator sees your name.</p>
+        </div>
+        <button type="button" className="icon-btn" title="Report a problem" aria-label="Report a problem" onClick={() => setOpen(true)}>
+          <PlusIcon />
+        </button>
+      </div>
+      <Table
+        className="af-table"
+        columns={reportColumns}
+        data={items}
+        emptyMessage="You have not reported any problems. Use the + button to report one."
+      />
+      {open && <ReportDialog service={service} onClose={() => setOpen(false)} onSent={async () => { setOpen(false); await onSent(); }} />}
+    </section>
+  );
+}
+
+// The report form: a short, single-step form, so it opens in a dialog (one primary action: Send To Coordinator).
+function ReportDialog({ service, onClose, onSent }) {
   const { showSuccess } = useToast();
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const canSend = description.trim() && category;
+  const canSend = Boolean(description.trim() && category);
 
-  const submit = async (event) => {
-    event.preventDefault();
+  const submit = async () => {
     if (!canSend) return;
     setBusy(true);
     setError('');
     try {
       await service.submitReport({ category, description });
       showSuccess('Your report was sent to the Coordinator.');
-      setCategory('');
-      setDescription('');
       await onSent();
     } catch (err) {
       setError(errorMessage(err, 'Could not send it. Try again.'));
-    } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section className="af-card" aria-labelledby="af-message-title">
-      <div className="af-card__head">
-        <div>
-          <h2 className="af-card__title" id="af-message-title">Report A Problem</h2>
-          <p className="af-card__sub">The Coordinator reviews every report and may contact you or meet your advisor. Only the Coordinator sees your name.</p>
+    <ConfirmDialog
+      idPrefix="af-report"
+      title="Report A Problem"
+      description="Only the Coordinator sees your name."
+      confirmLabel="Send To Coordinator"
+      busy={busy}
+      error={error}
+      confirmDisabled={!canSend}
+      showClose
+      onCancel={onClose}
+      onConfirm={submit}
+    >
+      <div className="confirm-dialog__field af-field">
+        <span className="af-field__label" id="af-cat-label">What went wrong?</span>
+        <div className="af-choice" role="group" aria-labelledby="af-cat-label">
+          {PROBLEM_CATEGORIES.map((c) => (
+            <button key={c.value} type="button" aria-pressed={category === c.value} onClick={() => setCategory(c.value)}>{c.label}</button>
+          ))}
         </div>
       </div>
-
-      <form onSubmit={submit} noValidate className="af-feedback-form">
-        <div className="af-field">
-          <span className="af-field__label" id="af-cat-label">What went wrong?</span>
-          <div className="af-choice" role="group" aria-labelledby="af-cat-label">
-            {PROBLEM_CATEGORIES.map((c) => (
-              <button key={c.value} type="button" aria-pressed={category === c.value} onClick={() => setCategory(c.value)}>{c.label}</button>
-            ))}
-          </div>
-        </div>
-        <div className="af-field">
-          <label htmlFor="af-description">Description</label>
-          <textarea
-            id="af-description"
-            maxLength={2000}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="For example: no reply to two emails about my schedule since 10 November."
-          />
-          <span className="af-field__count">{description.length}/2000</span>
-        </div>
-        {error && <p className="af-error" role="alert">{error}</p>}
-        <div className="af-actions">
-          <button type="submit" className="btn af-btn--olive af-send" disabled={busy || !canSend}>
-            {busy ? 'Sending…' : 'Send To Coordinator'}
-          </button>
-        </div>
-      </form>
-
-      <div className="af-past">
-        <h3 className="af-section-title">Reports You Sent</h3>
-        {items.length === 0 ? (
-          <p className="af-empty">You have not reported any problems.</p>
-        ) : (
-          <ul className="af-list">
-            {items.map((f) => (
-              <li key={f.id}>
-                <span className="af-list__meta">
-                  <span className="af-list__kind af-list__kind--problem">{categoryLabel(f.category)}</span>
-                  <span className="af-list__date">{formatDate(f.createdAt)}</span>
-                </span>
-                <p className="af-list__text">{f.description}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="confirm-dialog__field af-field">
+        <label htmlFor="af-description">Description</label>
+        <textarea
+          id="af-description"
+          maxLength={2000}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="For example: no reply to two emails about my schedule since 10 November."
+        />
+        <span className="af-field__count">{description.length}/2000</span>
       </div>
-    </section>
+    </ConfirmDialog>
   );
 }

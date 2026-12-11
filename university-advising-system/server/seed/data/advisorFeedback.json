@@ -1,5 +1,5 @@
 {
-  "_comment": "Requirements 158-165 demo data. Students and advisors by email; an \"advisor\" email on a rating or report names the advisor it is about when it is not the student's current advisor (a former advisor). Every advisor has 3 or more ratings in Spring 2026 and Winter 2026, except Youssef El-Sherbiny in Winter 2026 (2), so the fewer-than-3 rule still shows once. Ahmed Ali, Fares Medhat, Omar Samy and Adham Ehab (now advised by Youssef El-Sherbiny) have not rated their advisor for Winter 2026, so they can submit one in the demo.",
+  "_comment": "Requirements 158-165 demo data. Students and advisors by email; an \"advisor\" email on a rating or report names the advisor it is about when it is not the student's current advisor (a former advisor). Every advisor has 3 or more ratings in Spring 2026 and Winter 2026, except Youssef El-Sherbiny in Winter 2026 (2), so the fewer-than-3 rule still shows once. Ahmed Ali, Fares Medhat, Omar Samy and Adham Ehab (now advised by Youssef El-Sherbiny) have not rated their advisor for Winter 2026, so they can submit one in the demo. Meetings: the Coordinator asks for a meeting and the advisor or student picks one of the Coordinator's open office hour times. AWAITING_TIME has no time yet; SCHEDULED and COMPLETED meetings are also seeded as booked office hour meetings with the Coordinator. Three Scheduled meetings (1, 7 and 8 Dec 2026) have passed with no outcome yet, so Record outcome shows on Report Meetings. Some completed Report meetings have follow-up actions the Coordinator gave the advisor or student (followUps, due dates in days from today). reopenedSchedules: two of Mina's schedules reopened this term, for the Many schedules reopened flag (Req. 163).",
   "ratings": [
     {
       "student": "ahmed.ali@student.guc.edu.eg",
@@ -299,19 +299,19 @@
       "advisor": "filius.flitwick@guc.edu.eg",
       "term": "Winter 2026",
       "scores": [
-        2,
+        3,
         3,
         4,
         3
       ],
-      "comment": "Helpful once we met, but still hard to reach."
+      "comment": "Helpful once we met, and replied within a few days."
     },
     {
       "student": "lina.adel@student.guc.edu.eg",
       "advisor": "filius.flitwick@guc.edu.eg",
       "term": "Winter 2026",
       "scores": [
-        2,
+        3,
         3,
         3,
         4
@@ -547,6 +547,33 @@
       "reviewed": true
     },
     {
+      "key": "ahmed-advice",
+      "student": "ahmed.ali@student.guc.edu.eg",
+      "term": "Spring 2026",
+      "category": "INCORRECT_ADVICE",
+      "description": "I was told my transfer credits covered MATH 203, but the registrar says I still need to take it.",
+      "createdAt": "2026-04-22T10:20:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "ahmed-unresponsive",
+      "student": "ahmed.ali@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "category": "UNRESPONSIVE",
+      "description": "I asked for a slot change on 4 October and only heard back after the add and drop period had closed.",
+      "createdAt": "2026-10-19T08:40:00.000Z",
+      "reviewed": true
+    },
+    {
+      "key": "ahmed-disrespectful",
+      "student": "ahmed.ali@student.guc.edu.eg",
+      "term": "Winter 2026",
+      "category": "DISRESPECTFUL",
+      "description": "During office hours my questions about the study plan were brushed off in front of other students.",
+      "createdAt": "2026-11-12T12:15:00.000Z",
+      "reviewed": true
+    },
+    {
       "key": "hesham-unresponsive",
       "student": "hesham.sameh@student.guc.edu.eg",
       "term": "Winter 2026",
@@ -567,10 +594,10 @@
     {
       "key": "mariam-alaa-other",
       "student": "mariam.alaa@student.guc.edu.eg",
-      "term": "Winter 2026",
+      "term": "Spring 2026",
       "category": "OTHER",
       "description": "The schedule I was sent had two courses at the same time.",
-      "createdAt": "2026-11-20T14:00:00.000Z",
+      "createdAt": "2026-05-14T14:00:00.000Z",
       "reviewed": true
     },
     {
@@ -601,7 +628,7 @@
       "term": "Spring 2026",
       "scheduledAt": "2026-05-10T10:00:00.000Z",
       "mode": "IN_PERSON",
-      "notes": "Room C7.201",
+      "notes": "To review your advising ratings for this term.",
       "status": "COMPLETED",
       "outcome": "Agreed to answer student emails within two working days and to hold weekly office hours.",
       "completedAt": "2026-05-10T11:00:00.000Z",
@@ -620,9 +647,7 @@
       "participantRole": "ADVISOR",
       "advisor": "nourhan.ahmed@guc.edu.eg",
       "term": "Winter 2026",
-      "scheduledAt": "2026-12-09T10:00:00.000Z",
-      "mode": "ONLINE",
-      "status": "PENDING",
+      "status": "AWAITING_TIME",
       "flagsAtMeeting": [
         {
           "code": "LOW_OVERALL",
@@ -632,16 +657,15 @@
           "code": "LOW_RESPONSIVENESS",
           "value": 2.3
         }
-      ]
+      ],
+      "notes": "Your ratings this term are below the expected level; let us look at them together."
     },
     {
       "participantRole": "STUDENT",
       "report": "hazem-unresponsive",
       "term": "Winter 2026",
-      "scheduledAt": "2026-12-10T11:00:00.000Z",
-      "mode": "IN_PERSON",
-      "notes": "Coordinator office, C3.110",
-      "status": "PENDING"
+      "notes": "To talk about the problem you reported with getting replies from your advisor.",
+      "status": "AWAITING_TIME"
     },
     {
       "participantRole": "ADVISOR",
@@ -650,8 +674,8 @@
       "term": "Winter 2026",
       "scheduledAt": "2026-12-01T12:00:00.000Z",
       "mode": "IN_PERSON",
-      "notes": "",
-      "status": "CONFIRMED"
+      "notes": "To discuss a problem report a student sent about your advising.",
+      "status": "SCHEDULED"
     },
     {
       "participantRole": "ADVISOR",
@@ -662,7 +686,8 @@
       "status": "COMPLETED",
       "outcome": "Agreed to review schedules within three days.",
       "completedAt": "2026-11-30T11:00:00.000Z",
-      "flagsAtMeeting": []
+      "flagsAtMeeting": [],
+      "notes": "Your schedules took longer than usual to send for review this term."
     },
     {
       "participantRole": "ADVISOR",
@@ -673,11 +698,12 @@
       "status": "COMPLETED",
       "outcome": "Went over the lab requirements for each major.",
       "completedAt": "2026-12-02T13:00:00.000Z",
-      "flagsAtMeeting": []
+      "flagsAtMeeting": [],
+      "notes": "Low responsiveness ratings this term."
     },
     {
       "mode": "IN_PERSON",
-      "notes": "Coordinator office, C3.110",
+      "notes": "To review your advising ratings for this term.",
       "outcome": "Reviewed the elective rules together; Mina will double-check prerequisite advice before sending schedules.",
       "participantRole": "ADVISOR",
       "advisor": "mina.abdelmassih@guc.edu.eg",
@@ -688,38 +714,43 @@
     },
     {
       "mode": "ONLINE",
-      "notes": "Agenda: the CSEN 501 advice",
+      "notes": "To talk about the advice you reported as incorrect.",
       "outcome": "",
       "participantRole": "STUDENT",
       "report": "fares-advice",
       "term": "Winter 2026",
       "scheduledAt": "2026-12-16T11:00:00.000Z",
-      "status": "CONFIRMED"
+      "status": "SCHEDULED"
     },
     {
-      "mode": "IN_PERSON",
-      "notes": "Coordinator office, C3.110",
+      "notes": "To discuss a problem report about slow replies to students.",
       "outcome": "",
       "participantRole": "ADVISOR",
       "report": "hesham-unresponsive",
       "term": "Winter 2026",
-      "scheduledAt": "2026-12-18T09:30:00.000Z",
-      "status": "PENDING"
+      "status": "AWAITING_TIME"
     },
     {
       "mode": "ONLINE",
-      "notes": "Agenda: whether to keep the course",
+      "notes": "To talk about the advice you reported as incorrect.",
       "outcome": "Nour keeps the course; the Coordinator confirmed it is needed this term.",
       "participantRole": "STUDENT",
       "report": "nour-advice",
       "term": "Winter 2026",
       "scheduledAt": "2026-11-05T13:00:00.000Z",
       "status": "COMPLETED",
-      "completedAt": "2026-11-05T13:30:00.000Z"
+      "completedAt": "2026-11-05T13:30:00.000Z",
+      "followUps": [
+        {
+          "text": "Confirm the course is on your schedule after add and drop",
+          "dueInDays": -20,
+          "status": "Completed"
+        }
+      ]
     },
     {
       "mode": "IN_PERSON",
-      "notes": "Room C7.201",
+      "notes": "To review your advising ratings for this term.",
       "outcome": "Went over reply times; Youssef will answer within two working days.",
       "participantRole": "ADVISOR",
       "advisor": "youssef.elsherbiny@guc.edu.eg",
@@ -729,7 +760,7 @@
       "completedAt": "2026-05-20T10:30:00.000Z",
       "flagsAtMeeting": [
         {
-          "code": "UNREVIEWED_PROBLEMS",
+          "code": "MANY_REPORTS",
           "value": 2
         }
       ]
@@ -737,7 +768,7 @@
     {
       "participantRole": "ADVISOR",
       "mode": "IN_PERSON",
-      "notes": "Room C7.201",
+      "notes": "To review your advising ratings for this term.",
       "status": "COMPLETED",
       "advisor": "kirollos.emad@guc.edu.eg",
       "term": "Spring 2026",
@@ -758,7 +789,7 @@
     {
       "participantRole": "ADVISOR",
       "mode": "ONLINE",
-      "notes": "",
+      "notes": "Low ratings for responsiveness and helpfulness this term.",
       "status": "COMPLETED",
       "advisor": "filius.flitwick@guc.edu.eg",
       "term": "Spring 2026",
@@ -783,7 +814,7 @@
     {
       "participantRole": "ADVISOR",
       "mode": "IN_PERSON",
-      "notes": "Room C7.201",
+      "notes": "To review your advising ratings for this term.",
       "status": "COMPLETED",
       "advisor": "mariam.fahmy@guc.edu.eg",
       "term": "Spring 2026",
@@ -800,7 +831,7 @@
     {
       "participantRole": "ADVISOR",
       "mode": "ONLINE",
-      "notes": "",
+      "notes": "Low overall rating and responsiveness this term.",
       "status": "COMPLETED",
       "advisor": "nourhan.ahmed@guc.edu.eg",
       "term": "Winter 2026",
@@ -817,6 +848,172 @@
           "value": 2.3
         }
       ]
+    },
+    {
+      "participantRole": "STUDENT",
+      "report": "ahmed-other",
+      "term": "Spring 2026",
+      "scheduledAt": "2026-03-24T10:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "To talk about the problem you reported with your advisor.",
+      "status": "COMPLETED",
+      "outcome": "Ahmed explained the two moved meetings; the Coordinator asked Mina to confirm any change at least a day ahead.",
+      "completedAt": "2026-03-24T10:30:00.000Z"
+    },
+    {
+      "participantRole": "STUDENT",
+      "report": "ahmed-advice",
+      "term": "Spring 2026",
+      "scheduledAt": "2026-04-28T12:00:00.000Z",
+      "mode": "ONLINE",
+      "notes": "To talk about the advice you reported as incorrect.",
+      "status": "COMPLETED",
+      "outcome": "The registrar confirmed MATH 203 is still needed; Ahmed will take it in Winter 2026.",
+      "completedAt": "2026-04-28T12:30:00.000Z"
+    },
+    {
+      "participantRole": "STUDENT",
+      "report": "ahmed-unresponsive",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-10-26T09:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "To talk about the problem you reported with getting replies from your advisor.",
+      "status": "COMPLETED",
+      "outcome": "Went over the late slot change reply; the Coordinator moved Ahmed to the tutorial he asked for.",
+      "completedAt": "2026-10-26T09:30:00.000Z",
+      "followUps": [
+        {
+          "text": "Check that the new tutorial shows on your schedule",
+          "dueInDays": -30,
+          "status": "Completed"
+        }
+      ]
+    },
+    {
+      "participantRole": "STUDENT",
+      "report": "ahmed-disrespectful",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-15T11:00:00.000Z",
+      "mode": "ONLINE",
+      "notes": "To talk about the behaviour you reported.",
+      "status": "SCHEDULED",
+      "outcome": ""
+    },
+    {
+      "participantRole": "STUDENT",
+      "report": "ahmed-advice",
+      "term": "Winter 2026",
+      "notes": "A follow-up on the advice you reported as incorrect.",
+      "status": "AWAITING_TIME",
+      "outcome": ""
+    },
+    {
+      "participantRole": "ADVISOR",
+      "report": "ahmed-disrespectful",
+      "advisor": "mina.abdelmassih@guc.edu.eg",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-17T10:00:00.000Z",
+      "mode": "ONLINE",
+      "notes": "To discuss a problem report a student sent about your advising.",
+      "status": "SCHEDULED",
+      "outcome": ""
+    },
+    {
+      "participantRole": "ADVISOR",
+      "advisor": "mina.abdelmassih@guc.edu.eg",
+      "term": "Winter 2026",
+      "notes": "An end-of-term check-in on your advising.",
+      "status": "AWAITING_TIME",
+      "outcome": "",
+      "flagsAtMeeting": []
+    },
+    {
+      "participantRole": "ADVISOR",
+      "report": "ahmed-advice",
+      "advisor": "mina.abdelmassih@guc.edu.eg",
+      "term": "Spring 2026",
+      "scheduledAt": "2026-04-30T11:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "To discuss a problem report about the advice given to a student.",
+      "status": "COMPLETED",
+      "outcome": "Went over transfer credit rules; Mina will check each transfer course with the registrar before advising.",
+      "completedAt": "2026-04-30T11:40:00.000Z",
+      "followUps": [
+        {
+          "text": "Email your advising students to correct the transfer credit advice you gave",
+          "dueInDays": -200,
+          "status": "Completed"
+        },
+        {
+          "text": "Send the Coordinator the list of students who got the old advice",
+          "dueInDays": -200,
+          "status": "Completed"
+        }
+      ]
+    },
+    {
+      "participantRole": "ADVISOR",
+      "report": "ahmed-unresponsive",
+      "advisor": "mina.abdelmassih@guc.edu.eg",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-10-28T10:00:00.000Z",
+      "mode": "ONLINE",
+      "notes": "To discuss a problem report about slow replies to students.",
+      "status": "COMPLETED",
+      "outcome": "Agreed to answer slot change requests within two working days during add and drop.",
+      "completedAt": "2026-10-28T10:30:00.000Z",
+      "followUps": [
+        {
+          "text": "Email your advising students your weekly reply times",
+          "dueInDays": 3,
+          "status": "Under Review",
+          "note": "Sent to all my advising students on Monday."
+        },
+        {
+          "text": "Answer every open slot change request",
+          "dueInDays": 6,
+          "status": "Open"
+        }
+      ]
+    },
+    {
+      "participantRole": "STUDENT",
+      "report": "dina-advice",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-07T10:00:00.000Z",
+      "mode": "IN_PERSON",
+      "notes": "To talk about the advice you reported as incorrect.",
+      "status": "SCHEDULED",
+      "outcome": ""
+    },
+    {
+      "participantRole": "ADVISOR",
+      "report": "omar-advice",
+      "advisor": "filius.flitwick@guc.edu.eg",
+      "term": "Winter 2026",
+      "scheduledAt": "2026-12-08T12:00:00.000Z",
+      "mode": "ONLINE",
+      "notes": "To discuss a problem report about the advice given to a student.",
+      "status": "SCHEDULED",
+      "outcome": ""
+    }
+  ],
+  "reopenedSchedules": [
+    {
+      "student": "marwan.tamer@student.guc.edu.eg",
+      "staff": "mina.abdelmassih@guc.edu.eg",
+      "term": "Winter 2026",
+      "reopenedAt": "2026-10-20T10:00:00.000Z",
+      "processedAt": "2026-10-22T09:30:00.000Z",
+      "reason": "A tutorial clashed with a lab that was missed when the schedule was built."
+    },
+    {
+      "student": "seif.amr@student.guc.edu.eg",
+      "staff": "mina.abdelmassih@guc.edu.eg",
+      "term": "Winter 2026",
+      "reopenedAt": "2026-11-03T11:00:00.000Z",
+      "processedAt": "2026-11-05T12:15:00.000Z",
+      "reason": "A prerequisite was missing for one of the chosen courses."
     }
   ]
 }

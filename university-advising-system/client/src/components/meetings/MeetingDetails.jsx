@@ -11,6 +11,7 @@ import { meetingService } from '../../services/meetingService';
 import { MODE_LABELS, ROLE_LABELS, STATUS_TONES, formatDay, formatRange, formatTime, saveBlob } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
 import { MeetingFollowUps, MeetingRecord } from './MeetingRecordCard';
+import { useReportMeetings } from './reportMeetings';
 import '../common/ProfileView/AccountProfileView.css';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
 import '../common/ExtraHours/extraHoursFinancials.css';
@@ -67,6 +68,9 @@ export default function MeetingDetails({ role }) {
   const { showSuccess, showError } = useToast();
   const load = useCallback(() => meetingService.getOne(meetingId), [meetingId]);
   const { data: meeting, setData, error, reload } = useLoad(load, 'The meeting could not be loaded.');
+  // A Report meeting (asked for by the Coordinator about a problem report) also has an outcome
+  const { byOfficeMeeting, reload: reloadReport } = useReportMeetings(role);
+  const report = meeting ? byOfficeMeeting.get(String(meeting.id)) : null;
 
   if (!meeting) {
     return error ? (
@@ -143,7 +147,10 @@ export default function MeetingDetails({ role }) {
               <Field label="Time">{formatRange(meeting.startsAt, meeting.endsAt)}</Field>
               <Field label="Mode">{MODE_LABELS[meeting.mode]}</Field>
               {howToAttend(meeting)}
+              <Field label="Type">{report ? 'Report' : 'Office hours'}</Field>
               <Field label="Reason">{meeting.reason}</Field>
+              {/* The Coordinator writes the outcome in the Meeting record; the other person reads it here */}
+              {report && role !== 'coordinator' && <Field label="Outcome">{report.outcome || 'Not recorded yet'}</Field>}
               {meeting.status === 'Cancelled' && (
                 <Field label="Cancelled by">{meeting.cancelledByName}{meeting.cancelReason ? `: ${meeting.cancelReason}` : ''}</Field>
               )}
@@ -151,7 +158,7 @@ export default function MeetingDetails({ role }) {
           )}
           {/* The record stays mounted while another tab is open, so what is typed and not saved is kept. */}
           {tabs.some(([id]) => id === 'record') && (
-            <div hidden={tab !== 'record'}><MeetingRecord key={meeting.id} meeting={meeting} onSaved={setData} /></div>
+            <div hidden={tab !== 'record'}><MeetingRecord key={`${meeting.id}-${report ? 'report' : 'office'}`} meeting={meeting} report={report} onSaved={setData} onReportSaved={reloadReport} /></div>
           )}
           {tab === 'follow-ups' && <MeetingFollowUps meeting={meeting} onSaved={setData} />}
           {tab === 'history' && <History entries={meeting.history} />}

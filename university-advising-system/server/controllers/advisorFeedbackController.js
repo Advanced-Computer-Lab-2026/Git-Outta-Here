@@ -26,12 +26,13 @@ exports.listReports = handle((req) => service.listReports({
   advisorId: req.query.advisor, reviewed: req.query.reviewed, termName: req.query.term,
 }));
 exports.setReviewed = handle((req) => service.setReportReviewed(req.params.id, req.body?.reviewed !== false), 'Report updated');
-exports.getAdvisorHistory = handle((req) => service.advisorHistory(req.params.advisorId, new Date(), req.user.id));
+exports.getAdvisorHistory = handle((req) => service.advisorHistory(req.params.advisorId));
 
-exports.scheduleMeeting = handle((req) => service.scheduleMeeting(req.user.id, req.body), 'Meeting scheduled', 201);
-exports.listMeetings = handle((req) => service.listMeetings({ advisorId: req.query.advisor, status: req.query.status, coordinatorUserId: req.user.id }));
+exports.scheduleMeeting = handle((req) => service.scheduleMeeting(req.user.id, req.body), 'Meeting requested', 201);
+exports.listMeetings = handle((req) => service.listMeetings({ advisorId: req.query.advisor, status: req.query.status }));
 exports.recordOutcome = handle((req) => service.recordOutcome(req.params.id, req.body), 'Outcome recorded');
 
 // Advisor or advising student (Req. 161)
 exports.myMeetings = handle((req) => service.myMeetings(req.user.id));
-exports.acceptMeeting = handle((req) => service.acceptMeeting(req.user.id, req.params.id), 'Meeting accepted');
+exports.availableTimes = handle((req) => service.availableTimes(req.user.id, req.params.id));
+exports.chooseTime = handle((req) => service.chooseTime(req.user.id, req.params.id, req.body), 'Meeting time booked');

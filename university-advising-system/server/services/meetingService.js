@@ -29,7 +29,8 @@ function accessOf(actor, meeting, student, now) {
   const ownsHost = same(meeting.host?._id || meeting.host, actor.id);
   const studentMeeting = meeting.guestRole === 'STUDENT';
   const assigned = Boolean(actor.advisor && student?.advisor && same(student.advisor, actor.advisor._id));
-  const isHost = ownsHost && (!studentMeeting || assigned);
+  // A Coordinator hosting a student (a Coordinator meeting request, Req. 161) is the host too.
+  const isHost = ownsHost && (!studentMeeting || assigned || meeting.hostRole === 'COORDINATOR');
   const isParticipant = isGuest || isHost;
   const canView = isParticipant || assigned || actor.role === 'COORDINATOR';
   const canChange = isParticipant && meeting.status === 'Scheduled' && meeting.startsAt > now;
@@ -361,11 +362,13 @@ const releaseSlot = (slotId, status = 'Open') =>
 // ------------------------------------------------------------------ booking
 
 // Req. 150
-async function book(userId, body, now = new Date()) {
+// `allowHostIds`: extra hosts, only from server code: a Coordinator meeting request lets its advisor or student book
+// that Coordinator's times (Req. 161). It never comes from the request body.
+async function book(userId, body, now = new Date(), { allowHostIds = [] } = {}) {
   const actor = await rules.loadActor(userId);
   if (actor.role === 'COORDINATOR') fail(403, 'Coordinators do not book meetings.');
   const slot = await OfficeHourSlot.findById(rules.requireId(body.slotId, 'Office hour time')).lean();
-  const hostIds = await rules.bookableHostIds(actor);
+  const hostIds = [...(await rules.bookableHostIds(actor)), ...allowHostIds.map(String)];
   if (!slot || !hostIds.includes(String(slot.host))) fail(404, 'Office hour time not found.');
   if (slot.status !== 'Open' || slot.startsAt <= now) fail(409, 'This time is no longer available.');
   const { mode } = body;
@@ -590,7 +593,7 @@ async function invalidReason(meeting) {
   if (student?.studentType !== 'ADVISING' || student.enrollmentStatus !== 'ACTIVE') {
     return { reason: 'The student is no longer an active advising student.', slotStatus: 'Open' };
   }
-  if (!same(student.advisor, hostAdvisor?._id)) return { reason: 'The assigned advisor changed.', slotStatus: 'Open' };
+  if (meeting.hostRole === 'ADVISOR' && !same(student.advisor, hostAdvisor?._id)) return { reason: 'The assigned advisor changed.', slotStatus: 'Open' };
   return null;
 }
 

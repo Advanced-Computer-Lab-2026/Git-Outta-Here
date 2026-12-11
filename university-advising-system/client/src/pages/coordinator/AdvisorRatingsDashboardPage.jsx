@@ -194,12 +194,20 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
     ...CRITERIA.map((c) => ({ key: c.key, width: '13%', title: c.key === 'responsiveness' ? 'Response' : c.label, nowrap: true, render: ratingCell(c.key) })),
   ];
 
+  // Workload (req. 163): the last row is the all-advisor average, like Ratings By Advisor, so each value can be compared
+  // with it. Values are not colored here; the Needs attention reasons are on Advisor History.
+  const measureCell = (key, hint) => (_, row) => {
+    if (row.isAll) return <strong className="af-num">{fmt(row.allAdvisor[key])}</strong>;
+    return <span className="af-num" title={hint?.(row)}>{fmt(row.measures[key])}</span>;
+  };
   const workloadColumns = [
-    { key: 'name', width: '24%', title: 'Advisor', nowrap: true },
-    { key: 'students', width: '19%', title: 'Students', nowrap: true, render: (_, row) => <span className="af-num">{row.measures.assignedStudents}</span> },
-    { key: 'days', width: '19%', title: 'Days to send', nowrap: true, render: (_, row) => <span className="af-num">{fmt(row.measures.avgDaysToReview)}</span> },
-    { key: 'changes', width: '19%', title: 'Slot changes', nowrap: true, render: (_, row) => <span className="af-num" title="Slot change requests per student">{fmt(row.measures.slotChangesPerStudent)}</span> },
-    { key: 'reopened', width: '19%', title: 'Reopened', nowrap: true, render: (_, row) => <span className="af-num">{row.measures.reopened}</span> },
+    { key: 'name', width: '24%', title: 'Advisor', nowrap: true, render: (v, row) => (row.isAll ? <strong className="af-total-name">{v}</strong> : v) },
+    { key: 'students', width: '19%', title: 'Students', nowrap: true, render: (_, row) => (row.isAll
+      ? <span className="af-muted">{all.length} advisors</span>
+      : <span className="af-num">{row.measures.assignedStudents}</span>) },
+    { key: 'days', width: '19%', title: 'Days to send', nowrap: true, render: measureCell('avgDaysToReview') },
+    { key: 'changes', width: '19%', title: 'Slot changes', nowrap: true, render: measureCell('slotChangesPerStudent', () => 'Slot change requests per student') },
+    { key: 'reopened', width: '19%', title: 'Reopened', nowrap: true, render: measureCell('reopenedPerStudent', (row) => `Schedules reopened per student (${row.measures.reopened} in total)`) },
   ];
 
   // Advisor history list: the status lives here (moved out of Ratings and Workload), with the reasons spelled out.
@@ -230,6 +238,9 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
   ];
 
   const ratingRows = data && !q
+    ? [...advisors, { id: '__all', isAll: true, name: 'All advisors average', allAdvisor: data.allAdvisor }]
+    : advisors;
+  const workloadRows = data && !q
     ? [...advisors, { id: '__all', isAll: true, name: 'All advisors average', allAdvisor: data.allAdvisor }]
     : advisors;
 
@@ -330,7 +341,7 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
           {mode === 'workload' && (
             <Table
               columns={workloadColumns}
-              data={advisors}
+              data={workloadRows}
               emptyMessage={hasFilters ? 'No advisors match these filters.' : 'No active advisors.'}
             />
           )}

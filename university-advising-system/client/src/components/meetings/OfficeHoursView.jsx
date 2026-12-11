@@ -7,6 +7,9 @@ import AvailabilityTab from './AvailabilityTab';
 import BookingTab from './BookingTab';
 import FollowUpsTab from './FollowUpsTab';
 import MeetingsTab from './MeetingsTab';
+// Advisor feedback (Reqs. 160, 161): students and advisors pick a time for the Coordinator's meetings here. Once booked,
+// those meetings are in My Meetings with the type Report (the Coordinator records the outcome on the meeting's details).
+import MyCoordinatorMeetingsPage from '../../pages/shared/MyCoordinatorMeetingsPage';
 import '../common/ProfileView/AccountProfileView.css';
 import '../../pages/administrator/adminUsers.css';
 import './meetings.css';
@@ -15,11 +18,13 @@ const TABS = {
   student: [
     ['book', 'Book a Meeting', BookingTab],
     ['meetings', 'My Meetings', MeetingsTab],
+    ['coordinator', 'Coordinator Meetings', MyCoordinatorMeetingsPage],
     ['follow-ups', 'Follow-up Actions', FollowUpsTab],
   ],
   advisor: [
     ['book', 'Book a Meeting', BookingTab],
     ['meetings', 'My Meetings', MeetingsTab],
+    ['coordinator', 'Coordinator Meetings', MyCoordinatorMeetingsPage],
     ['follow-ups', 'Follow-up Actions', FollowUpsTab],
     ['availability', 'My Availability', AvailabilityTab],
   ],

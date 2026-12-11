@@ -4,6 +4,7 @@ import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
 import './notificationsView.css';
 import { useSessionState } from '../../../hooks/useSessionState';
+import { advisorFeedbackService } from '../../../services/advisorFeedbackService';
 
 export function formatRelativeTime(dateStr) {
   if (!dateStr) return '';
@@ -41,7 +42,7 @@ export const STUDENT_ROUTES = {
   // Reqs. 150–154 — meeting notices.
   MEETING: '/student/office-hours?tab=meetings',
   // Reqs. 160, 161 — a meeting the Coordinator scheduled about a problem report.
-  COORDINATOR_MEETING: '/student/meetings',
+  COORDINATOR_MEETING: '/student/office-hours?tab=coordinator',
   // Reqs. 179, 180, 183 — exam schedule notices open the exam schedule (and the vote).
   EXAM_SCHEDULE: '/student/exams',
 };
@@ -59,7 +60,7 @@ export const ADVISOR_ROUTES = {
   // Reqs. 150–154 — meeting notices.
   MEETING: '/advisor/office-hours?tab=meetings',
   // Reqs. 160, 161 — a meeting the Coordinator scheduled with this advisor.
-  COORDINATOR_MEETING: '/advisor/meetings',
+  COORDINATOR_MEETING: '/advisor/office-hours?tab=coordinator',
   EXAM_SCHEDULE: '/advisor/exams',
   FOOD_ORDER: '/advisor/orders', 
 };
@@ -79,9 +80,9 @@ export const COORDINATOR_ROUTES = {
   // Reqs. 150–154 — meeting notices.
   MEETING: '/coordinator/office-hours?tab=meetings',
   // Reqs. 159–165 — new problem reports and improvement results open Advisors Performance (Reports and
-  // Advisor history are one click from there); answers to a scheduled meeting open the Coordinator's Meetings page.
+  // Advisor history are one click from there); answers to a scheduled meeting open Office Hours, My Meetings.
   ADVISOR_FEEDBACK: '/coordinator/advisor-ratings',
-  COORDINATOR_MEETING: '/coordinator/meetings',
+  COORDINATOR_MEETING: '/coordinator/office-hours?tab=meetings',
   EXAM_SCHEDULE: '/coordinator/exam-schedules',
 };
 
@@ -152,10 +153,30 @@ export default function NotificationsPage() {
     return notifications.filter((notification) => notification.type === filter);
   }, [filter, notifications]);
 
-  const openNotification = (notification) => {
+  const openNotification = async (notification) => {
     if (!notification.isRead) markAsRead(notification._id);
 
     const path = ROUTES_BY_ROLE[role]?.[notification.type];
+    const related = notification.relatedEntity;
+    // Reqs. 150–154 — an office hour meeting notice opens that meeting's details page.
+    if (notification.type === 'MEETING' && related?.kind === 'Meeting' && related.id && role !== 'administrator') {
+      navigate(`/${role}/office-hours/${related.id}`);
+      return;
+    }
+    // Reqs. 160, 161 — a Coordinator meeting opens the details of the office hour meeting it was booked as;
+    // while no time is picked yet there is no details page, so it opens the meetings list.
+    if (notification.type === 'COORDINATOR_MEETING' && related?.kind === 'CoordinatorMeeting' && related.id) {
+      try {
+        const list = role === 'coordinator' ? await advisorFeedbackService.listMeetings() : await advisorFeedbackService.getMyMeetings();
+        const meeting = list.find((m) => m.id === String(related.id));
+        if (meeting?.officeMeetingId) {
+          navigate(`/${role}/office-hours/${meeting.officeMeetingId}`);
+          return;
+        }
+      } catch {
+        // fall back to the meetings list below
+      }
+    }
     if (path) navigate(path);
   };
 

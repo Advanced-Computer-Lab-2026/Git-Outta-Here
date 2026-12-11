@@ -6,7 +6,7 @@ import StatusText from '../../components/common/StatusText/StatusText';
 import ScheduleMeetingDialog from '../../components/coordinator/ScheduleMeetingDialog';
 import { useToast } from '../../context/ToastContext';
 import advisorFeedbackService, {
-  categoryLabel, formatDate, formatDateTime, MEETING_STATUS, errorMessage,
+  categoryLabel, formatDate, formatDateTime, meetingTime, MEETING_STATUS, errorMessage,
 } from '../../services/advisorFeedbackService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../styles/components/advisor-feedback.css';
@@ -77,19 +77,22 @@ export default function AdvisorReportDetailsPage({ service = advisorFeedbackServ
           <h4 className="acct-label af-detail-subhead">Meetings</h4>
           {item.meetings?.length ? (
             <ol className="af-timeline">
-              {[...item.meetings].sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)).map((m) => (
-                <li key={m.id} className="af-timeline__item">
+              {[...item.meetings].sort((a, b) => (a.scheduledAt ? 0 : 1) - (b.scheduledAt ? 0 : 1) || new Date(a.scheduledAt) - new Date(b.scheduledAt)).map((m) => (
+                <li
+                  key={m.id}
+                  className={`af-timeline__item af-timeline__item--${m.status.toLowerCase()}`}
+                  title={MEETING_STATUS[m.status]?.label || m.status}
+                >
+                  {/* One line per meeting: the dot shows the status (open = waiting, olive = scheduled, grey = completed) */}
                   <span className="af-timeline__dot" aria-hidden="true" />
-                  <p className="af-timeline__date">{formatDateTime(m.scheduledAt)}</p>
-                  <p className="af-timeline__who">
-                    {m.participantRole === 'STUDENT' ? (item.student?.name || 'Student') : (item.advisor?.name || 'Advisor')}
-                    <span className="af-muted">, {m.participantRole === 'STUDENT' ? 'student' : 'advisor'}</span>
-                  </p>
-                  <StatusText tone={MEETING_STATUS[m.status]?.tone || 'muted'}>{MEETING_STATUS[m.status]?.label || m.status}</StatusText>
+                  <span className="af-timeline__who">{m.participantRole === 'STUDENT' ? 'Student' : 'Advisor'}</span>
+                  <span className="af-timeline__date">{m.status === 'AWAITING_TIME' ? `Requested on ${formatDate(m.requestedAt)}`
+                    : `${m.status === 'COMPLETED' ? 'Completed on' : 'Scheduled for'} ${meetingTime(m)}`}</span>
+                  <span className="sr-only">{MEETING_STATUS[m.status]?.label || m.status}</span>
                 </li>
               ))}
             </ol>
-          ) : <p className="af-detail-empty">No meetings yet. Use Schedule meeting below to set one up.</p>}
+          ) : <p className="af-detail-empty">No meetings yet. Use Schedule Meeting below to ask for one.</p>}
           <div className="af-actions af-detail-actions">
             <button
               type="button"
@@ -108,7 +111,7 @@ export default function AdvisorReportDetailsPage({ service = advisorFeedbackServ
           feedback={item}
           service={service}
           onClose={() => setScheduling(false)}
-          onScheduled={(m) => { setScheduling(false); showSuccess(m?.linkWarning || (m?.meetingLink ? 'Meeting scheduled with a Google Meet link.' : 'Meeting scheduled.')); load(); }}
+          onScheduled={(m) => { setScheduling(false); showSuccess(m?.openTimes ? `Meeting scheduled. ${m.personName} will pick one of your open times.` : 'Meeting scheduled. Publish open times on Office Hours so they can pick one.'); load(); }}
         />
       )}
     </section>

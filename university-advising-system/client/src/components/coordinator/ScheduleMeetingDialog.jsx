@@ -1,37 +1,37 @@
-// Requirements 155 and 160: the Coordinator schedules a meeting with either the advisor or the student, never both.
+// Requirements 155, 160 and 161: the Coordinator asks for a meeting with either the advisor or the student, never both.
+// The Coordinator does not set the time: the person picks one of the Coordinator's open office hour times.
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { calendarService } from '../../services/calendarService';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
-import advisorFeedbackService, { toLocalInput, errorMessage } from '../../services/advisorFeedbackService';
+import { meetingService } from '../../services/meetingService';
+import advisorFeedbackService, { errorMessage } from '../../services/advisorFeedbackService';
 import '../../styles/components/advisor-feedback.css';
 
 /**
  * feedback   optional problem report row ({ id, advisor, student }); with it the Coordinator may choose the student
  * advisor    { id, name } when scheduling from the advisor history (advisor only)
  */
-export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onScheduled, service = advisorFeedbackService, google = calendarService }) {
-  // Online meetings get a Google Meet link when the Coordinator connected Google Calendar on the Calendar page
-  // (the same connection office hour meetings use).
-  const [meet, setMeet] = useState(null);
+export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onScheduled, service = advisorFeedbackService, officeHours = meetingService }) {
+  // How many open office hour times the Coordinator has now; the person can only pick from these.
+  const [openTimes, setOpenTimes] = useState(null);
   useEffect(() => {
     let current = true;
-    google.getStatus()
-      .then((res) => { const d = res?.data || res; if (current) setMeet({ configured: Boolean(d?.provider?.configured), connected: Boolean(d?.connected), email: d?.providerAccountEmail }); })
-      .catch(() => current && setMeet({ configured: false }));
+    officeHours.getMySlots()
+      .then((res) => {
+        const now = Date.now();
+        const open = (res?.slots || []).filter((s) => s.status === 'Open' && new Date(s.startsAt).getTime() > now);
+        if (current) setOpenTimes(open.length);
+      })
+      .catch(() => current && setOpenTimes(null));
     return () => { current = false; };
-  }, [google]);
-  const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
-  tomorrow.setHours(10, 0, 0, 0);
+  }, [officeHours]);
   const [participantRole, setParticipantRole] = useState('ADVISOR');
-  const [when, setWhen] = useState(toLocalInput(tomorrow));
-  const [mode, setMode] = useState('IN_PERSON');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const advisorName = feedback?.advisor?.name || advisor?.name || 'the advisor';
-  const valid = when && new Date(when).getTime() > Date.now();
+  const personName = participantRole === 'STUDENT' ? feedback?.student?.name || 'The student' : (feedback?.advisor?.name || advisor?.name || 'The advisor');
 
   const submit = async () => {
     setBusy(true);
@@ -41,11 +41,9 @@ export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onSc
         participantRole,
         feedbackId: feedback?.id,
         advisorId: feedback ? undefined : advisor?.id,
-        scheduledAt: new Date(when).toISOString(),
-        mode,
         notes,
       });
-      onScheduled?.(meeting);
+      onScheduled?.({ ...meeting, personName });
     } catch (err) {
       setError(errorMessage(err, 'Could not schedule the meeting.'));
     } finally {
@@ -57,11 +55,11 @@ export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onSc
     <ConfirmDialog
       idPrefix="af-schedule"
       title="Schedule A Meeting"
-      description="The person is notified and asked to accept. The student and the advisor are never met together."
+      description={`${personName} picks one of your open office hour times.`}
       confirmLabel="Schedule Meeting"
       busy={busy}
       error={error}
-      confirmDisabled={!valid}
+      confirmDisabled={!notes.trim()}
       showClose
       onCancel={onClose}
       onConfirm={submit}
@@ -75,32 +73,16 @@ export default function ScheduleMeetingDialog({ feedback, advisor, onClose, onSc
           </div>
         </div>
       )}
-      {!feedback?.student && <p className="af-card__sub">With {advisorName}.</p>}
-      <div className="af-row">
-        <div className="confirm-dialog__field af-field">
-          <label htmlFor="af-when">Date and time</label>
-          <input id="af-when" type="datetime-local" value={when} min={toLocalInput(new Date())} onChange={(e) => setWhen(e.target.value)} />
-        </div>
-        <div className="confirm-dialog__field af-field">
-          <span className="af-field__label" id="af-mode-label">Mode</span>
-          <div className="af-choice" role="group" aria-labelledby="af-mode-label">
-            <button type="button" aria-pressed={mode === 'IN_PERSON'} onClick={() => setMode('IN_PERSON')}>In Person</button>
-            <button type="button" aria-pressed={mode === 'ONLINE'} onClick={() => setMode('ONLINE')}>Online</button>
-          </div>
-        </div>
-      </div>
-      {mode === 'ONLINE' && meet && (
+            {/* Shown only when there is nothing to pick from */}
+      {openTimes === 0 && (
         <p className="af-card__sub af-meet-note">
-          {meet.connected && <>A Google Meet link is created in your Google Calendar{meet.email ? ` (${meet.email})` : ''} and shown to the participant.</>}
-          {!meet.connected && meet.configured && (
-            <>Your Google Calendar is not connected, so there will be no Meet link. <Link className="af-count-link" to="/coordinator/calendar">Connect it on the Calendar page</Link></>
-          )}
-          {!meet.configured && <>Google is not set up on this server, so there will be no Meet link.</>}
+          No open times yet. <Link className="af-count-link" to="/coordinator/office-hours?tab=availability">Add times</Link>
         </p>
       )}
       <div className="confirm-dialog__field af-field">
-        <label htmlFor="af-notes">Notes (optional)</label>
-        <textarea id="af-notes" value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} placeholder={mode === 'ONLINE' ? 'For example: Agenda, the report to discuss.' : 'For example: Room C7.201.'} />
+        {/* Required: the Coordinator writes the reason, and it becomes the reason of the office hour meeting */}
+        <label htmlFor="af-notes">Reason</label>
+        <textarea id="af-notes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} placeholder="For example: To discuss a problem report about slow replies to students." />
       </div>
     </ConfirmDialog>
   );

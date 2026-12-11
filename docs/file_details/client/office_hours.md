@@ -14,9 +14,14 @@
 ## Tabs
 | Role | Tabs |
 | :--- | :--- |
-| Advising Student | Book a Meeting, My Meetings, Follow-up Actions |
-| Advisor | Book a Meeting, Meetings, Follow-up Actions, My Availability |
-| Coordinator | My Availability, My Meetings, Follow-up Actions, Advising Meetings (every student meeting, read-only) |
+| Advising Student | Book a Meeting, My Meetings, Coordinator Meetings (advisor feedback, `MyCoordinatorMeetingsPage`), Follow-up Actions |
+| Advisor | Book a Meeting, My Meetings, Coordinator Meetings (advisor feedback, `MyCoordinatorMeetingsPage`), Follow-up Actions, My Availability |
+| Coordinator | My Availability, My Meetings (with a Type column: Office hours or Report), Follow-up Actions, Advising Meetings (every student meeting, read-only) |
+
+The Coordinator meetings about advisor problem reports (Reqs. 160, 161) are tabs here, not pages of their own: the old
+addresses `/student/meetings`, `/advisor/meetings` and `/coordinator/meetings` forward to `?tab=coordinator` (student,
+advisor) or `?tab=meetings` (Coordinator), and the sidebar has no separate item for them. A booked Coordinator meeting is in My
+Meetings with the type Report; the Notes box on its Meeting record tab is the outcome (labelled Outcome), saved and edited with the record; its Meeting details tab shows Type.
 
 ## Components (`components/meetings/`)
 | File | What it does |

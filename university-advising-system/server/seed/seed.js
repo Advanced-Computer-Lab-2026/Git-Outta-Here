@@ -949,6 +949,18 @@ async function seedAdvisorFeedback() {
     return user ? Advisor.findOne({ user: user._id }) : null;
   };
   const aboutAdvisor = async (entry, student) => (entry.advisor ? (await advisorByEmail(entry.advisor))?._id : student?.advisor);
+  // Req. 163: schedules an advisor reopened this term, so the "Many schedules reopened" flag has data. Seeded here,
+  // after the advising schedules exist; each reopening is followed by the schedule being processed again.
+  for (const r of advisorFeedbackData.reopenedSchedules || []) {
+    const student = await findStudentByEmail(r.student);
+    const staff = await User.findOne({ email: r.staff.toLowerCase() });
+    if (!student || !staff) throw new Error(`Reopened schedule of ${r.student} has no student or staff member`);
+    const schedule = await ProcessedSchedule.findOne({ student: student._id }).lean();
+    const snapshot = schedule ? { term: schedule.term, studyGroup: schedule.studyGroup, slots: schedule.slots } : { term: r.term };
+    const version = (await ActivityLog.countDocuments({ studentId: student._id, action: 'REOPENED' })) + 2;
+    await ActivityLog.create({ studentId: student._id, action: 'REOPENED', scheduleVersion: version, userId: staff._id, actionDate: new Date(r.reopenedAt), reopeningReason: r.reason, scheduleSnapshot: snapshot });
+    await ActivityLog.create({ studentId: student._id, action: 'PROCESSED', scheduleVersion: version, userId: staff._id, actionDate: new Date(r.processedAt), scheduleSnapshot: snapshot });
+  }
   for (const r of advisorFeedbackData.ratings) {
     const student = await findStudentByEmail(r.student);
     const advisor = await aboutAdvisor(r, student);
@@ -974,20 +986,61 @@ async function seedAdvisorFeedback() {
     });
     reportByKey.set(f.key, doc);
   }
-  for (const m of advisorFeedbackData.meetings) {
+  for (const [index, m] of advisorFeedbackData.meetings.entries()) {
     const feedback = m.report ? reportByKey.get(m.report) : null;
     const advisor = m.advisor ? await advisorByEmail(m.advisor) : await Advisor.findById(feedback.advisor);
     if (!advisor) throw new Error('Coordinator meeting has no advisor');
     const student = m.participantRole === 'STUDENT' ? await Student.findById(feedback.student) : null;
-    await CoordinatorMeeting.create({
+    const participantUser = student ? student.user : advisor.user;
+    // Req. 161: a meeting with a time was booked in one of the Coordinator's office hour times, so it is also an
+    // office hour meeting (Booked time + Meeting). AWAITING_TIME has no time yet.
+    let officeMeeting = null;
+    if (m.scheduledAt && m.status !== 'AWAITING_TIME') {
+      const startsAt = new Date(m.scheduledAt);
+      const endsAt = new Date(startsAt.getTime() + 30 * 60000);
+      const mode = m.mode === 'ONLINE' ? 'online' : 'in_person';
+      officeMeeting = new mongoose.Types.ObjectId();
+      const slot = await OfficeHourSlot.create({
+        host: coordinator._id, hostRole: 'COORDINATOR', startsAt, endsAt, modes: [mode],
+        location: 'B3.105', status: 'Booked', meeting: officeMeeting,
+      });
+      const bookedAt = new Date(Math.min(Date.now(), startsAt.getTime()) - 3 * 86400000);
+      await Meeting.create({
+        _id: officeMeeting,
+        slot: slot._id,
+        host: coordinator._id,
+        hostRole: 'COORDINATOR',
+        guest: participantUser,
+        guestRole: m.participantRole,
+        student: student?._id || null,
+        startsAt,
+        endsAt,
+        mode,
+        location: mode === 'in_person' ? 'B3.105' : '',
+        // The reason the Coordinator wrote when asking for the meeting
+        reason: m.notes,
+        attendance: m.status === 'COMPLETED' ? 'Attended' : null,
+        notes: m.status === 'COMPLETED' ? m.outcome || '' : '',
+        // Tasks the Coordinator gave in the meeting (for example: email your students to correct the advice)
+        followUps: (m.followUps || []).map((f) => ({
+          text: f.text, dueDate: new Date(Date.now() + 86400000 * f.dueInDays).toISOString().slice(0, 10), status: f.status,
+          note: f.note || '', submittedAt: f.status === 'Under Review' ? new Date() : null,
+          reviewedAt: f.status === 'Completed' ? new Date(Date.now() + 86400000 * f.dueInDays) : null,
+        })),
+        timeSetAt: bookedAt,
+        history: [{ action: 'Booked', by: participantUser, at: bookedAt, detail: mode === 'online' ? 'online' : 'in person' }],
+      });
+    }
+    const created = await CoordinatorMeeting.create({
       participantRole: m.participantRole,
-      participantUser: student ? student.user : advisor.user,
+      participantUser,
       advisor: advisor._id,
       student: student?._id || null,
       feedback: feedback?._id || null,
       term: m.term,
-      scheduledAt: new Date(m.scheduledAt),
-      mode: m.mode,
+      scheduledAt: officeMeeting ? new Date(m.scheduledAt) : null,
+      mode: officeMeeting ? m.mode : null,
+      officeMeeting,
       notes: m.notes || '',
       status: m.status,
       outcome: m.outcome || '',
@@ -995,6 +1048,12 @@ async function seedAdvisorFeedback() {
       createdBy: coordinator?._id,
       flagsAtMeeting: m.flagsAtMeeting || [],
     });
+    // The request date (shown as "Requested on"): 6 days before a booked meeting, which is before its booking date, or
+    // 2 to 6 days ago for a request still waiting for a time. Set directly, since timestamps would make it today.
+    const requestedAt = m.scheduledAt
+      ? new Date(new Date(m.scheduledAt).getTime() - 6 * 86400000)
+      : new Date(Date.now() - (2 + (index % 5)) * 86400000);
+    await CoordinatorMeeting.collection.updateOne({ _id: created._id }, { $set: { createdAt: requestedAt } });
   }
   // Req. 163: the date each Winter 2026 advising schedule was first sent for review, 3 to 9 days after the advisor was assigned.
   const drafts = await DraftSchedule.find({ term: 'Winter 2026', sentForReviewAt: null });

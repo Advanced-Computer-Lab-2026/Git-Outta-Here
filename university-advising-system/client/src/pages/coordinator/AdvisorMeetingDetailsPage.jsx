@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import StatusText from '../../components/common/StatusText/StatusText';
 import advisorFeedbackService, {
-  MEETING_STATUS, RESULT_LABEL, RESULT_TONE, formatDateTime, modeLabel, errorMessage,
+  MEETING_STATUS, RESULT_LABEL, RESULT_TONE, meetingTime, modeLabel, errorMessage,
 } from '../../services/advisorFeedbackService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../styles/components/advisor-feedback.css';
@@ -67,12 +67,12 @@ export default function AdvisorMeetingDetailsPage({ service = advisorFeedbackSer
         </div>
         <div className="acct-panel">
           <dl className="acct-grid af-grid-4">
-            <Field label="Date and time">{formatDateTime(m.date)}</Field>
+            <Field label="Date and time">{meetingTime(m)}</Field>
             <Field label="Coordinator met with">{m.participantRole === 'STUDENT' ? `${m.participant?.name || 'A student'}` : `${data.advisor.name}`}</Field>
             <Field label="Mode">{modeLabel(m.mode)}</Field>
-            {m.meetingLink && <Field label="Google Meet"><a className="af-meet-link" href={m.meetingLink} target="_blank" rel="noopener noreferrer">Join meeting</a></Field>}
+            {m.meetingLink && <Field label="Google Meet"><a className="af-meet-url" href={m.meetingLink} target="_blank" rel="noopener noreferrer">{m.meetingLink}</a></Field>}
             <Field label="Status"><StatusText tone={status.tone}>{status.label}</StatusText></Field>
-            {m.notes && <Field label="Notes" wide>{m.notes}</Field>}
+            {m.notes && <Field label="Reason" wide>{m.notes}</Field>}
             <Field label="Outcome" wide>{m.outcome || 'Not recorded yet'}</Field>
             {results.length > 0 && (
               <Field label="Result" wide>

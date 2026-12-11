@@ -1,13 +1,12 @@
-// Coordinator meetings about advisors: an online meeting gets a Google Meet link from the Coordinator's connected Google Calendar,
-// the same way as office hour meetings (Reqs. 150, 151). Google is faked.
+// Coordinator meetings about advisors: the advisor picks one of the Coordinator's open office hour times. An online
+// time gets its Google Meet link the same way as any office hour meeting (Reqs. 150, 151, 161). Google is faked.
 process.env.GOOGLE_CLIENT_ID = 'test-client-id';
 process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret';
 const { model, api, connect, disconnect, tokenFor } = require('../../helpers');
-const { connectCalendar, fakeGoogle } = require('../../helpers/meetings');
+const { connectCalendar, fakeGoogle, slotFor, DAY } = require('../../helpers/meetings');
 
-const DAY = 24 * 60 * 60 * 1000;
 const COORDINATOR = 'minerva.mcgonagall@guc.edu.eg';
-let coordinator; let youssef; let google; let advisorId; let unlinkedId;
+let coordinator; let youssef; let google; let advisorId;
 
 beforeAll(async () => {
   await connect();
@@ -23,42 +22,26 @@ afterAll(async () => {
   await disconnect();
 });
 
-const schedule = () => api.post('/api/advisor-feedback/meetings', coordinator, {
-  advisorId, participantRole: 'ADVISOR', mode: 'ONLINE', scheduledAt: new Date(Date.now() + 2 * DAY).toISOString(),
-});
-
-test('without a connected calendar the meeting is kept and says why there is no link', async () => {
-  const res = await schedule();
-  expect(res.status).toBe(201);
-  expect(res.body.data.meetingLink).toBeFalsy();
-  expect(res.body.data.linkWarning).toMatch(/Calendar page/);
-  unlinkedId = String(res.body.data._id);
-});
-
-test('with the Coordinator calendar connected, the link comes from Google and the participant sees it', async () => {
-  await connectCalendar(COORDINATOR);
-  const res = await schedule();
-  expect(res.status).toBe(201);
-  expect(res.body.data.meetingLink).toMatch(/^https:\/\/meet\.google\.com\//);
-  const insert = google.calls.find((c) => c.method === 'POST' && c.url.includes('/events'));
-  expect(insert.url).toContain('conferenceDataVersion=1');
-  expect(insert.body.conferenceData.createRequest.conferenceSolutionKey.type).toBe('hangoutsMeet');
-  expect(insert.body.attendees.map((a) => a.email)).toContain('youssef.elsherbiny@guc.edu.eg');
-
+test('online is offered only when the Coordinator has connected Google Calendar', async () => {
+  const slot = await slotFor(COORDINATOR, { startsIn: 41 * DAY, modes: ['in_person', 'online'] });
+  const res = await api.post('/api/advisor-feedback/meetings', coordinator, { advisorId, participantRole: 'ADVISOR', notes: 'Online check-in' });
   const id = String(res.body.data._id);
-  const mine = await api.get('/api/advisor-feedback/meetings/mine', youssef);
-  expect(mine.body.data.find((m) => m.id === id).meetingLink).toBe(res.body.data.meetingLink);
-
+  const times = await api.get(`/api/advisor-feedback/meetings/${id}/times`, youssef);
+  expect(times.body.data.slots.find((s) => s.id === String(slot._id)).modes).toEqual(['in_person']);
+  const online = await api.post(`/api/advisor-feedback/meetings/${id}/time`, youssef, { slotId: String(slot._id), mode: 'online' });
+  expect(online.status).toBe(409);
 });
 
-test('an upcoming online meeting scheduled before connecting gets its link when the Coordinator opens the meetings', async () => {
-  const list = await api.get('/api/advisor-feedback/meetings', coordinator);
-  const row = list.body.data.find((m) => m.id === unlinkedId);
-  expect(row.meetingLink).toContain("https://meet.google.com/");
-  const note = await model('Notification').findOne({ 'relatedEntity.id': unlinkedId, 'metadata.event': 'LINK_ADDED' });
-  expect(note.message).toContain(row.meetingLink);
-
-  // Past and completed meetings are left alone
-  const old = await model('CoordinatorMeeting').find({ mode: 'ONLINE', scheduledAt: { $lt: new Date() } });
-  expect(old.every((m) => !m.googleEventId)).toBe(true);
+test('with the calendar connected, an online time gets a Meet link that the advisor sees', async () => {
+  await connectCalendar(COORDINATOR);
+  const slot = await slotFor(COORDINATOR, { startsIn: 42 * DAY, modes: ['online'] });
+  const mine = await api.get('/api/advisor-feedback/meetings/mine', youssef);
+  const waiting = mine.body.data.find((m) => m.status === 'AWAITING_TIME');
+  const booked = await api.post(`/api/advisor-feedback/meetings/${waiting.id}/time`, youssef, { slotId: String(slot._id), mode: 'online' });
+  expect(booked.status).toBe(200);
+  expect(booked.body.data.mode).toBe('ONLINE');
+  const insert = google.calls.find((c) => c.method === 'POST' && c.url.includes('/events'));
+  expect(insert).toBeTruthy();
+  const after = await api.get('/api/advisor-feedback/meetings/mine', youssef);
+  expect(after.body.data.find((m) => m.id === waiting.id).meetingLink).toMatch(/^https:\/\/meet\.google\.com\//);
 });

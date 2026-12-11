@@ -164,7 +164,6 @@ university-advising-system/client/
 │   │   │       └── TransferIcons.jsx               # The download, upload, export and import glyphs
 │   │   ├── coordinator/                            # Coordinator-specific UI
 │   │   │   ├── CoordinatorLayout.jsx               # Coordinator layout (wraps AppShell with the coordinator config)
-│   │   │   ├── goColumn.jsx                        # Arrow column (dashboard GoArrow) for table rows that open a page
 │   │   │   └── ScheduleMeetingDialog.jsx           # Coordinator schedules a meeting with the advisor or the student (Reqs 155, 160)
 │   │   ├── exams/
 │   │   │   ├── AdvisorExams.jsx                    # The published schedule as a read-only grid for advisors, with an advising-student filter
@@ -209,6 +208,7 @@ university-advising-system/client/
 │   │   │   ├── MeetingRecordCard.jsx               # Record and follow-up actions tabs of a meeting
 │   │   │   ├── meetings.css                        # Styles: meetings
 │   │   │   ├── MeetingsTab.jsx                     # Meeting list with search and filters
+│   │   │   ├── reportMeetings.js                   # Finds Report meetings (advisor feedback) for the Type column and outcome
 │   │   │   ├── OfficeHoursView.jsx                 # The tabbed Office Hours page of each role
 │   │   │   ├── ReminderPreferencesCard.jsx         # Meeting and follow-up reminder settings (on Calendar Sync)
 │   │   │   ├── RescheduleView.jsx                  # Req 151: pick another of the host's open times for a meeting
@@ -319,7 +319,6 @@ university-advising-system/client/
 │   │   │   ├── AdvisorsPage.jsx                    # Advisors directory (same design as the administrator Users page; add or remove an advisor)
 │   │   │   ├── CoordinatorDashboard.jsx            # Coordinator main overview
 │   │   │   ├── CoordinatorExtraHoursPage.jsx       # Coordinator view of extra hours requests (Reqs 84-87)
-│   │   │   ├── CoordinatorMeetingsPage.jsx         # Coordinator meetings: upcoming and past, record the outcome (Reqs 160-161, 165)
 │   │   │   ├── coordinatorPages.css                # Styles: coordinatorPages
 │   │   │   ├── coordinatorStudentDetails.css       # Styles: coordinatorStudentDetails
 │   │   │   ├── ExitExamRequestDetailsPage.jsx      # One exit exam request with the coordinator's decision (Req 109)

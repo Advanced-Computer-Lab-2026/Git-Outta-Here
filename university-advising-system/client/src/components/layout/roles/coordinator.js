@@ -24,7 +24,7 @@ const navigationGroups = [
     label: 'Academic',
     items: [
       { to: '/coordinator/schedule-builder', label: 'Advising Schedules' },
-      { to: '/coordinator/office-hours', label: 'Office Hours' },
+      { to: '/coordinator/office-hours', label: 'Office Hours', match: ['/coordinator/office-hours', '/coordinator/meetings/'] },
       { to: '/coordinator/schedule-templates', label: 'Group Schedules' },
       { to: '/coordinator/graduation-plans', label: 'Graduation Plans' },
        { to: '/coordinator/summer-finalize', label: 'Summer Courses' },
@@ -50,7 +50,6 @@ const navigationGroups = [
     label: 'Advisor Feedback',
     items: [
       { to: '/coordinator/advisor-ratings', label: 'Advisors Performance', match: ['/coordinator/advisor-ratings', '/coordinator/advisor-reports'] },
-      { to: '/coordinator/meetings', label: 'Meetings' },
     ],
   },
   {
@@ -101,7 +100,6 @@ function getPageTitle(pathname, search = '') {
   if (pathname.startsWith('/coordinator/advisor-ratings/')) return 'Advisor Feedback History';
   if (pathname === '/coordinator/advisor-reports') return 'Advisor Reports';
   if (pathname.startsWith('/coordinator/advisor-reports/')) return 'Report Details';
-  if (pathname === '/coordinator/meetings') return 'Meetings';
   if (pathname.startsWith('/coordinator/meetings/')) return 'Meeting Details';
   if (pathname === '/coordinator/schedule-templates') {
     // The list is "Group Schedules"; opening or creating a template shows its details.
@@ -135,7 +133,9 @@ const coordinatorShellConfig = {
       ? items.find((entry) => from === entry.to || from.startsWith(`${entry.to}/`) || from.startsWith(`${entry.to}?`))
       : null;
     if (fromItem) return fromItem.to === item.to;
-    return pathname === item.to || pathname.startsWith(`${item.to}/`);
+    return pathname === item.to || pathname.startsWith(`${item.to}/`)
+      // Extra paths an item stands for (Office Hours also covers the details page of an advisor feedback meeting)
+      || (item.match || []).some((path) => pathname.startsWith(path));
   },
   endPaths: ['/coordinator/dashboard'],
   syncOpenGroup: false,
@@ -168,6 +168,7 @@ const coordinatorShellConfig = {
     } else if (/^\/coordinator\/activity\/[^/]+$/.test(pathname)) navigate('/coordinator/activity');
     else if (/^\/coordinator\/office-hours\/[^/]+\/reschedule$/.test(pathname)) navigate(pathname.replace(/\/reschedule$/, ''));
     else if (/^\/coordinator\/office-hours\/[^/]+$/.test(pathname)) navigate('/coordinator/office-hours');
+    else if (pathname.startsWith('/coordinator/meetings/')) navigate('/coordinator/office-hours?tab=meetings');
     else if (studentSub) navigate(`/coordinator/students/${studentSub[1]}`);
     else if (/^\/coordinator\/students\/[^/]+$/.test(pathname)) navigate('/coordinator/students');
     else if (/^\/coordinator\/advisors\/[^/]+$/.test(pathname)) navigate('/coordinator/advisors');

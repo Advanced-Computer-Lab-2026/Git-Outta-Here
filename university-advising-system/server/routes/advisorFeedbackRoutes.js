@@ -24,8 +24,9 @@ router.get('/meetings', auth, coordinator, controller.listMeetings);
 router.post('/meetings', auth, coordinator, controller.scheduleMeeting);
 router.patch('/meetings/:id/outcome', auth, coordinator, controller.recordOutcome);
 
-// Req. 161 — the advisor or student the meeting is with
+// Req. 161 — the advisor or student the meeting is with picks one of the Coordinator's open office hour times
 router.get('/meetings/mine', auth, participant, controller.myMeetings);
-router.patch('/meetings/:id/accept', auth, participant, controller.acceptMeeting);
+router.get('/meetings/:id/times', auth, participant, controller.availableTimes);
+router.post('/meetings/:id/time', auth, participant, controller.chooseTime);
 
 module.exports = router;

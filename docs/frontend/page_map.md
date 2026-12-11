@@ -42,7 +42,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/student/office-hours/:meetingId` | Student | `MeetingDetails` (`role="student"`) | `StudentLayout` | `ConfirmDialog`, `DatePicker`, `DownloadIconButton`, `Icons`, `LoadState`, `Loading`, `MeetingDetails`, `MeetingRecordCard`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `meetingService`, `summerService` |
 | `/student/office-hours/:meetingId/reschedule` | Student | `RescheduleView` (`role="student"`) | `StudentLayout` | `ConfirmDialog`, `Icons`, `LoadState`, `Loading`, `Message`, `RescheduleView`, `Table`, `ToastContainer` | `meetingService`, `summerService` |
 | `/student/advisor-feedback` | Student | `StudentAdvisorFeedbackPage` | `StudentLayout` | `Message`, `ToastContainer` | `advisorFeedbackService` |
-| `/student/meetings` | Student | `MyCoordinatorMeetingsPage` | `StudentLayout` | `ConfirmDialog`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService` |
+| `/student/meetings` | Student | Forwards to `/student/office-hours?tab=coordinator` (`MyCoordinatorMeetingsPage` is an Office Hours tab) | None | | |
 | `/student/notifications` | Student | `NotificationsView` | `StudentLayout` | `NotificationsView` | – |
 | `/student/mini-game` | Student | `MiniGamePage` (`wrapperClass="acct-page"`) | `StudentLayout` | `InteractiveLoadingScreen`, `MiniGamePage` | – |
 | `/student/awaiting-payments` | Student | Redirects to `/student/transactions` | – | – | – |
@@ -112,7 +112,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/advisor/office-hours/:meetingId/reschedule` | Advisor | `RescheduleView` (`role="advisor"`) | `AdvisorLayout` | `ConfirmDialog`, `Icons`, `LoadState`, `Loading`, `Message`, `RescheduleView`, `Table`, `ToastContainer` | `meetingService`, `summerService` |
 | `/advisor/calendar` | Advisor | `CalendarSyncPage` | `AdvisorLayout` | `ConfirmDialog`, `DownloadIconButton`, `Dropdown`, `Icons`, `LoadState`, `Loading`, `Message`, `ReminderPreferencesCard`, `StatusText`, `Table`, `ToastContainer`, `TransferIcons` | `calendarService`, `meetingService`, `scheduleService`, `summerService` |
 | `/advisor/profile` | Advisor | `AdvisorProfilePage` | `AdvisorLayout` | `AccountProfileView`, `AdvisorStudentsCard`, `ProfileView` | `advisorService`, `profileService`, `termService` |
-| `/advisor/meetings` | Advisor | `MyCoordinatorMeetingsPage` | `AdvisorLayout` | `ConfirmDialog`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService` |
+| `/advisor/meetings` | Advisor | Forwards to `/advisor/office-hours?tab=coordinator` (`MyCoordinatorMeetingsPage` is an Office Hours tab) | None | | |
 | `/advisor/notifications` | Advisor | `NotificationsView` | `AdvisorLayout` | `NotificationsView` | – |
 | `/advisor/mini-game` | Advisor | `MiniGamePage` | `AdvisorLayout` | `InteractiveLoadingScreen`, `MiniGamePage` | – |
 | `/advisor/summer-schedules` | Advisor | `AdvisorSummerSchedulesPage` | `AdvisorLayout` | `ConfirmDialog`, `Message`, `MessageSlot`, `StatusText`, `Table`, `ToastContainer` | `summerService` |
@@ -157,7 +157,7 @@ Access: **Public** needs no sign-in; the portals use `ProtectedRoute` (valid ses
 | `/coordinator/advisor-reports` | Coordinator | `AdvisorReportsPage` | `CoordinatorLayout` | `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService` |
 | `/coordinator/advisor-reports/:reportId` | Coordinator | `AdvisorReportDetailsPage` | `CoordinatorLayout` | `ConfirmDialog`, `Message`, `ScheduleMeetingDialog`, `StatusText`, `ToastContainer` | `advisorFeedbackService`, `calendarService` |
 | `/coordinator/meetings/:advisorId/:meetingId` | Coordinator | `AdvisorMeetingDetailsPage` | `CoordinatorLayout` | `StatusText` | `advisorFeedbackService` |
-| `/coordinator/meetings` | Coordinator | `CoordinatorMeetingsPage` | `CoordinatorLayout` | `ConfirmDialog`, `FilterDrawer`, `Icons`, `Message`, `StatusText`, `Table`, `ToastContainer` | `advisorFeedbackService` |
+| `/coordinator/meetings` | Coordinator | Forwards to `/coordinator/office-hours?tab=meetings` (Report meetings are in My Meetings, Type column) | None | | |
 | `/coordinator/notifications` | Coordinator | `NotificationsView` | `CoordinatorLayout` | `NotificationsView` | – |
 | `/coordinator/schedule-templates` | Coordinator | `ScheduleTemplate` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `Dropdown`, `Icons`, `Message`, `Notice`, `PageHeading`, `PillButton`, `ScheduleTemplate`, `StateBlock`, `Table`, `TemplateGrid`, `ToastContainer` | `offeringService`, `templateService`, `termService` |
 | `/coordinator/schedule-templates/:id/students` | Coordinator | `TemplateStudents` | `CoordinatorLayout` | `AdminCard`, `ConfirmDialog`, `DeadlineNotice`, `Message`, `Notice`, `PageHeading`, `PillButton`, `StateBlock`, `Table`, `TemplateStudents`, `ToastContainer` | `templateService`, `termService` |
@@ -263,7 +263,8 @@ HTTP calls made by each service file (path parameters shown as `:id`). Request a
 - `GET /advisor-feedback/meetings/mine`
 - `GET /advisor-feedback/mine`
 - `PATCH /advisor-feedback/reports/:id/reviewed`
-- `PATCH /advisor-feedback/meetings/:id/accept`
+- `GET /advisor-feedback/meetings/:id/times`
+- `POST /advisor-feedback/meetings/:id/time`
 - `PATCH /advisor-feedback/meetings/:id/outcome`
 - `POST /advisor-feedback/reports`
 - `POST /advisor-feedback/meetings`

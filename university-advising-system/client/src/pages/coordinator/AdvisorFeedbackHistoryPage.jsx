@@ -9,7 +9,7 @@ import ScheduleMeetingDialog from '../../components/coordinator/ScheduleMeetingD
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import advisorFeedbackService, {
-  MEETING_STATUS, RESULT_LABEL, categoryLabel, formatDate, formatDateTime, modeLabel, errorMessage,
+  MEETING_STATUS, RESULT_LABEL, categoryLabel, formatDate, meetingTime, modeLabel, errorMessage,
 } from '../../services/advisorFeedbackService';
 import '../../components/common/ProfileView/AccountProfileView.css';
 import '../../styles/components/advisor-feedback.css';
@@ -21,34 +21,51 @@ const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).ma
 const TABS = [
   // The automatic Needs attention flag (req. 164)
   { key: 'FLAG', label: 'Needs Attention' },
+  // Req. 163 workload measures per term, beside the all-advisor average
+  { key: 'WORKLOAD', label: 'Workload' },
   { key: 'REPORT', label: 'Reports' },
   { key: 'MEETING', label: 'Meetings' },
   { key: 'COMMENT', label: 'Comments' },
 ];
 
-// One column per rating criterion: the value that caused the flag, or a dash when that criterion was fine.
-// Reasons that are not ratings (slow schedules, reports not reviewed) go in Other.
-const RATING_CODES = ['LOW_OVERALL', 'LOW_RESPONSIVENESS', 'LOW_HELPFULNESS', 'LOW_CLARITY', 'LOW_ATTITUDE'];
-// Limit each rating must stay at or above; a value under it is what flagged the advisor.
-const LIMIT = { LOW_OVERALL: 3, LOW_RESPONSIVENESS: 2.5, LOW_HELPFULNESS: 2.5, LOW_CLARITY: 2.5, LOW_ATTITUDE: 2.5 };
-const reasonValue = (code) => (v) => {
-  const r = (v || []).find((x) => x.code === code);
-  return r
-    ? <span title={`Flagged: ${fmt(r.value)} is below the limit of ${LIMIT[code]}`}><span className="af-low">{fmt(r.value)}</span></span>
-    : <span className="af-muted">—</span>;
+// Workload cells: all values shown; red when the value reaches 1.5 times the all-advisor average,
+// the same rule the server uses for the workload flags (ABOVE_AVERAGE in advisorFeedbackService)
+const ABOVE_AVERAGE = 1.5;
+const round1 = (v) => Math.round(v * 10) / 10;
+const measureCell = (key) => (_, e) => {
+  const value = e.measures?.[key];
+  const average = e.allAdvisor?.[key];
+  if (value === null || value === undefined) return <span className="af-muted">—</span>;
+  const limit = average ? round1(ABOVE_AVERAGE * average) : null;
+  return (
+    <span className={limit !== null && value >= limit ? 'af-low' : undefined}
+      title={`All-advisor average: ${fmt(average)}. Flagged at ${fmt(limit)}`}>{fmt(value)}</span>
+  );
 };
-// Each cell: the low value in red; the limit is in the hover text.
-const flagColumns = [
-  { key: 'term', width: '16%', title: 'Term', nowrap: true },
-  { key: 'reasons', width: '12%', title: 'Overall', render: reasonValue('LOW_OVERALL') },
-  { key: 'r1', width: '12%', title: 'Response', render: (_, e) => reasonValue('LOW_RESPONSIVENESS')(e.reasons) },
-  { key: 'r2', width: '14%', title: 'Helpfulness', render: (_, e) => reasonValue('LOW_HELPFULNESS')(e.reasons) },
-  { key: 'r3', width: '12%', title: 'Clarity', render: (_, e) => reasonValue('LOW_CLARITY')(e.reasons) },
-  { key: 'r4', width: '12%', title: 'Attitude', render: (_, e) => reasonValue('LOW_ATTITUDE')(e.reasons) },
-  { key: 'r5', width: '22%', title: 'Other', render: (_, e) => {
-    const other = (e.reasons || []).filter((x) => !RATING_CODES.includes(x.code));
-    return other.length ? other.map((x) => `${x.label} (${fmt(x.value)})`).join(', ') : <span className="af-muted">—</span>;
-  } },
+// Ratings use the same fixed limits as the flags (LOW_OVERALL below 3, LOW_<criterion> below 2.5),
+// so a red value is exactly a reason the advisor was flagged
+const RATING_LIMIT = { overall: 3, criterion: 2.5 };
+const ratingCell = (key) => (_, e) => {
+  if (!e.ratings?.enough) return <span className="af-muted" title="Fewer than 3 ratings, so not averaged">—</span>;
+  const value = key === 'overall' ? e.ratings.overall : e.ratings.criteria?.[key];
+  if (value === null || value === undefined) return <span className="af-muted">—</span>;
+  const limit = key === 'overall' ? RATING_LIMIT.overall : RATING_LIMIT.criterion;
+  return <span className={value < limit ? 'af-low' : undefined} title={`Flagged below ${fmt(limit)}`}>{fmt(value)}</span>;
+};
+const ratingColumns = [
+  { key: 'term', width: '20%', title: 'Term', nowrap: true },
+  { key: 'overall', width: '16%', title: 'Overall', nowrap: true, render: ratingCell('overall') },
+  { key: 'responsiveness', width: '16%', title: 'Response', nowrap: true, render: ratingCell('responsiveness') },
+  { key: 'helpfulness', width: '16%', title: 'Helpfulness', nowrap: true, render: ratingCell('helpfulness') },
+  { key: 'clarity', width: '16%', title: 'Clarity', nowrap: true, render: ratingCell('clarity') },
+  { key: 'attitude', width: '16%', title: 'Attitude', nowrap: true, render: ratingCell('attitude') },
+];
+const workloadColumns = [
+  { key: 'term', width: '20%', title: 'Term', nowrap: true },
+  { key: 'students', width: '14%', title: 'Students', nowrap: true, render: (_, e) => e.measures?.assignedStudents ?? '—' },
+  { key: 'days', width: '22%', title: 'Days to Send', nowrap: true, render: measureCell('avgDaysToReview') },
+  { key: 'changes', width: '22%', title: 'Slot Changes', nowrap: true, render: measureCell('slotChangesPerStudent') },
+  { key: 'reopened', width: '22%', title: 'Reopened', nowrap: true, render: measureCell('reopenedPerStudent') },
 ];
 
 const reportColumns = [
@@ -65,7 +82,7 @@ const reportColumns = [
 const RESULT_CLASS = { IMPROVED: 'af-res af-res--up', NO_CHANGE: 'af-res', WORSE: 'af-res af-res--down' };
 // Requirement 165: Improved, No change or Worse for each flag reason, one short line per reason
 // (before and after values on hover and on the meeting page).
-const SHORT_REASON = { LOW_OVERALL: 'Overall', LOW_RESPONSIVENESS: 'Response', LOW_HELPFULNESS: 'Helpfulness', LOW_CLARITY: 'Clarity', LOW_ATTITUDE: 'Attitude', SLOW_SCHEDULES: 'Days to send', UNREVIEWED_PROBLEMS: 'Open reports' };
+const SHORT_REASON = { LOW_OVERALL: 'Overall', LOW_RESPONSIVENESS: 'Response', LOW_HELPFULNESS: 'Helpfulness', LOW_CLARITY: 'Clarity', LOW_ATTITUDE: 'Attitude', SLOW_SCHEDULES: 'Days to send', MANY_REPORTS: 'Reports', MANY_SLOT_CHANGES: 'Slot changes', MANY_REOPENED: 'Reopened' };
 const meetingResult = (e) => {
   const list = e.status === 'COMPLETED' ? (e.improvement || []) : [];
   if (!list.length) return <span className="af-muted">—</span>;
@@ -78,15 +95,14 @@ const meetingResult = (e) => {
   ));
 };
 const meetingColumns = [
-  { key: 'date', width: '18%', title: 'Date and time', nowrap: true, render: (v) => formatDateTime(v) },
-  { key: 'term', width: '12%', title: 'Term', nowrap: true, render: (v) => v || '—' },
-  // Every meeting is set up by the coordinator; this says who the coordinator met: this advisor, or a student who sent a report.
-  { key: 'participant', width: '22%', title: 'Coordinator met with', nowrap: true, render: (v, e) => (e.participantRole === 'STUDENT' ? `${v?.name || 'A student'}` : `${e.advisorName}`) },
-  { key: 'mode', width: '10%', title: 'Mode', nowrap: true, render: (v) => modeLabel(v) },
-  { key: 'status', width: '16%', title: 'Status', nowrap: true, render: (v) => (
+  // Only meetings with this advisor: a meeting with a student is not about the advisor's flags and has no result.
+  { key: 'date', width: '20%', title: 'Date and time', nowrap: true, render: (_, m) => meetingTime(m) },
+  { key: 'term', width: '14%', title: 'Term', nowrap: true, render: (v) => v || '—' },
+  { key: 'mode', width: '14%', title: 'Mode', nowrap: true, render: (v) => modeLabel(v) },
+  { key: 'status', width: '18%', title: 'Status', nowrap: true, render: (v) => (
     <StatusText tone={MEETING_STATUS[v]?.tone || 'muted'}>{MEETING_STATUS[v]?.label || v}</StatusText>
   ) },
-  { key: 'result', width: '22%', title: 'Result per reason', nowrap: true, render: (_, e) => meetingResult(e) },
+  { key: 'result', width: '34%', title: 'Result per reason', nowrap: true, render: (_, e) => meetingResult(e) },
 ];
 
 // Anonymous: only the term, the date and the text, never the student.
@@ -96,11 +112,12 @@ const commentColumns = [
   { key: 'createdAt', width: '16%', title: 'Submitted', nowrap: true, render: (v) => formatDate(v) },
 ];
 
-const COLUMNS = { FLAG: flagColumns, REPORT: reportColumns, MEETING: meetingColumns, COMMENT: commentColumns };
+const COLUMNS = { FLAG: ratingColumns, WORKLOAD: workloadColumns, REPORT: reportColumns, MEETING: meetingColumns, COMMENT: commentColumns };
 const EMPTY = {
-  FLAG: 'This advisor has not needed attention in any term.',
+  FLAG: 'This advisor has no ratings in any term yet.',
+  WORKLOAD: 'This advisor has had no assigned students in any term yet.',
   REPORT: 'No problem reports for this advisor.',
-  MEETING: 'No meetings yet. Use Schedule meeting to set one up.',
+  MEETING: 'No meetings yet. Use Schedule Meeting to ask for one.',
   COMMENT: 'No students have left a comment for this advisor yet.',
 };
 
@@ -112,6 +129,9 @@ export default function AdvisorFeedbackHistoryPage({ service = advisorFeedbackSe
   const [error, setError] = useState('');
   const [scheduling, setScheduling] = useState(false);
   const [comments, setComments] = useState(null);
+  // Workload per term, newest first: this advisor's measures and the all-advisor averages
+  const [workload, setWorkload] = useState(null);
+  const [ratingRows, setRatingRows] = useState(null);
   // ?tab= (from a count on the Advisor History list) picks the tab to open on.
   const [params] = useSearchParams();
   const tabParam = TABS.some((x) => x.key === params.get('tab')) ? params.get('tab') : undefined;
@@ -128,9 +148,24 @@ export default function AdvisorFeedbackHistoryPage({ service = advisorFeedbackSe
   useEffect(() => {
     let live = true;
     service.getDashboard({ advisor: advisorId })
-      .then((first) => Promise.all((first.terms || []).map((t) => service.getDashboard({ advisor: advisorId, term: t.name }).then((d) => d.comments || []))))
-      .then((lists) => { if (live) setComments(lists.flat().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))); })
-      .catch(() => { if (live) setComments([]); });
+      .then((first) => Promise.all((first.terms || []).map((t) => service.getDashboard({ advisor: advisorId, term: t.name }))))
+      .then((pages) => {
+        if (!live) return;
+        setComments(pages.flatMap((d) => d.comments || []).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+        // Only terms that have started and where the advisor had students
+        setWorkload(pages
+          .map((d) => ({ d, row: (d.advisors || [])[0] }))
+          .filter(({ d, row }) => d.term && new Date(d.term.termStart) <= new Date() && row?.measures?.assignedStudents > 0)
+          .sort((a, b) => new Date(b.d.term.termStart) - new Date(a.d.term.termStart))
+          .map(({ d, row }) => ({ id: d.term.id, term: d.term.name, measures: row.measures, allAdvisor: d.allAdvisor || {} })));
+        // Ratings per term (Needs Attention), newest first: terms where the advisor has any rating
+        setRatingRows(pages
+          .map((d) => ({ d, row: (d.advisors || [])[0] }))
+          .filter(({ d, row }) => d.term && row?.ratings?.count > 0)
+          .sort((a, b) => new Date(b.d.term.termStart) - new Date(a.d.term.termStart))
+          .map(({ d, row }) => ({ id: d.term.id, term: d.term.name, ratings: row.ratings, allAdvisor: d.allAdvisor || {} })));
+      })
+      .catch(() => { if (live) { setComments([]); setWorkload([]); setRatingRows([]); } });
     return () => { live = false; };
   }, [service, advisorId]);
 
@@ -138,7 +173,7 @@ export default function AdvisorFeedbackHistoryPage({ service = advisorFeedbackSe
   if (!data) return <section className="acct-page"><p className="af-empty">Loading…</p></section>;
 
   // Reports come from the server as FEEDBACK events (the stored model is still called AdvisorFeedback)
-  const byType = (t) => (t === 'COMMENT' ? (comments || []) : data.events.filter((e) => e.type === (t === 'REPORT' ? 'FEEDBACK' : t)));
+  const byType = (t) => (t === 'COMMENT' ? (comments || []) : t === 'WORKLOAD' ? (workload || []) : t === 'FLAG' ? (ratingRows || []) : data.events.filter((e) => e.type === (t === 'REPORT' ? 'FEEDBACK' : t) && !(t === 'MEETING' && e.participantRole === 'STUDENT')));
 
   return (
     <section className="acct-page">
@@ -170,7 +205,7 @@ export default function AdvisorFeedbackHistoryPage({ service = advisorFeedbackSe
             : tab === 'MEETING' ? (e) => navigate(`/coordinator/advisor-ratings/${advisorId}/meetings/${e.id}`) : undefined}
           rowTitle={tab === 'REPORT' ? () => 'Open this report'
             : tab === 'MEETING' ? () => 'Open this meeting' : undefined}
-          emptyMessage={tab === 'COMMENT' && comments === null ? 'Loading…' : EMPTY[tab]}
+          emptyMessage={(tab === 'COMMENT' && comments === null) || (tab === 'WORKLOAD' && workload === null) || (tab === 'FLAG' && ratingRows === null) ? 'Loading…' : EMPTY[tab]}
         />
       </div>
 
@@ -180,7 +215,7 @@ export default function AdvisorFeedbackHistoryPage({ service = advisorFeedbackSe
           advisor={data.advisor}
           service={service}
           onClose={() => setScheduling(false)}
-          onScheduled={(m) => { setScheduling(false); showSuccess(m?.linkWarning || (m?.meetingLink ? 'Meeting scheduled with a Google Meet link.' : 'Meeting scheduled.')); load(); }}
+          onScheduled={(m) => { setScheduling(false); showSuccess(m?.openTimes ? `Meeting scheduled. ${m.personName} will pick one of your open times.` : 'Meeting scheduled. Publish open times on Office Hours so they can pick one.'); load(); }}
         />
       )}
     </section>

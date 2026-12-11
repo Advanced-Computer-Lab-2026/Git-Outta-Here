@@ -400,7 +400,8 @@ Details: [-](#)
 | POST | `/api/advisor-feedback/meetings` | COORDINATOR | `scheduleMeeting` |
 | PATCH | `/api/advisor-feedback/meetings/:id/outcome` | COORDINATOR | `recordOutcome` |
 | GET | `/api/advisor-feedback/meetings/mine` | ADVISOR, STUDENT | `myMeetings` |
-| PATCH | `/api/advisor-feedback/meetings/:id/accept` | ADVISOR, STUDENT | `acceptMeeting` |
+| GET | `/api/advisor-feedback/meetings/:id/times` | ADVISOR, STUDENT | `availableTimes` |
+| POST | `/api/advisor-feedback/meetings/:id/time` | ADVISOR, STUDENT | `chooseTime` |
 
 ## `/api/exam-schedules` (examScheduleRoutes.js)
 

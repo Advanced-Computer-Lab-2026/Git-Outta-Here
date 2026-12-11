@@ -50,7 +50,7 @@ Query: `term` (term name, default the active term), `advisor` (Advisor id).
 
 Returns:
 - `term`: `{ id, name, termStart, termEnd }`
-- `advisors[]`: `{ advisorId, name, email, ratings: { count, enough, criteria: { responsiveness, helpfulness, clarity, attitude }, overall }, measures: { assignedStudents, avgDaysToReview, schedulesSent, slotChangesPerStudent, reopened }, unreviewedProblems, flags: [{ code, value, label }], history: { reports, meetings } }`
+- `advisors[]`: `{ advisorId, name, email, ratings: { count, enough, criteria: { responsiveness, helpfulness, clarity, attitude }, overall }, measures: { assignedStudents, avgDaysToReview, schedulesSent, slotChangesPerStudent, reopened }, problemReports, flags: [{ code, value, label }], history: { reports, meetings } }`
 - `allAdvisor`: `{ criteria, overall, advisorsCounted, avgDaysToReview }`, averaged over advisors with at least 3 ratings
 - `terms[]`, `trend[]`: `{ term, allAdvisor, advisors: { [advisorId]: overall } }` for every term that has ratings
 - `comments[]`: `{ id, advisorId, advisorName, term, comment, createdAt }`, with no student
@@ -67,52 +67,66 @@ the term.
 
 **Needs attention flags (Req. 164).** Automatic, on advisors (not on reports). `LOW_OVERALL` overall below 3;
 `LOW_<CRITERION>` a criterion below 2.5 (both need 3 ratings); `SLOW_SCHEDULES` days to send at least 1.5 times the
-all-advisor average; `UNREVIEWED_PROBLEMS` 2 or more problem reports not reviewed. Flags are worked out on every
+all-advisor average; `MANY_SLOT_CHANGES` slot-change requests per student and `MANY_REOPENED` reopened schedules
+per student, each at least 1.5 times the all-advisor average (compared at one decimal, so exactly 1.5 times counts);
+`MANY_REPORTS` 2 or more problem reports made about the advisor in the term, reviewed or not. Each advisor's `measures` also has `reopenedPerStudent`, and
+`allAdvisor` has `slotChangesPerStudent` and `reopenedPerStudent`. Flags are worked out on every
 request, so they clear on their own.
 
 ### `GET /reports` (COORDINATOR), Req. 160
 Query: `advisor`, `reviewed` (`true`/`false`), `term`. Newest first. Each row includes the
-`student` (`{ id, studentId, name }`), the `advisor`, `category`, `description`, `reviewed`, `reviewedAt` and its `meetings`.
+`student` (`{ id, studentId, name }`), the `advisor`, `category`, `description`, `reviewed`, `reviewedAt` and its `meetings` (`{ id, participantRole, status, scheduledAt, requestedAt }`; `requestedAt` is when the Coordinator asked for the meeting).
 
 ### `PATCH /reports/:id/reviewed` (COORDINATOR), Req. 160
 Body `{ reviewed: boolean }` (default true). 404 if the report does not exist.
 
 ### `GET /advisors/:advisorId/history` (COORDINATOR), Req. 165
-Runs the improvement check first, then returns `{ advisor, events }`, newest first. Event types:
+Returns `{ advisor, events }`, newest first. Meeting results are worked out live for the page; they are stored (and
+the Coordinators notified) only by the background job below and the seed, so opening a history does not run the
+check across every advisor. Event types:
 - `FLAG`: `{ term, reasons: [{ code, value, label }] }` for every started term where the advisor needed attention
 - `FEEDBACK`: a problem report with its student (the type keeps the model's name)
 - `MEETING`: the meeting, its outcome and `improvement: [{ code, label, before, after, result, pending }]`
 
-`result` is `IMPROVED`, `NO_CHANGE` or `WORSE`. Rating reasons are compared once the next term has at least 3
-ratings; the other reasons at the end of the meeting's term.
+`result` is `IMPROVED`, `NO_CHANGE` or `WORSE`. Rating reasons (at least 3 ratings) and schedule measures are compared with the next term once its advising deadline has passed; the report count against the next term once it has ended.
 
 ### `GET /meetings` (COORDINATOR)
 Query: `advisor`, `status`. Each meeting includes `participant`, `advisor`, `feedbackId` (the report) and `improvement`.
 
 ### `POST /meetings` (COORDINATOR), Req. 160
-Body: `{ participantRole: 'ADVISOR' | 'STUDENT', feedbackId?, advisorId?, scheduledAt, mode: 'IN_PERSON' | 'ONLINE', notes? }`.
+Body: `{ participantRole: 'ADVISOR' | 'STUDENT', feedbackId?, advisorId?, notes }`. `notes` is the reason the Coordinator writes, required (400 when empty, at most 500 characters); when the person picks a time it becomes the office hour meeting's `reason`. There is no time or mode: the
+meeting is `AWAITING_TIME` until the person picks one of the Coordinator's open office hour times. The response adds
+`openTimes`, the number of open times the Coordinator has now.
 `feedbackId` is the report the meeting is about. A meeting with a student needs it and is with the student who sent
 the report; the student is never met together with the advisor. An advisor meeting stores the advisor's current
 flags (`flagsAtMeeting`) for Req. 165. Scheduling from a report marks it reviewed. The participant gets a
-`COORDINATOR_MEETING` notification asking them to accept.
-400 for a past time, a missing mode or role, or a student meeting without a report; 404 for an unknown report or advisor.
+`COORDINATOR_MEETING` notification (`REQUESTED`) asking them to choose a time.
+400 for a missing role or a student meeting without a report; 404 for an unknown report or advisor; 409 when an open
+request with the same person about the same report or advisor exists.
 
 ### `PATCH /meetings/:id/outcome` (COORDINATOR), Req. 161
-Body `{ outcome }`. Only a `CONFIRMED` meeting whose time has passed. Sets `COMPLETED`.
+Body `{ outcome }`. A `SCHEDULED` meeting whose time has passed: saves the outcome and sets `COMPLETED`. A `COMPLETED`
+meeting: edits the outcome (stays completed; the person gets "Meeting outcome updated").
 
 ---
 
 ## Advisor or advising student
 
 ### `GET /meetings/mine` (ADVISOR, STUDENT), Req. 161
-The caller's meetings, newest first.
+The caller's meetings: waiting for a time first, then newest first. Each has `officeMeetingId` once booked.
 
-### `PATCH /meetings/:id/accept` (ADVISOR, STUDENT), Req. 161
-Only while `PENDING`. Sets `CONFIRMED` and notifies the Coordinators. Accepting is the only answer: a meeting
-cannot be declined and another time cannot be proposed. 404 if the meeting is not the caller's.
+### `GET /meetings/:id/times` (ADVISOR, STUDENT), Req. 161
+`{ timezone, slots }`: the Coordinator's open office hour times (same shape as `GET /api/meetings/slots/available`;
+online only when the Coordinator connected Google Calendar). 409 once a time was picked; 404 if not the caller's.
 
-Statuses are `PENDING`, `CONFIRMED` and `COMPLETED`. A meeting stored as `TIME_PROPOSED` by an older version is
-shown as `PENDING` and can still be accepted.
+### `POST /meetings/:id/time` (ADVISOR, STUDENT), Req. 161
+Body `{ slotId, mode: 'in_person' | 'online' }`. Books the time as an office hour meeting with the Coordinator
+(`meetingService.book`, same checks: open time, offered mode, no clash) and sets `SCHEDULED` with `scheduledAt`,
+`mode`, `meetingLink` and `officeMeetingId`. The Coordinators get `COORDINATOR_MEETING` (`TIME_PICKED`). 409 if a time
+was already picked or the time was taken.
+
+Statuses are `AWAITING_TIME`, `SCHEDULED` and `COMPLETED`. Changes made in Office Hours are copied back before every
+list: a moved meeting moves here, and a cancelled one goes back to `AWAITING_TIME`.
 
 ---
 
@@ -123,8 +137,7 @@ improvement check is complete is stored once, and the Coordinators get one `ADVI
 
 ## Google Meet links for online meetings
 
-Uses the same Google Calendar connection as office hour meetings (Reqs. 150, 151): the Coordinator connects Google Calendar once on `/coordinator/calendar` (`/api/calendar/connect`, redirect `/student/calendar/callback`). No extra routes or redirect URIs.
-
-`POST /meetings` with `mode: "ONLINE"` creates an event in the Coordinator's calendar with a Meet request (`calendarService.saveEvent`, `conferenceDataVersion=1`, `sendUpdates=none`) and the participant as a guest, and saves `meetingLink`. Without a connected calendar, or if Google fails, the meeting is still created and the response has `linkWarning`. Every meeting view includes `meetingLink`; the participant's notification includes it too.
-
-Meetings scheduled before the calendar was connected: `GET /meetings` and `GET /advisors/:advisorId/history` first run `backfillMeetLinks(coordinatorUserId)`. It gives every upcoming online meeting that is not completed and has no `meetingLink` a calendar event and a link, and sends the participant a `COORDINATOR_MEETING` notification (`metadata.event: "LINK_ADDED"`). It does nothing without a connected calendar, and a meeting Google refuses is not retried for ten minutes.
+A Coordinator meeting is booked as an office hour meeting, so its Google Meet link comes from the office hours code
+(`meetingCalendarService`), from the Coordinator's connected Google Calendar (`/coordinator/calendar`). Online times
+are offered only while that calendar is connected. The link is copied onto the Coordinator meeting as `meetingLink`.
+There is no separate Meet code, no `linkWarning` and no link backfill any more.

@@ -390,7 +390,6 @@
 
 /* Rating card: every text one step larger than the shared defaults. */
 .af-card--rate .af-card__title { font-size: 20px; }
-.af-card--rate .af-card__sub { font-size: 15px; }
 .af-card--rate .af-criterion legend { font-size: 16px; }
 .af-card--rate .af-criterion__hint { font-size: 14px; }
 .af-card--rate .af-stars__value { font-size: 14px; }
@@ -493,14 +492,14 @@
 @media (max-width: 600px) { .acct-grid.af-grid-4 { grid-template-columns: minmax(0, 1fr); } }
 /* Meetings on Report Details: a timeline, oldest first. Olive ring per meeting, outline-coloured line between. */
 .af-timeline { margin: 0; padding: 0 0 0 24px; list-style: none; }
-.af-timeline__item { position: relative; display: grid; gap: 2px; padding-bottom: 16px; }
+.af-timeline__item { position: relative; display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; }
 .af-timeline__item:last-child { padding-bottom: 0; }
 .af-timeline__item::before {
   content: '';
   position: absolute;
   left: -19px;
-  top: 16px;
-  bottom: -2px;
+  top: 18px;
+  bottom: 2px;
   width: 2px;
   background: #cdc6b4;
 }
@@ -516,8 +515,14 @@
   border-radius: 9999px;
   background: #ffffff;
 }
-.af-timeline__date { margin: 0; color: #1e1b13; font-size: 14px; font-weight: 600; }
-.af-timeline__who { margin: 0; color: #4b4739; font-size: 14px; }
+.af-timeline__who { width: 64px; flex: none; color: #1e1b13; font-size: 14px; font-weight: 600; }
+.af-timeline__date { color: #4b4739; font-size: 14px; }
+/* Status by dot: open olive = waiting for a time, filled olive = scheduled, filled grey = completed */
+.af-timeline__item--scheduled .af-timeline__dot { background: var(--color-primary); }
+.af-timeline__item--completed .af-timeline__dot { border-color: #7c7767; background: #7c7767; }
+.af-timeline__item--awaiting_time .af-timeline__date { color: var(--color-primary); }
+.af-timeline__item--completed .af-timeline__date { color: #7c7767; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .af-detail-empty { margin: 0; color: #7c7767; font-size: 14px; }
 .af-detail-actions { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--color-border-warm); }
@@ -748,3 +753,19 @@
 .af-meet-note { margin: 0; }
 .af-meet-link { color: #6d5e0f; font-weight: 600; text-decoration: none; }
 .af-meet-link:hover, .af-meet-link:focus-visible { text-decoration: underline; }
+/* The Meet address itself as an underlined olive link, like the Office Hours meeting details */
+.af-meet-url { color: #6d5e0f; font-weight: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+
+/* Choose A Time: the Coordinator's open office hour times, two per row, scrolling when there are many */
+.af-choice--times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.af-choice--times button { text-align: left; }
+
+@media (max-width: 600px) {
+  .af-choice--times { grid-template-columns: 1fr; }
+}

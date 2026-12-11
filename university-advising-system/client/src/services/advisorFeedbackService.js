@@ -20,7 +20,9 @@ export const advisorFeedbackService = {
 
   // Advisor or advising student (Req. 156)
   getMyMeetings: async () => unwrap(await api.get('/advisor-feedback/meetings/mine')) || [],
-  acceptMeeting: async (id) => unwrap(await api.patch(`/advisor-feedback/meetings/${id}/accept`)),
+  // The Coordinator's open office hour times, and booking one of them for a meeting request
+  getMeetingTimes: async (id) => unwrap(await api.get(`/advisor-feedback/meetings/${id}/times`)),
+  chooseMeetingTime: async (id, slotId, mode) => unwrap(await api.post(`/advisor-feedback/meetings/${id}/time`, { slotId, mode })),
 };
 
 export const CRITERIA = [
@@ -40,10 +42,9 @@ export const PROBLEM_CATEGORIES = [
 export const categoryLabel = (value) => PROBLEM_CATEGORIES.find((c) => c.value === value)?.label || '';
 
 export const MEETING_STATUS = {
-  PENDING: { label: 'Waiting for answer', tone: 'pending' },
-  // Each status its own colour: waiting on the other person = olive, needs the coordinator to answer = red,
-  // confirmed = green, done = grey.
-  CONFIRMED: { label: 'Confirmed', tone: 'active' },
+  // Waiting for the person to pick one of the Coordinator's times = olive, booked = green, done = grey.
+  AWAITING_TIME: { label: 'Waiting for time', tone: 'pending' },
+  SCHEDULED: { label: 'Scheduled', tone: 'active' },
   COMPLETED: { label: 'Completed', tone: 'muted' },
 };
 
@@ -64,7 +65,10 @@ export const formatDate = (value) => {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
-export const modeLabel = (mode) => (mode === 'ONLINE' ? 'Online' : 'In person');
+export const modeLabel = (mode) => (!mode ? '—' : mode === 'ONLINE' ? 'Online' : 'In person');
+
+/** The meeting time, or a note that the person has not picked one of the Coordinator's times yet. */
+export const meetingTime = (m) => (m?.scheduledAt ? formatDateTime(m.scheduledAt) : 'Not picked yet');
 
 /** "2026-12-08T14:30" for a datetime-local input, in local time. */
 export const toLocalInput = (date) => {
