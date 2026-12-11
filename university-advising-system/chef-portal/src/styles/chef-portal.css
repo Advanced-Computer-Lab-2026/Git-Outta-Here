@@ -1854,12 +1854,12 @@ button.account-menu__trigger:hover {
   font-weight: 600;
 }
 
-.chef-status__dot {
+/* .chef-status__dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-}
+} */
 
 .chef-status.is-active {
   color: var(--color-status-active);
@@ -1912,6 +1912,35 @@ button.account-menu__trigger:hover {
   border-bottom: 1px solid var(--color-divider-warm);
 }
 
+.acct-identity__info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.acct-identity__name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.acct-identity__status {
+  margin-left: auto;
+  flex-shrink: 0;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.acct-identity__status .chef-status__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
 .acct-identity__avatar {
   width: 52px;
   height: 52px;
@@ -1925,12 +1954,12 @@ button.account-menu__trigger:hover {
   overflow: hidden;
 }
 
-.acct-identity__name-row {
+/* .acct-identity__name-row {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
+} */
 
 .acct-identity__name {
   margin: 0;
@@ -2101,6 +2130,15 @@ button.account-menu__trigger:hover {
   border-color: #e7bcbc;
   background: #fff0f0;
   color: #b42318;
+}
+
+.icon-btn.is-spinning svg {
+  animation: chef-spin 900ms linear infinite;
+}
+
+@keyframes chef-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }
 
 .icon-btn:focus-visible {
@@ -2574,7 +2612,7 @@ button.account-menu__trigger:hover {
 .eh-financials__receipt tr.is-total td {
   font-weight: 600;
   color: var(--color-ink-warm) !important;
-  background-color: var(--color-surface-tint) !important; 
+  background-color: var(--color-surface-tint) !important;
   border-top: 1px solid var(--color-border-warm) !important;
   border-bottom: none;
 }
@@ -2585,6 +2623,16 @@ button.account-menu__trigger:hover {
 .chef-card .eh-financials__panel {
   position: relative;
 }
+
+/* Pin the history icon to the Subtotal header line of the Items table.
+   The client's offset (top: 28px, right: 40px) assumes its acct-panel has
+   24px top padding, but the chef card's acct-panel has 4px top padding, so
+   the icon would otherwise land 2–3px below the header row. */
+.chef-card .eh-financials__history-btn {
+  top: 8px;
+  right: 50px;
+}
+
 
 /* Small "Back to order" link above the history title. */
 .chef-order-details__back {
@@ -2608,6 +2656,27 @@ button.account-menu__trigger:hover {
   outline-offset: 2px;
   border-radius: 4px;
 }
+
+
+/* Order details header: title/date on the left, status pill on the right,
+   pill aligned with the title line (not the whole block's vertical center). */
+.chef-card__head {
+  align-items: flex-start;
+}
+
+.chef-order-head {
+  min-width: 0;
+}
+
+.chef-order-head__status {
+  /* Keep the pill on the title's line, at the block's vertical top */
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  /* .chef-card__title is 17px; use its line-height so the pill's center
+     lines up with the title's cap height. */
+  min-height: 22px;
+}
 /* ==================== Outlet Logo Avatars ==================== */
 
 .acct-identity__avatar,
@@ -2625,3 +2694,4 @@ button.account-menu__trigger:hover {
   object-fit: cover;
   display: block;
 }
+

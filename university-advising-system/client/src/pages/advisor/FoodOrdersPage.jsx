@@ -869,9 +869,9 @@ function MinusIcon() {
               <h3 className="food-orders-page__title">
                 {selectedOutlet.name} — Fulfillment & Payment
               </h3>
-              <span className="food-orders-page__subtitle">
+              {/* <span className="food-orders-page__subtitle">
                 {totalItems} item(s) selected · Total {formatEgp(cartTotal)}
-              </span>
+              </span> */}
             </div>
           </div>
 
@@ -955,7 +955,7 @@ function MinusIcon() {
                   (currentStepIndex === 1 && cartLines.length === 0)
                 }
               >
-                Next →
+                Next
               </button>
             ) : (
               <button
@@ -970,7 +970,7 @@ function MinusIcon() {
                   cartLines.length === 0
                 }
               >
-                {submittingOrder ? 'Placing Order…' : 'Place Order →'}
+                {submittingOrder ? 'Placing Order…' : 'Place Order'}
               </button>
             )}
           </div>
@@ -984,7 +984,7 @@ function MinusIcon() {
             setActiveOrder(null);
             setReceiptOrder(null);
           }}
-          title={`Order Receipt · ${
+          title={`${receiptOrder.outletName} · ${
             activeOrder.orderNumber || `#${String(activeOrder._id || '').slice(-6).toUpperCase()}`
           }`}
           className="food-orders-page__receipt-modal"
@@ -1014,7 +1014,7 @@ function MinusIcon() {
 
             return (
               <div className="food-orders-page__receipt">
-                <p className="food-orders-page__receipt-summary">
+                {/* <p className="food-orders-page__receipt-summary">
                   <strong>{outletLabel}</strong>
                   <span aria-hidden="true">·</span>
                   <span>{fulfillmentLabel}</span>
@@ -1022,7 +1022,7 @@ function MinusIcon() {
                   <span>Status: {displayOrder.status || 'PLACED'}</span>
                   <span aria-hidden="true">·</span>
                   <span>Payment: {displayOrder.paymentStatus || 'PENDING'}</span>
-                </p>
+                </p> */}
 
                 <div
                   className="food-orders-page__receipt-items"
@@ -1062,7 +1062,7 @@ function MinusIcon() {
                 </div>
 
                 <div className="food-orders-page__modal-actions">
-                  <button
+                  {/* <button
                     type="button"
                     className="food-orders-page__btn food-orders-page__btn--secondary"
                     onClick={() => {
@@ -1072,7 +1072,7 @@ function MinusIcon() {
                     disabled={checkingOut}
                   >
                     Close
-                  </button>
+                  </button> */}
                   {activeOrder.paymentStatus !== 'PAID' && (
                     <button
                       type="button"
@@ -1080,7 +1080,7 @@ function MinusIcon() {
                       onClick={() => handleStartCheckout(activeOrder)}
                       disabled={checkingOut}
                     >
-                      {checkingOut ? 'Redirecting…' : 'Pay with Stripe'}
+                      {checkingOut ? 'Redirecting…' : 'Pay with Card'}
                     </button>
                   )}
                 </div>

@@ -125,6 +125,15 @@ const XIcon = () => (
   </svg>
 );
 
+const RefreshIcon = () => (
+  <svg {...iconBase}>
+    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+    <path d="M8 16H3v5" />
+  </svg>
+);
+
 function IconAction({ title, onClick, disabled, status, children }) {
   return (
     <button
@@ -452,11 +461,13 @@ export default function ChefOrdersPage({
             </span>
             <button
               type="button"
-              className="btn btn--secondary"
+              className={`icon-btn${loading ? ' is-spinning' : ''}`}
               onClick={load}
               disabled={loading}
+              title={loading ? 'Refreshing…' : 'Refresh orders'}
+              aria-label={loading ? 'Refreshing…' : 'Refresh orders'}
             >
-              {loading ? 'Loading…' : 'Refresh'}
+              <RefreshIcon />
             </button>
           </div>
         </div>

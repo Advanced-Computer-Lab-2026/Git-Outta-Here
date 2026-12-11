@@ -444,18 +444,19 @@ export default function TermForm({
         <p className="term-form__hint">
           Press Shift to move all dates by a day, or hold Shift to move them by a week.
         </p>
-      </div>
-
-      {isSummer && (
-        <SummerSettingsCard
-          form={form}
-          onChangeField={onChangeField}
-          disabled={saving || summerFinalized}
-          // An empty limit is only asked for, not reported as an error, until something is typed.
-          errors={summerErrors.filter((message) => form.maxSummerCreditHours !== '' || !message.startsWith('Maximum'))}
-        />
-      )}
-
+      
+          
+          <section>
+        {isSummer && (
+          <SummerSettingsCard
+            form={form}
+            onChangeField={onChangeField}
+            disabled={saving || summerFinalized}
+            // An empty limit is only asked for, not reported as an error, until something is typed.
+            errors={summerErrors.filter((message) => form.maxSummerCreditHours !== '' || !message.startsWith('Maximum'))}
+          />
+        )}</section>
+  </div>
       <div className="term-form__footer">
         <div className="term-form__actions">
           <button type="button" className="btn btn--secondary admin-terms__secondary" onClick={onCancel} disabled={saving}>

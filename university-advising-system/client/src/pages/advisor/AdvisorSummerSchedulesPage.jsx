@@ -6,7 +6,9 @@ import ConfirmDialog from '../../components/common/ConfirmDialog/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import { errorMessage, summerService } from '../../services/summerService';
 import { useSessionState } from '../../hooks/useSessionState';
+import { daysAndTimes } from '../../utils/summerFormat';
 import '../administrator/adminUsers.css';
+import '../../pages/student/studentSummer.css';
 
 export default function AdvisorSummerSchedulesPage() {
   const { showSuccess } = useToast();
@@ -18,7 +20,6 @@ export default function AdvisorSummerSchedulesPage() {
   const [confirming, setConfirming] = useState(null); 
   const [dialogError, setDialogError] = useState('');
 
-  // Search state preserved across navigation
   const [search, setSearch] = useSessionState('advisor:summer:schedules:search', '');
 
   const load = useCallback(async () => {
@@ -54,7 +55,6 @@ export default function AdvisorSummerSchedulesPage() {
     }
   };
 
-  // Filter logic based on search
   const visibleStudents = useMemo(() => {
     if (!data?.students) return [];
     const term = search.trim().toLowerCase();
@@ -75,6 +75,15 @@ export default function AdvisorSummerSchedulesPage() {
   );
   if (!data || !data.term) return <div className="admin-users__loading">No Summer term is currently active.</div>;
 
+  // 👇 Check both registration deadline and term finalization
+  const registrationClosed = data.term.registrationClosed;
+  const termFinalized = Boolean(data.term.finalizedAt);
+  const canFinalize = registrationClosed && termFinalized;
+
+  let disabledReason = '';
+  if (!registrationClosed) disabledReason = "You can only finalize schedules after the registration deadline has passed.";
+  else if (!termFinalized) disabledReason = "The Coordinator must finalize the Summer offerings before schedules can be finalized.";
+
   const columns = [
     {
       key: 'studentId',
@@ -83,27 +92,24 @@ export default function AdvisorSummerSchedulesPage() {
     },
     {
       key: 'name',
-      title: 'Student Name',
-    },
-    {
-      key: 'major',
-      title: 'Major',
-      nowrap: true,
-    },
-    {
-      key: 'creditHours',
-      title: 'Credit Hours',
-      nowrap: true,
-      render: (val) => `${val} hrs`,
+      title: 'Name',
     },
     {
       key: 'courses',
-      title: 'Paid Courses',
-      render: (courses) => (
-        <span>
-          {courses.map(c => c.courseCode).join(', ')}
-        </span>
-      ),
+      title: 'Paid Courses and Times',
+      render: (courses) => courses.map((course) => (
+        <div key={course.courseCode} className="summer-schedules__course" style={{ display: 'flex', flexDirection: 'column', lineHeight: '1.5' }}>
+          <strong>{course.courseCode}</strong>
+          {daysAndTimes(course.slots).map((line) => (
+            <span key={line} style={{ color: '#7c7767', fontSize: '12px' }}>{line}</span>
+          ))}
+        </div>
+      )),
+    },
+    { 
+      key: 'creditHours', 
+      title: 'Credit Hours', 
+      nowrap: true 
     },
     {
       key: 'finalized',
@@ -111,7 +117,7 @@ export default function AdvisorSummerSchedulesPage() {
       nowrap: true,
       render: (finalized) => (
         <StatusText tone={finalized ? 'active' : 'pending'}>
-          {finalized ? 'Finalized' : 'Pending Finalization'}
+          {finalized ? 'Finalized' : 'To review'}
         </StatusText>
       ),
     },
@@ -120,21 +126,23 @@ export default function AdvisorSummerSchedulesPage() {
       title: 'Actions',
       nowrap: true,
       render: (_, student) => (
-        <button
-          type="button"
-          className="btn btn--primary btn--sm"
-          disabled={student.finalized || finalizingId === student.id}
-          onClick={() => { setDialogError(''); setConfirming(student); }}
-        >
-          {student.finalized ? 'Done' : 'Finalize Schedule'}
-        </button>
+        student.finalized ? '—' : (
+          <button
+            type="button"
+            className="btn btn--sm student-summer__btn-dark"
+            disabled={finalizingId === student.id || !canFinalize}
+            title={!canFinalize ? disabledReason : ""}
+            onClick={() => { setDialogError(''); setConfirming(student); }}
+          >
+            Finalize
+          </button>
+        )
       ),
     },
   ];
 
   return (
     <div className="admin-users">
-      {/* --- Filter Bar --- */}
       <section className="slot-requests__filters filter-bar" aria-label="Summer schedule filters">
         <div className="filter-bar__field filter-bar__field--grow">
           <label htmlFor="summer-schedule-search">Search</label>
@@ -161,10 +169,10 @@ export default function AdvisorSummerSchedulesPage() {
       {confirming && (
         <ConfirmDialog
           idPrefix="finalize-schedule"
-          title={`Finalize ${confirming.name}'s schedule?`}
-          description="This will generate their official Summer schedule based on the courses they have paid for."
+          title={`Finalize ${confirming.name}'s Summer schedule?`}
+          description={`${confirming.courses.map((c) => c.courseCode).join(', ')} are saved in the groups shown. The student is told.`}
           tone="primary"
-          confirmLabel={finalizingId ? 'Finalizing...' : 'Finalize Schedule'}
+          confirmLabel={finalizingId ? 'Finalizing...' : 'Finalize'}
           busy={finalizingId === confirming.id}
           error={dialogError}
           onCancel={() => setConfirming(null)}

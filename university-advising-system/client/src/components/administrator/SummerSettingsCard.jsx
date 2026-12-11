@@ -36,7 +36,7 @@ export default function SummerSettingsCard({ form, onChangeField, errors = [], d
   const setSetting = (key, value) => onChangeField('summer', { ...settings, [key]: value });
 
   return (
-    <section className="term-form__card term-form__summer" aria-labelledby="term-form-summer-title">
+    <section className="term-form__card term-form__summer" aria-labelledby="term-form-summer-title" style={{ border: '0px solid var(--color-border)', marginLeft: '-1rem'}}>
       <h3 id="term-form-summer-title" className="term-form__group-title">Summer Voting and Registration</h3>
       <div className="term-form__summer-grid">
         {NUMBERS.map(([key, label, placeholder]) => (

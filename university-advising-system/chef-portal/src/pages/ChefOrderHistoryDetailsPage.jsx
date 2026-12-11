@@ -4,6 +4,7 @@ import Table from '../components/common/Table/Table';
 import { HistoryIcon } from '../components/common/HistoryIcon';
 import '@shared/components/common/ProfileView/AccountProfileView.css';
 import '@shared/components/common/ExtraHours/extraHoursFinancials.css';
+import StatusText from '@shared/components/common/StatusText/StatusText';
 
 const TABS = [
   ['details', 'Order details'],
@@ -23,13 +24,14 @@ const STATUS_LABELS = {
 
 const statusLabel = (s) => STATUS_LABELS[String(s || '').toUpperCase()] || String(s || '');
 
-const statusTone = (s) => {
-  const u = String(s || '').toUpperCase();
-  if (u === 'COMPLETED') return 'is-active';
-  if (u === 'REJECTED' || u === 'CANCELLED') return 'is-danger';
-  if (u === 'READY_FOR_PICKUP' || u === 'OUT_FOR_DELIVERY') return 'is-active';
-  return 'is-pending';
-};
+function orderStatusTone(status) {
+  const s = String(status || '').toUpperCase();
+  if (s === 'COMPLETED') return 'active';
+  if (s === 'CANCELLED' || s === 'REJECTED') return 'danger';
+  if (s === 'READY_FOR_PICKUP' || s === 'OUT_FOR_DELIVERY') return 'active';
+  if (s === 'PREPARING' || s === 'RECEIVED') return 'pending';
+  return 'muted';
+}
 
 const formatDateTime = (iso) => {
   if (!iso) return '—';
@@ -227,16 +229,17 @@ export default function ChefOrderHistoryDetailsPage({ orderId }) {
     <div className="chef-page">
       <section className="chef-card">
         <div className="chef-card__head">
-          <div>
+          <div className="chef-order-head">
             <h2 className="chef-card__title">{order.orderNumber || order._id}</h2>
             <p className="chef-card__sub">
               {formatDateTime(order.createdAt)} · {order.customer?.fullName || '—'}
             </p>
           </div>
-          <span className={`chef-status ${statusTone(order.status)}`}>
-            <span className="chef-status__dot" aria-hidden="true" />
-            {statusLabel(order.status)}
-          </span>
+          <div className="chef-order-head__status">
+            <StatusText tone={orderStatusTone(order.status)}>
+              {statusLabel(order.status)}
+            </StatusText>
+          </div>
         </div>
 
         <div className="acct-tabs" role="tablist" aria-label="Order sections">
