@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../../hooks/useNotifications';
 import { useAuth } from '../../../hooks/useAuth';
-import { formatRelativeTime, ROUTES_BY_ROLE } from '../NotificationsView/NotificationsView';
+import { formatRelativeTime, notificationPath } from '../NotificationsView/NotificationsView';
 import { playBellSound } from '../../../utils/sounds';
 import notificationBellIcon from '../../../assets/icons/Notification Bell.png';
 
@@ -42,13 +42,14 @@ export default function NotificationBell() {
   const closeOverlay = useCallback(() => setOpen(false), []);
 
   const openNotification = useCallback(
-    (notification) => {
+    async (notification) => {
       if (!notification?.isRead) {
         markAsRead(notification._id);
       }
-      const route = ROUTES_BY_ROLE[role]?.[notification.type];
-      if (route) navigate(route);
       setOpen(false);
+      setTransient(null);
+      const route = await notificationPath(notification, role);
+      if (route) navigate(route);
     },
     [markAsRead, navigate, role]
   );
@@ -207,7 +208,7 @@ export default function NotificationBell() {
 
           <ul className="notification-bell__overlay-list">
             <li>
-              <button type="button" className="notification-bell__overlay-item" onClick={() => setTransient(null)}>
+              <button type="button" className="notification-bell__overlay-item" onClick={() => openNotification(transient)}>
                 <span
                   aria-hidden="true"
                   className="notification-bell__span-2" style={{ '--background': transient.isRead ? '#ffffff' : '#f8e287' }}

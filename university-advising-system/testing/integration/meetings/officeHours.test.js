@@ -94,6 +94,22 @@ describe('Req. 149 — publishing office hours', () => {
 });
 
 describe('Req. 150 — booking', () => {
+  test('TC-619: a time that clashes with a meeting of the host or of the person booking is not offered', async () => {
+    const hour = 60 * 60000;
+    // Ahmed already meets Mina; Mina already meets the coordinator two days later.
+    await m.bookedMeeting(t, { startsIn: 10 * m.DAY, minutes: 60 });
+    await m.book(t.mina, await m.slotFor(A.coordinator.email, { startsIn: 12 * m.DAY, minutes: 60 }));
+    await m.slotFor(A.advisorMina.email, { startsIn: 12 * m.DAY + hour / 2 }); // Mina is busy
+    const free = await m.slotFor(A.advisorMina.email, { startsIn: 13 * m.DAY });
+    const coordinatorClash = await m.slotFor(A.coordinator.email, { startsIn: 10 * m.DAY + hour / 2 }); // Mina is busy
+    const coordinatorFree = await m.slotFor(A.coordinator.email, { startsIn: 14 * m.DAY });
+
+    const ids = async (token) => (await api.get('/api/meetings/slots/available', token)).body.data.slots.map((s) => s.id);
+    expect(await ids(t.ahmed)).toEqual([String(free._id)]);
+    expect(await ids(t.mina)).toEqual([String(coordinatorFree._id)]);
+    expect((await m.book(t.mina, coordinatorClash)).status).toBe(409);
+  });
+
   test('TC-555: an advising student is offered and may book only their assigned advisor', async () => {
     const own = await m.slotFor(A.advisorMina.email);
     const other = await m.slotFor(A.advisorMariam.email);

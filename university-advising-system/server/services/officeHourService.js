@@ -155,13 +155,32 @@ async function withdraw(userId, slotId, now = new Date()) {
   return { id: String(slot._id), status: 'Withdrawn' };
 }
 
+/** Leaves out the times that overlap a scheduled meeting of the host or of one of the people booking: booking refuses them. */
+async function withoutBusy(slots, peopleIds, exceptMeetingId, now) {
+  const ids = [...slots.map((slot) => slot.host), ...peopleIds].filter(Boolean);
+  const meetings = await Meeting.find({
+    status: 'Scheduled',
+    endsAt: { $gt: now },
+    $or: [{ host: { $in: ids } }, { guest: { $in: ids } }],
+    ...(exceptMeetingId && { _id: { $ne: exceptMeetingId } }),
+  }).select('host guest startsAt endsAt').lean();
+  return slots.filter((slot) => {
+    const needed = [slot.host, ...peopleIds].map(String);
+    return !meetings.some((meeting) => meeting.startsAt < slot.endsAt && meeting.endsAt > slot.startsAt
+      && (needed.includes(String(meeting.host)) || needed.includes(String(meeting.guest))));
+  });
+}
+
 /**
- * Reqs. 150, 151 — open future times of the given hosts, with the modes that can be chosen right now: online is only
- * offered while the host's Google Calendar is connected, because the booking creates the Meet link there.
+ * Reqs. 150, 151 — open future times of the given hosts that can be booked, with the modes that can be chosen right now:
+ * online is only offered while the host's Google Calendar is connected, because the booking creates the Meet link there.
+ * `peopleIds` are those the meeting is for, whose own meetings also rule a time out; `exceptMeetingId` is the meeting
+ * being moved, which does not count.
  */
-async function openSlots(hostIds, now = new Date()) {
-  const slots = await OfficeHourSlot.find({ host: { $in: hostIds }, status: 'Open', startsAt: { $gt: now } })
+async function openSlots(hostIds, now = new Date(), { peopleIds = [], exceptMeetingId = null } = {}) {
+  const open = await OfficeHourSlot.find({ host: { $in: hostIds }, status: 'Open', startsAt: { $gt: now } })
     .sort({ startsAt: 1 }).lean();
+  const slots = open.length ? await withoutBusy(open, peopleIds, exceptMeetingId, now) : [];
   if (!slots.length) return [];
   const users = await User.find({ _id: { $in: hostIds } }).select('fullName role').lean();
   const hosts = new Map();
@@ -181,7 +200,7 @@ async function listAvailable(userId, now = new Date()) {
   const actor = await rules.loadActor(userId);
   if (actor.role === 'COORDINATOR') rules.fail(403, 'Coordinators do not book meetings.');
   const hostIds = await rules.bookableHostIds(actor);
-  return { hasHost: hostIds.length > 0, timezone: rules.TIMEZONE, slots: await openSlots(hostIds, now) };
+  return { hasHost: hostIds.length > 0, timezone: rules.TIMEZONE, slots: await openSlots(hostIds, now, { peopleIds: [actor.id] }) };
 }
 
 module.exports = { listMine, publish, update, withdraw, openSlots, listAvailable };

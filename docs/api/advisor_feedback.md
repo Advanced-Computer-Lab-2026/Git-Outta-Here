@@ -116,7 +116,7 @@ meeting: edits the outcome (stays completed; the person gets "Meeting outcome up
 The caller's meetings: waiting for a time first, then newest first. Each has `officeMeetingId` once booked.
 
 ### `GET /meetings/:id/times` (ADVISOR, STUDENT), Req. 161
-`{ timezone, slots }`: the Coordinator's open office hour times (same shape as `GET /api/meetings/slots/available`;
+`{ timezone, slots }`: the Coordinator's open office hour times that neither side has a meeting at (same shape as `GET /api/meetings/slots/available`;
 online only when the Coordinator connected Google Calendar). 409 once a time was picked; 404 if not the caller's.
 
 ### `POST /meetings/:id/time` (ADVISOR, STUDENT), Req. 161

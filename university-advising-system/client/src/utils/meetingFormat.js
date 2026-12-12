@@ -20,6 +20,13 @@ export function formParts(value) {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
+/**
+ * Column widths of the tables stacked on one page (Upcoming meetings above Open times, an advisor's two follow-up tables),
+ * so that their columns line up: date, time, who, mode, location, actions.
+ */
+export const STACKED_WIDTHS = ['18%', '18%', '22%', '14%', '16%', '12%'];
+export const withWidths = (columns, widths) => columns.map((column, index) => ({ ...column, width: widths[index] }));
+
 export const MODE_LABELS = { online: 'Online', in_person: 'In person' };
 export const modesText = (modes) => modes.map((mode) => MODE_LABELS[mode]).join(' or ');
 

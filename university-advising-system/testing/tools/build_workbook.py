@@ -301,7 +301,7 @@ def main():
     readme = wb.create_sheet('README')
     for line in [
         'Test master workbook - University Advising System (generated; do not edit by hand)',
-        'Source: test cases - ACL.xlsx (349 original cases) + 158 approved gap-analysis cases (TC-350 to TC-509) + 38 Summer term, bug-fix and seed-rule cases (TC-510 to TC-547) + 71 office hours and meeting cases (TC-548 to TC-618).',
+        'Source: test cases - ACL.xlsx (349 original cases) + 158 approved gap-analysis cases (TC-350 to TC-509) + 38 Summer term, bug-fix and seed-rule cases (TC-510 to TC-547) + 72 office hours and meeting cases (TC-548 to TC-619).',
         'Regenerate: python -X utf8 testing/tools/build_workbook.py "<path to test cases - ACL.xlsx>"',
         'Automation status comes from scanning testing/**/*.test.js for TC-xxx tokens in test names.',
         'Run the tests: npm --prefix server run test  (in-memory MongoDB, seeded with server/seed/seed.js; no dev data is touched).',

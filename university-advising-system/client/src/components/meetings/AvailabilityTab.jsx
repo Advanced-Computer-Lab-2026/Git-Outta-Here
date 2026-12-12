@@ -209,9 +209,9 @@ export default function AvailabilityTab({ role, basePath, actionsSlot }) {
           columns={columns}
           data={data.slots}
           emptyMessage="You have no upcoming office hours. Publish a time so it can be booked."
-          isRowClickable={(slot) => Boolean(slot.meetingId)}
-          onRowClick={(slot) => navigate(`${basePath}/office-hours/${slot.meetingId}`)}
-          rowTitle={(slot) => (slot.meetingId ? `Open the meeting of ${formatWhen(slot.startsAt, slot.endsAt)}` : undefined)}
+          // A booked time opens its meeting; an open one opens its edit dialog.
+          onRowClick={(slot) => (slot.meetingId ? navigate(`${basePath}/office-hours/${slot.meetingId}`) : setEditing(slot))}
+          rowTitle={(slot) => (slot.meetingId ? `Open the meeting of ${formatWhen(slot.startsAt, slot.endsAt)}` : `Edit the time on ${formatDay(slot.startsAt)}`)}
         />
       </section>
       {editing && (

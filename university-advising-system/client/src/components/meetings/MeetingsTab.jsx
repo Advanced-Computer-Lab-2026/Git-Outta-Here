@@ -8,7 +8,6 @@ import FilterDrawer, { FilterTrigger } from '../common/FilterDrawer/FilterDrawer
 import { useSessionState } from '../../hooks/useSessionState';
 import { meetingService } from '../../services/meetingService';
 import { MODE_LABELS, STATUS_TONES, formatDay, formatRange, formatWhen } from '../../utils/meetingFormat';
-import { formatDate } from '../../services/advisorFeedbackService';
 import { LoadState, useLoad } from './LoadState';
 import useMeetingActions from './MeetingActions';
 import { TYPE_LABELS, WAITING_STATUS, useReportMeetings } from './reportMeetings';
@@ -89,7 +88,7 @@ export default function MeetingsTab({ basePath, role, scope = 'mine' }) {
 
   const columns = [
     { key: 'startsAt', title: 'Date', nowrap: true, render: (value, m) => (m.waiting ? 'No time yet' : formatDay(value)) },
-    { key: 'time', title: 'Time', nowrap: true, render: (_, m) => (m.waiting ? <span className="meetings__sub">Requested on {formatDate(m.requestedAt)}</span> : formatRange(m.startsAt, m.endsAt)) },
+    { key: 'time', title: 'Time', nowrap: true, render: (_, m) => (m.waiting ? <span className="meetings__sub">Requested on {formatDay(m.requestedAt)}</span> : formatRange(m.startsAt, m.endsAt)) },
     ...(scope === 'students'
       ? [
         { key: 'guest', title: 'Student', render: (guest) => <>{guest.name}<span className="meetings__sub">{guest.studentId}</span></> },

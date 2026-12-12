@@ -167,7 +167,7 @@ export default function AppRoutes() {
           <Route path="/student/office-hours/:meetingId" element={<StudentLayout>{gate(<MeetingDetails role="student" />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/office-hours/:meetingId/reschedule" element={<StudentLayout>{gate(<RescheduleView role="student" />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/advisor-feedback" element={<StudentLayout>{gate(<StudentAdvisorFeedbackPage />, 'acct-page')}</StudentLayout>} />
-          <Route path="/student/meetings" element={<Navigate to="/student/office-hours?tab=coordinator" replace />} />
+          <Route path="/student/meetings" element={<Navigate to="/student/office-hours?tab=book" replace />} />
           <Route path="/student/notifications" element={<StudentLayout>{gate(<NotificationsView />, 'acct-page')}</StudentLayout>} />
           <Route path="/student/mini-game" element={<StudentLayout><MiniGamePage wrapperClass="acct-page" /></StudentLayout>} />
           {/* Financials & Extra Hours Hub */}
@@ -211,7 +211,7 @@ export default function AppRoutes() {
           <Route path="/advisor/office-hours/:meetingId/reschedule" element={<AdvisorLayout>{gate(<RescheduleView role="advisor" />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/calendar" element={<AdvisorLayout>{gate(<CalendarSyncPage />, 'acct-page')}</AdvisorLayout>} />
           <Route path="/advisor/profile" element={<AdvisorLayout>{gate(<AdvisorProfilePage />, 'acct-page')}</AdvisorLayout>} />
-          <Route path="/advisor/meetings" element={<Navigate to="/advisor/office-hours?tab=coordinator" replace />} />
+          <Route path="/advisor/meetings" element={<Navigate to="/advisor/office-hours?tab=book" replace />} />
           <Route path="/advisor/notifications" element={<AdvisorLayout>{gate(<NotificationsView />)}</AdvisorLayout>} />
           <Route path="/advisor/mini-game" element={<AdvisorLayout><MiniGamePage /></AdvisorLayout>} />
           <Route path="/advisor/summer-schedules" element={<AdvisorLayout>{gate(<AdvisorSummerSchedulesPage />)}</AdvisorLayout>} />

@@ -1,6 +1,6 @@
 // Requirements: 150 — booking an open office hour time
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Table from '../common/Table/Table';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
@@ -8,23 +8,62 @@ import { CalendarPlusIcon } from '../common/Icons/Icons';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
-import { MODE_LABELS, formatDay, formatRange, formatWhen, modesText } from '../../utils/meetingFormat';
+import { MODE_LABELS, STACKED_WIDTHS, formatDay, formatRange, formatWhen, modesText, withWidths } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
 import UpcomingMeetings, { useUpcomingMeetings } from './UpcomingMeetings';
+import CoordinatorRequests, { useCoordinatorRequests } from './CoordinatorRequests';
+import advisorFeedbackService from '../../services/advisorFeedbackService';
 
 const modeText = (slot, value) => `${MODE_LABELS[value]} (${value === 'in_person' ? slot.location : 'Google Meet'})`;
 
-function BookDialog({ slot, onClose, onBooked, onStale }) {
+/**
+ * The waiting request this time can answer: the oldest one whose Coordinator published it. undefined while it is being
+ * looked up, null when there is none.
+ */
+function useRequestFor(slot, waiting) {
+  const [request, setRequest] = useState(waiting.length ? undefined : null);
+  const [error, setError] = useState('');
+  const ids = waiting.map((m) => m.id).join();
+
+  useEffect(() => {
+    let current = true;
+    const find = async () => {
+      for (const id of ids ? ids.split(',') : []) {
+        const { slots } = await advisorFeedbackService.getMeetingTimes(id);
+        if (slots.some((s) => s.id === slot.id)) return waiting.find((m) => m.id === id);
+      }
+      return null;
+    };
+    find()
+      .then((found) => current && setRequest(found))
+      .catch((err) => current && setError(errorMessage(err, 'Could not check the Coordinator\'s request. Close this and try again.')));
+    return () => { current = false; };
+  }, [slot.id, ids]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { request, error };
+}
+
+function BookDialog({ slot, waiting, onClose, onBooked, onStale }) {
+  // While a request waits, booking answers it unless the person says the meeting is about something else.
+  const { request, error: requestError } = useRequestFor(slot, waiting);
+  const [forRequest, setForRequest] = useState(true);
   const [mode, setMode] = useState(slot.modes.length === 1 ? slot.modes[0] : '');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const needsReason = request === null || !forRequest;
+
   const book = async () => {
     setBusy(true);
     setError('');
     try {
-      onBooked(await meetingService.book(slot.id, mode, reason.trim()));
+      if (request && forRequest) {
+        const { officeMeetingId } = await advisorFeedbackService.chooseMeetingTime(request.id, slot.id, mode);
+        onBooked({ id: officeMeetingId, host: slot.host, startsAt: slot.startsAt, endsAt: slot.endsAt });
+      } else {
+        onBooked(await meetingService.book(slot.id, mode, reason.trim()));
+      }
     } catch (err) {
       setError(errorMessage(err, 'The meeting could not be booked.'));
       setBusy(false);
@@ -41,8 +80,8 @@ function BookDialog({ slot, onClose, onBooked, onStale }) {
         : formatWhen(slot.startsAt, slot.endsAt)}
       confirmLabel="Book Meeting"
       busy={busy}
-      confirmDisabled={!mode || !reason.trim()}
-      error={error}
+      confirmDisabled={!mode || request === undefined || (needsReason && !reason.trim())}
+      error={error || requestError}
       onCancel={onClose}
       onConfirm={book}
     >
@@ -58,10 +97,24 @@ function BookDialog({ slot, onClose, onBooked, onStale }) {
             ))}
           </div>
         )}
-        <label className="meetings-field">
-          Reason for the meeting
-          <textarea value={reason} maxLength={500} placeholder="e.g. Choosing electives for next term" onChange={(event) => setReason(event.target.value)} />
-        </label>
+        {request && (
+          <div className="confirm-dialog__group" role="radiogroup" aria-label="Is this for the Coordinator's request?">
+            <span className="confirm-dialog__label">Is this for the Coordinator&apos;s request?</span>
+            {request.notes && <p className="meetings__note">{request.notes}</p>}
+            {[[true, 'Yes'], [false, 'No, something else']].map(([value, label]) => (
+              <label key={label} className="confirm-dialog__option">
+                <input type="radio" name="book-request" checked={forRequest === value} onChange={() => setForRequest(value)} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        {needsReason && (
+          <label className="meetings-field">
+            Reason for the meeting
+            <textarea value={reason} maxLength={500} placeholder="e.g. Choosing electives for next term" onChange={(event) => setReason(event.target.value)} />
+          </label>
+        )}
       </div>
     </ConfirmDialog>
   );
@@ -73,12 +126,17 @@ export default function BookingTab({ basePath, role }) {
   const { data, setData, error, reload } = useLoad(meetingService.getAvailableSlots, 'The open times could not be loaded.');
   const [booking, setBooking] = useState(null);
   const upcoming = useUpcomingMeetings();
+  const coordinatorRequests = useCoordinatorRequests();
 
   if (!data) return <LoadState error={error} reload={reload} label="open times" />;
+
+  // A request booked here also takes one of the open times and becomes an upcoming meeting.
+  const requests = <CoordinatorRequests requests={coordinatorRequests} onBooked={() => { upcoming.reload(); reload(); }} />;
 
   if (!data.hasHost) {
     return (
       <>
+        {requests}
         <UpcomingMeetings upcoming={upcoming} basePath={basePath} onChanged={reload} />
         <div className="meetings__empty">
           <p>{role === 'student' ? 'You have no assigned advisor yet, so there is nobody to book.' : 'There is no active coordinator to book.'}</p>
@@ -112,15 +170,16 @@ export default function BookingTab({ basePath, role }) {
     },
   ];
 
-  const refreshQuietly = () => meetingService.getAvailableSlots().then(setData).catch(() => {});
+  const refreshQuietly = () => { coordinatorRequests.reload(); meetingService.getAvailableSlots().then(setData).catch(() => {}); };
 
   return (
     <>
+      {requests}
       <UpcomingMeetings upcoming={upcoming} basePath={basePath} onChanged={reload} />
       <section className="meetings__section" aria-label="Open times">
         {upcoming.meetings.length > 0 && <h3 className="meetings__heading">Open times</h3>}
         <Table
-          columns={columns}
+          columns={withWidths(columns, STACKED_WIDTHS)}
           data={data.slots}
           emptyMessage={role === 'student'
             ? 'Your advisor has no open times right now. You will find new times here once they are published.'
@@ -129,7 +188,7 @@ export default function BookingTab({ basePath, role }) {
           rowTitle="Book this time"
         />
       </section>
-      {booking && <BookDialog slot={booking} onClose={() => setBooking(null)} onBooked={booked} onStale={refreshQuietly} />}
+      {booking && <BookDialog slot={booking} waiting={role === 'advisor' ? coordinatorRequests.waiting : []} onClose={() => setBooking(null)} onBooked={booked} onStale={refreshQuietly} />}
     </>
   );
 }
