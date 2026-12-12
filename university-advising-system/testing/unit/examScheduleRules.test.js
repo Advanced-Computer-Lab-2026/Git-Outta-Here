@@ -230,6 +230,10 @@ describe('Req 170, 172: courses without an exam, and the suggested schedule', ()
   test('TC-EX-61: some courses have no exam of a type', () => {
     expect(slots.hasExam('DMET 706', 'MIDTERM', 'Winter 2026')).toBe(false);
     expect(slots.hasExam('CSEN 706', 'FINAL', 'Spring 2027')).toBe(false);
+    for (const code of ['CSEN 704', 'CSEN 903', 'CSEN 1002', 'DMET 904', 'DMET 1002']) {
+      expect(slots.hasExam(code, 'MIDTERM', 'Winter 2026')).toBe(false);
+      expect(slots.hasExam(code, 'FINAL', 'Spring 2027')).toBe(false);
+    }
     expect(slots.hasExam('DMET 602', 'FINAL', 'Spring 2027')).toBe(false);
     expect(slots.hasExam('CHEMp 102', 'MIDTERM', 'Spring 2027')).toBe(false);
     expect(slots.hasExam('CHEMp 102', 'FINAL', 'Winter 2026')).toBe(false);
