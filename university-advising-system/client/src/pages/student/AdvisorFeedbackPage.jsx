@@ -207,7 +207,7 @@ const reportColumns = [
 function ReportCard({ items = [], service, onSent }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="af-card" aria-label="Reports">
+    <section className="af-card af-card--plain" aria-label="Reports">
       <div className="af-card__head">
         <div>
           <p className="af-card__sub">The Coordinator reviews every report and may contact you or meet your advisor. Only the Coordinator sees your name.</p>

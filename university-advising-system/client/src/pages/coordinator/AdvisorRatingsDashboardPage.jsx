@@ -188,7 +188,7 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
   const ratingColumns = [
     { key: 'name', width: '22%', title: 'Advisor', nowrap: true, render: (v, row) => (row.isAll ? <strong className="af-total-name">{v}</strong> : v) },
     { key: 'count', width: '10%', title: 'Ratings', nowrap: true, render: (_, row) => (row.isAll
-      ? <span className="af-muted">{row.allAdvisor.advisorsCounted} advisors</span>
+      ? <strong className="af-num" title="Ratings from advisors with 3 or more, the ones in this average">{countedRatings}</strong>
       : <span className="af-num" title={row.ratings.enough ? undefined : 'Fewer than 3 ratings, so not averaged'}>{row.ratings.count}</span>) },
     { key: 'overall', width: '12%', title: 'Overall', render: ratingCell('overall') },
     ...CRITERIA.map((c) => ({ key: c.key, width: '13%', title: c.key === 'responsiveness' ? 'Response' : c.label, nowrap: true, render: ratingCell(c.key) })),
@@ -203,7 +203,7 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
   const workloadColumns = [
     { key: 'name', width: '24%', title: 'Advisor', nowrap: true, render: (v, row) => (row.isAll ? <strong className="af-total-name">{v}</strong> : v) },
     { key: 'students', width: '19%', title: 'Students', nowrap: true, render: (_, row) => (row.isAll
-      ? <span className="af-muted">{all.length} advisors</span>
+      ? <strong className="af-num" title="Students assigned across all advisors">{totalStudents}</strong>
       : <span className="af-num">{row.measures.assignedStudents}</span>) },
     { key: 'days', width: '19%', title: 'Days to send', nowrap: true, render: measureCell('avgDaysToReview') },
     { key: 'changes', width: '19%', title: 'Slot changes', nowrap: true, render: measureCell('slotChangesPerStudent', () => 'Slot change requests per student') },
@@ -227,6 +227,9 @@ export default function AdvisorRatingsDashboardPage({ service = advisorFeedbackS
   const all = data?.advisors || [];
   const attention = all.filter((a) => a.flags.length > 0).length;
   const totalRatings = all.reduce((n, a) => n + (a.ratings?.count || 0), 0);
+  // Totals for the All advisors average rows: only ratings that count toward the average (advisors with 3 or more).
+  const countedRatings = all.reduce((n, a) => n + (a.ratings?.enough ? a.ratings.count : 0), 0);
+  const totalStudents = all.reduce((n, a) => n + (a.measures?.assignedStudents || 0), 0);
 
   // Rating comments for the chosen term, anonymous (the student is never sent by the server).
   const comments = (data?.comments || []).map((c) => ({ ...c, id: c.id }))

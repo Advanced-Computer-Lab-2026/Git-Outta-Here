@@ -769,3 +769,8 @@
 /* Time is the last field, so its list opens over the dialog edge instead of making the dialog scroll. */
 .confirm-dialog:has(#af-pick-time-select) { overflow: visible; }
 .confirm-dialog:has(#af-pick-time-select) .dropdown__menu { max-height: min(240px, calc(50vh - 120px)); }
+
+/* Reports (student): no outer card; the text, + button and the bordered table sit on the page, so there is one box, not two. */
+.af-card.af-card--plain { border: none; background: transparent; padding: 0; }
+/* Reports (student): only the + button gets a small card behind it. */
+.af-card--plain > .af-card__head .icon-btn { background: #ffffff; border: 1px solid #cdc6b4; border-radius: 8px; }

@@ -986,17 +986,64 @@ async function seedAdvisorFeedback() {
     });
     reportByKey.set(f.key, doc);
   }
+  const timezone = config.UNIVERSITY_TIMEZONE || 'Africa/Cairo';
+  const dayFromNow = (days) => {
+    const date = new Date(Date.now() + 86400000 * days);
+    if (date.getUTCDay() === 5) date.setUTCDate(date.getUTCDate() + (days < 0 ? -1 : 1));
+    return date;
+  };
+  const atTime = (date, time) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return localToUtc(timezone, date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), hours, minutes);
+  };
   for (const [index, m] of advisorFeedbackData.meetings.entries()) {
     const feedback = m.report ? reportByKey.get(m.report) : null;
     const advisor = m.advisor ? await advisorByEmail(m.advisor) : await Advisor.findById(feedback.advisor);
     if (!advisor) throw new Error('Coordinator meeting has no advisor');
     const student = m.participantRole === 'STUDENT' ? await Student.findById(feedback.student) : null;
     const participantUser = student ? student.user : advisor.user;
-    // Req. 161: a meeting with a time was booked in one of the Coordinator's office hour times, so it is also an
+    const resolvedStart = m.daysFromNow !== undefined && m.start
+      ? atTime(dayFromNow(m.daysFromNow), m.start)
+      : (m.scheduledAt ? new Date(m.scheduledAt) : null);
+    // A previously booked Coordinator meeting that was cancelled in Office Hours: leaves a Cancelled office-hour
+    // meeting record while the Coordinator meeting returns to AWAITING_TIME so a new time can be picked.
+    if (m.cancelledBooking) {
+      const cStart = atTime(dayFromNow(m.cancelledBooking.daysFromNow), m.cancelledBooking.start);
+      const cEnd = new Date(cStart.getTime() + 30 * 60000);
+      const cancelledAt = new Date(Date.now() - (m.cancelledBooking.cancelledDaysAgo || 1) * 86400000);
+      const bookedAt = new Date(cancelledAt.getTime() - 2 * 86400000);
+      const cSlot = await OfficeHourSlot.create({
+        host: coordinator._id, hostRole: 'COORDINATOR', startsAt: cStart, endsAt: cEnd, modes: ['in_person'],
+        location: 'B3.105', status: 'Withdrawn', meeting: null,
+      });
+      await Meeting.create({
+        slot: cSlot._id,
+        host: coordinator._id,
+        hostRole: 'COORDINATOR',
+        guest: participantUser,
+        guestRole: m.participantRole,
+        student: student?._id || null,
+        startsAt: cStart,
+        endsAt: cEnd,
+        mode: 'in_person',
+        location: 'B3.105',
+        reason: m.notes,
+        status: 'Cancelled',
+        cancelledBy: coordinator._id,
+        cancelReason: m.cancelledBooking.cancelReason,
+        cancelledAt,
+        timeSetAt: bookedAt,
+        history: [
+          { action: 'Booked', by: participantUser, at: bookedAt, detail: 'in person' },
+          { action: 'Cancelled', by: coordinator._id, at: cancelledAt, detail: m.cancelledBooking.cancelReason },
+        ],
+      });
+    }
+    // Req. 161: a meeting with a time was booked in one of the Coordinator's open office hour times, so it is also an
     // office hour meeting (Booked time + Meeting). AWAITING_TIME has no time yet.
     let officeMeeting = null;
-    if (m.scheduledAt && m.status !== 'AWAITING_TIME') {
-      const startsAt = new Date(m.scheduledAt);
+    if (resolvedStart && m.status !== 'AWAITING_TIME') {
+      const startsAt = resolvedStart;
       const endsAt = new Date(startsAt.getTime() + 30 * 60000);
       const mode = m.mode === 'ONLINE' ? 'online' : 'in_person';
       officeMeeting = new mongoose.Types.ObjectId();
@@ -1038,7 +1085,7 @@ async function seedAdvisorFeedback() {
       student: student?._id || null,
       feedback: feedback?._id || null,
       term: m.term,
-      scheduledAt: officeMeeting ? new Date(m.scheduledAt) : null,
+      scheduledAt: officeMeeting ? resolvedStart : null,
       mode: officeMeeting ? m.mode : null,
       officeMeeting,
       notes: m.notes || '',
@@ -1050,17 +1097,20 @@ async function seedAdvisorFeedback() {
     });
     // The request date (shown as "Requested on"): 6 days before a booked meeting, which is before its booking date, or
     // 2 to 6 days ago for a request still waiting for a time. Set directly, since timestamps would make it today.
-    const requestedAt = m.scheduledAt
-      ? new Date(new Date(m.scheduledAt).getTime() - 6 * 86400000)
+    const requestedAt = resolvedStart
+      ? new Date(resolvedStart.getTime() - 6 * 86400000)
       : new Date(Date.now() - (2 + (index % 5)) * 86400000);
     await CoordinatorMeeting.collection.updateOne({ _id: created._id }, { $set: { createdAt: requestedAt } });
   }
   // Req. 163: the date each Winter 2026 advising schedule was first sent for review, 3 to 9 days after the advisor was assigned.
+  // Kirollos Emad's one draft (Layla Fouad) is left unsent so Workload shows 2 dashed rows (Kirollos on Days to send, Filius with 0 students).
+  const kirollos = await advisorByEmail('kirollos.emad@guc.edu.eg');
   const drafts = await DraftSchedule.find({ term: 'Winter 2026', sentForReviewAt: null });
   let sent = 0;
   for (const [i, draft] of drafts.entries()) {
-    const student = await Student.findById(draft.student).select('currentAdvisorAssignedAt').lean();
+    const student = await Student.findById(draft.student).select('advisor currentAdvisorAssignedAt').lean();
     if (!student?.currentAdvisorAssignedAt) continue;
+    if (kirollos && String(student.advisor) === String(kirollos._id)) continue;
     const days = 3 + ((i * 5) % 7);
     await DraftSchedule.updateOne({ _id: draft._id }, { $set: { sentForReviewAt: new Date(new Date(student.currentAdvisorAssignedAt).getTime() + days * 86400000) } });
     sent += 1;
