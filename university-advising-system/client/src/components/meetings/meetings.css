@@ -399,11 +399,6 @@
   }
 }
 
-/* A long list of open times scrolls inside the dialog. */
-.meetings__times {
-  max-height: 200px;
-  overflow-y: auto;
-}
 
 /* ---------- Meeting details tabs ---------- */
 
@@ -456,3 +451,10 @@
 .meetings-toggle button:disabled:not([aria-pressed='true']) {
   color: #7c7767;
 }
+
+/* The open times of a follow-up meeting: the list opens over the dialog edge instead of making the dialog scroll. */
+.confirm-dialog:has(#follow-up-time-select) { overflow: visible; }
+.confirm-dialog:has(#follow-up-time-select) .dropdown__menu { max-height: min(240px, calc(50vh - 120px)); }
+
+/* The Google Meet address: an underlined olive link, not the browser's blue. */
+.meetings__meet-link { color: #6d5e0f; text-decoration: underline; overflow-wrap: anywhere; }
