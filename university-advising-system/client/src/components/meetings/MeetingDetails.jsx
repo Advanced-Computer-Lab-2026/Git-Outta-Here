@@ -29,7 +29,7 @@ function howToAttend(meeting) {
   return (
     <Field label="Google Meet">
       {meeting.meetLink
-        ? <a href={meeting.meetLink} target="_blank" rel="noreferrer">{meeting.meetLink}</a>
+        ? <a className="meetings__meet-link" href={meeting.meetLink} target="_blank" rel="noreferrer">{meeting.meetLink}</a>
         : meeting.status === 'Cancelled' ? '—' : 'Link pending'}
     </Field>
   );

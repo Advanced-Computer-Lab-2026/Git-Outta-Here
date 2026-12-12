@@ -1,11 +1,12 @@
 // Requirements: 189 — choosing the discussion time of a follow-up action from the reviewer's open times
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import ConfirmDialog from '../common/ConfirmDialog/ConfirmDialog';
+import Dropdown from '../common/Dropdown/Dropdown';
 import { useToast } from '../../context/ToastContext';
 import { meetingService } from '../../services/meetingService';
 import { errorMessage } from '../../services/summerService';
-import { MODE_LABELS, formatWhen } from '../../utils/meetingFormat';
+import { MODE_LABELS, formatWhen, modesText } from '../../utils/meetingFormat';
 import { useLoad } from './LoadState';
 
 const DEFAULT_REASON = 'Required follow up meeting';
@@ -32,6 +33,11 @@ export default function FollowUpTimeDialog({ target, onClose, onDone }) {
     // With one mode there is nothing to choose; otherwise the choice made stays when the new time offers it.
     setMode((current) => (next.modes.length === 1 ? next.modes[0] : (next.modes.includes(current) && current) || ''));
   };
+
+  // The earliest time is chosen already (again when the times are read anew), so booking it takes one click.
+  useEffect(() => {
+    if (slots?.length) choose(slots[0]);
+  }, [slots]);
 
   const run = async () => {
     setBusy(true);
@@ -68,14 +74,16 @@ export default function FollowUpTimeDialog({ target, onClose, onDone }) {
         {!slots && !loadError && <p className="meetings__note">Loading open times…</p>}
         {slots && !slots.length && <p className="meetings__note">There are no open times right now. Check again once new times are published.</p>}
         {slots?.length > 0 && (
-          <div className="confirm-dialog__group meetings__times" role="radiogroup" aria-label="Time">
-            <span className="confirm-dialog__label">Open times</span>
-            {slots.map((option) => (
-              <label key={option.id} className="confirm-dialog__option">
-                <input type="radio" name="follow-up-slot" checked={slot?.id === option.id} onChange={() => choose(option)} />
-                <span>{formatWhen(option.startsAt, option.endsAt)}</span>
-              </label>
-            ))}
+          <div className="meetings-field">
+            <label htmlFor="follow-up-time-select">Open times</label>
+            <Dropdown
+              id="follow-up-time-select"
+              ariaLabel="Open times"
+              noun="open times"
+              options={slots.map((option) => ({ value: option.id, label: `${formatWhen(option.startsAt, option.endsAt)} · ${modesText(option.modes)}` }))}
+              value={slot?.id || ''}
+              onChange={(id) => choose(slots.find((option) => option.id === id))}
+            />
           </div>
         )}
         {slot && slot.modes.length > 1 && (
