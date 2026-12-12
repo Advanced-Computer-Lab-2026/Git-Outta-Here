@@ -14,20 +14,21 @@
 ## Tabs
 | Role | Tabs |
 | :--- | :--- |
-| Advising Student | Book a Meeting, My Meetings, Coordinator Meetings (advisor feedback, `MyCoordinatorMeetingsPage`), Follow-up Actions |
-| Advisor | Book a Meeting, My Meetings, Coordinator Meetings (advisor feedback, `MyCoordinatorMeetingsPage`), Follow-up Actions, My Availability |
+| Advising Student | Book a Meeting, My Meetings, Follow-up Actions |
+| Advisor | Book a Meeting, My Meetings, Follow-up Actions, My Availability |
 | Coordinator | My Availability, My Meetings (with a Type column: Office hours or Report), Follow-up Actions, Advising Meetings (every student meeting, read-only) |
 
 The Coordinator meetings about advisor problem reports (Reqs. 160, 161) are tabs here, not pages of their own: the old
-addresses `/student/meetings`, `/advisor/meetings` and `/coordinator/meetings` forward to `?tab=coordinator` (student,
+addresses `/student/meetings`, `/advisor/meetings` and `/coordinator/meetings` forward to `?tab=book` (student,
 advisor) or `?tab=meetings` (Coordinator), and the sidebar has no separate item for them. A booked Coordinator meeting is in My
 Meetings with the type Report; the Notes box on its Meeting record tab is the outcome (labelled Outcome), saved and edited with the record; its Meeting details tab shows Type.
 
 ## Components (`components/meetings/`)
 | File | What it does |
 | :--- | :--- |
-| `AvailabilityTab.jsx` | My upcoming times in the shared table; a **Publish** icon (and, while not connected, a **Connect Google Calendar** button) sits on the tab row. Publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, two mode checkboxes In person and Online, location, weekly repeat); edit and withdraw icons in the Actions column. It is the first tab of a coordinator, who books nobody, so it starts with **Upcoming meetings**. |
-| `BookingTab.jsx` | The first tab of a student and an advisor: **Upcoming meetings**, then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. |
+| `AvailabilityTab.jsx` | My upcoming times in the shared table; a **Publish** icon (and, while not connected, a **Connect Google Calendar** button) sits on the tab row. Publish and edit in a dialog (date, start and end with the shared `DatePicker` and `TimePicker`, two mode checkboxes In person and Online, location, weekly repeat); edit and withdraw icons in the Actions column. A booked time's row opens its meeting; an open time's row opens its edit dialog. It is the first tab of a coordinator, who books nobody, so it starts with **Upcoming meetings**. |
+| `BookingTab.jsx` | The first tab of a student and an advisor: **Requested by the Coordinator** (`CoordinatorRequests`, only while a request waits for a time), **Upcoming meetings**, then **Open times** with a book icon. The booking dialog asks for a reason, and for the mode only when the time offers both. When an advisor picks a time of a Coordinator whose request is waiting, the dialog also asks **Is this for the Coordinator's request?** (with the Coordinator's reason; the oldest such request): **Yes** (preselected) books through the request (`chooseMeetingTime`, so it stops waiting and the meeting has the type Report, with the Coordinator's reason), **No** books an ordinary meeting with the typed reason. |
+| `CoordinatorRequests.jsx` | The Coordinator's meeting requests waiting for a time and the **Choose a time** dialog (the Coordinator's open times in the shared `Dropdown`, the earliest preselected; the mode sits above it with the office location beside it, as plain text when the time offers one mode and as two buttons when it offers both) (advisor feedback, Reqs. 160, 161). |
 | `UpcomingMeetings.jsx` | My scheduled meetings that have not started, nearest first, with date, time, who, mode, location and the meeting icons; hidden when there are none. |
 | `MeetingActions.jsx` | The Actions column of meeting tables (Upcoming meetings, My Meetings): reschedule, switch mode (only when the time offers both) and cancel, with their dialogs. |
 | `MeetingsTab.jsx` | Date, time, who, mode, status and the meeting icons; search by name or student ID, the filter drawer (When, Status, Mode, and Advisor on the coordinator's Advising Meetings, which has no icons), filter tags, rows that open a meeting. |
@@ -48,3 +49,5 @@ The main buttons of these views are olive (`.btn.meetings__primary`); row and ca
 ## Service and utility
 - `services/meetingService.js`: the calls of [`docs/api/meetings.md`](../../api/meetings.md).
 - `utils/meetingFormat.js`: dates in university time, mode and status labels, reminder labels, saving the calendar file.
+
+**Clickable rows and notifications.** Every table row that leads somewhere is clickable (icons inside a row keep their own action): Upcoming meetings, My Meetings, Follow-up Actions (opens the meeting's Follow-up actions tab), booked times, open times and requests from the Coordinator (open the choose-a-time dialog). Stacked tables share column widths (`STACKED_WIDTHS`, `FOLLOW_UP_WIDTHS` through `withWidths` in `meetingFormat.js`) so their columns line up. A meeting notification opens that meeting's details page, in the notification page and in the bell (list and the new-notification popup), through the shared `notificationPath(notification, role)` exported by `NotificationsView.jsx`; follow-up notices open the Follow-up actions tab.

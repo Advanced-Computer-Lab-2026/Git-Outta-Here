@@ -42,7 +42,7 @@ export const STUDENT_ROUTES = {
   // Reqs. 150–154 — meeting notices.
   MEETING: '/student/office-hours?tab=meetings',
   // Reqs. 160, 161 — a meeting the Coordinator scheduled about a problem report.
-  COORDINATOR_MEETING: '/student/office-hours?tab=coordinator',
+  COORDINATOR_MEETING: '/student/office-hours?tab=book',
   // Reqs. 179, 180, 183 — exam schedule notices open the exam schedule (and the vote).
   EXAM_SCHEDULE: '/student/exams',
 };
@@ -60,7 +60,7 @@ export const ADVISOR_ROUTES = {
   // Reqs. 150–154 — meeting notices.
   MEETING: '/advisor/office-hours?tab=meetings',
   // Reqs. 160, 161 — a meeting the Coordinator scheduled with this advisor.
-  COORDINATOR_MEETING: '/advisor/office-hours?tab=coordinator',
+  COORDINATOR_MEETING: '/advisor/office-hours?tab=book',
   EXAM_SCHEDULE: '/advisor/exams',
   FOOD_ORDER: '/advisor/orders', 
 };
@@ -99,6 +99,32 @@ export const ROUTES_BY_ROLE = {
   coordinator: COORDINATOR_ROUTES,
   administrator: ADMINISTRATOR_ROUTES,
 };
+
+// Notices that are about a follow-up action open the follow-up tab of the meeting.
+const isFollowUpNotice = (notification) => String(notification.metadata?.event || '').startsWith('FOLLOW_UP')
+  || notification.title === 'Follow-up reminder';
+
+/**
+ * Where a notification leads, for the notification page and the bell. A meeting notice opens that meeting's details page
+ * (Reqs. 150-154, 190); a Coordinator meeting opens the details of the office hour meeting it was booked as (Reqs. 160,
+ * 161), or Book a Meeting while no time is picked yet; every other type opens the page that handles it.
+ */
+export async function notificationPath(notification, role) {
+  const related = notification.relatedEntity;
+  if (notification.type === 'MEETING' && related?.kind === 'Meeting' && related.id && role !== 'administrator') {
+    return `/${role}/office-hours/${related.id}${isFollowUpNotice(notification) ? '?tab=follow-ups' : ''}`;
+  }
+  if (notification.type === 'COORDINATOR_MEETING' && related?.kind === 'CoordinatorMeeting' && related.id) {
+    try {
+      const list = role === 'coordinator' ? await advisorFeedbackService.listMeetings() : await advisorFeedbackService.getMyMeetings();
+      const meeting = list.find((m) => m.id === String(related.id));
+      if (meeting?.officeMeetingId) return `/${role}/office-hours/${meeting.officeMeetingId}`;
+    } catch {
+      // fall back to the Book a Meeting tab below
+    }
+  }
+  return ROUTES_BY_ROLE[role]?.[notification.type] || null;
+}
 
 export const TYPE_LABELS = {
   SWAP_REQUEST: 'Schedule swap',
@@ -155,28 +181,7 @@ export default function NotificationsPage() {
 
   const openNotification = async (notification) => {
     if (!notification.isRead) markAsRead(notification._id);
-
-    const path = ROUTES_BY_ROLE[role]?.[notification.type];
-    const related = notification.relatedEntity;
-    // Reqs. 150–154 — an office hour meeting notice opens that meeting's details page.
-    if (notification.type === 'MEETING' && related?.kind === 'Meeting' && related.id && role !== 'administrator') {
-      navigate(`/${role}/office-hours/${related.id}`);
-      return;
-    }
-    // Reqs. 160, 161 — a Coordinator meeting opens the details of the office hour meeting it was booked as;
-    // while no time is picked yet there is no details page, so it opens the meetings list.
-    if (notification.type === 'COORDINATOR_MEETING' && related?.kind === 'CoordinatorMeeting' && related.id) {
-      try {
-        const list = role === 'coordinator' ? await advisorFeedbackService.listMeetings() : await advisorFeedbackService.getMyMeetings();
-        const meeting = list.find((m) => m.id === String(related.id));
-        if (meeting?.officeMeetingId) {
-          navigate(`/${role}/office-hours/${meeting.officeMeetingId}`);
-          return;
-        }
-      } catch {
-        // fall back to the meetings list below
-      }
-    }
+    const path = await notificationPath(notification, role);
     if (path) navigate(path);
   };
 

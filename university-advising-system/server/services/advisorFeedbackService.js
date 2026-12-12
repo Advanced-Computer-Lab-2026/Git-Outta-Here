@@ -476,7 +476,7 @@ async function scheduleMeeting(coordinatorUserId, body = {}) {
   if (feedback && !feedback.reviewed) await setReportReviewed(feedback._id, true);
   const officeHours = require('./officeHourService');
   const times = await officeHours.openSlots([coordinatorUserId]);
-  await notifyParticipant(meeting, 'Meeting with the Coordinator', 'The Coordinator asked to meet you. Choose one of the Coordinator\'s open times in Office Hours, on the Coordinator Meetings tab.', 'REQUESTED');
+  await notifyParticipant(meeting, 'Meeting with the Coordinator', 'The Coordinator asked to meet you. Choose one of the Coordinator\'s open times in Office Hours, on the Book a Meeting tab.', 'REQUESTED');
   return { ...meeting.toObject(), openTimes: times.length };
 }
 
@@ -498,7 +498,7 @@ async function syncWithOfficeHours(filter = {}) {
       // Req. 161: the request waits for a new time, so tell the person to choose one (office hours already told them
       // the meeting was cancelled)
       await notifyParticipant(row, 'Choose a new meeting time',
-        'Your meeting with the Coordinator was cancelled. Choose a new time on the Coordinator Meetings tab in Office Hours.', 'TIME_NEEDED');
+        'Your meeting with the Coordinator was cancelled. Choose a new time on the Book a Meeting tab in Office Hours.', 'TIME_NEEDED');
       continue;
     }
     const mode = OFFICE_MODES[office.mode] || row.mode;
@@ -568,7 +568,7 @@ async function availableTimes(userId, id, now = new Date()) {
   const meeting = await participantMeeting(userId, id);
   if (meeting.status !== 'AWAITING_TIME') throw httpError('A time was already picked for this meeting.', 409);
   const officeHours = require('./officeHourService');
-  return { timezone: 'Africa/Cairo', slots: await officeHours.openSlots([meeting.createdBy], now) };
+  return { timezone: 'Africa/Cairo', slots: await officeHours.openSlots([meeting.createdBy], now, { peopleIds: [userId] }) };
 }
 
 // Req. 161 — books the picked time as an office hour meeting with the Coordinator

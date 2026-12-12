@@ -756,16 +756,16 @@
 /* The Meet address itself as an underlined olive link, like the Office Hours meeting details */
 .af-meet-url { color: #6d5e0f; font-weight: inherit; text-decoration: underline; overflow-wrap: anywhere; }
 
-/* Choose A Time: the Coordinator's open office hour times, two per row, scrolling when there are many */
-.af-choice--times {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-height: 240px;
-  overflow-y: auto;
+/* Choose A Time: the location sits beside the mode buttons. */
+.af-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
-.af-choice--times button { text-align: left; }
+.af-mode-row .af-card__sub { margin: 0; }
 
-@media (max-width: 600px) {
-  .af-choice--times { grid-template-columns: 1fr; }
-}
+/* Time is the last field, so its list opens over the dialog edge instead of making the dialog scroll. */
+.confirm-dialog:has(#af-pick-time-select) { overflow: visible; }
+.confirm-dialog:has(#af-pick-time-select) .dropdown__menu { max-height: min(240px, calc(50vh - 120px)); }

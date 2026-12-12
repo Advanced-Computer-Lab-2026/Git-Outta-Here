@@ -4,7 +4,7 @@ import React, { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Table from '../common/Table/Table';
 import { meetingService } from '../../services/meetingService';
-import { MODE_LABELS, formatDay, formatRange, formatWhen } from '../../utils/meetingFormat';
+import { MODE_LABELS, STACKED_WIDTHS, formatDay, formatRange, formatWhen, withWidths } from '../../utils/meetingFormat';
 import { LoadState, useLoad } from './LoadState';
 import useMeetingActions from './MeetingActions';
 
@@ -42,7 +42,7 @@ export default function UpcomingMeetings({ upcoming, basePath, onChanged }) {
     <section className="meetings__section" aria-label="Upcoming meetings">
       <h3 className="meetings__heading">Upcoming meetings</h3>
       <Table
-        columns={columns}
+        columns={withWidths(columns, STACKED_WIDTHS)}
         data={meetings}
         onRowClick={(m) => navigate(`${basePath}/office-hours/${m.id}`)}
         rowTitle={(m) => `Open the meeting of ${formatWhen(m.startsAt, m.endsAt)}`}

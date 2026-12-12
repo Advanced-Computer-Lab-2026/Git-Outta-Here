@@ -5,7 +5,10 @@ import { useNavigate } from 'react-router-dom';
 import Table from '../common/Table/Table';
 import StatusText from '../common/StatusText/StatusText';
 import { meetingService } from '../../services/meetingService';
-import { FOLLOW_UP_TONES, formatDay } from '../../utils/meetingFormat';
+import { FOLLOW_UP_TONES, formatDay, withWidths } from '../../utils/meetingFormat';
+
+// The advisor's two tables sit one under the other, so they share their column widths.
+const FOLLOW_UP_WIDTHS = ['38%', '22%', '14%', '14%', '12%'];
 import { LoadState, useLoad } from './LoadState';
 import FollowUpDialog, { FollowUpDetails, followUpButtons } from './FollowUpActions';
 
@@ -28,7 +31,7 @@ export default function FollowUpsTab({ basePath, role }) {
 
   const table = (rows, { reviewing, person, emptyMessage }) => (
     <Table
-      columns={[
+      columns={withWidths([
         { key: 'text', title: 'Follow-up action', minWidth: 160, render: (value, item) => <>{value}<FollowUpDetails item={item} /></> },
         {
           key: 'withName',
@@ -45,7 +48,7 @@ export default function FollowUpsTab({ basePath, role }) {
           nowrap: true,
           render: (_, item) => followUpButtons(item, { canSubmit: !reviewing, canReview: reviewing, onAct: act }) || '—',
         },
-      ]}
+      ], FOLLOW_UP_WIDTHS)}
       data={rows}
       emptyMessage={emptyMessage}
       onRowClick={(row) => navigate(`${basePath}/office-hours/${row.meetingId}?tab=follow-ups`)}

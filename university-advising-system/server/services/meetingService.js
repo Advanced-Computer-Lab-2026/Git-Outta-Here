@@ -463,7 +463,7 @@ async function cancel(userId, meetingId, body, now = new Date()) {
 async function rescheduleSlots(userId, meetingId, now = new Date()) {
   const { meeting, access } = await load(userId, meetingId, now);
   assertChangeable(access);
-  return officeHours.openSlots([meeting.host], now);
+  return officeHours.openSlots([meeting.host], now, { peopleIds: [meeting.guest], exceptMeetingId: meeting._id });
 }
 
 /**

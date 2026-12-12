@@ -198,6 +198,7 @@ university-advising-system/client/
 │   │   ├── meetings/                               # Office hours and meetings (Req. 149-155)
 │   │   │   ├── AvailabilityTab.jsx                 # Published office hour times of an advisor or coordinator
 │   │   │   ├── BookingTab.jsx                      # Open times and the booking dialog
+│   │   │   ├── CoordinatorRequests.jsx             # Coordinator meeting requests and the Choose a time dialog (Reqs 160, 161)
 │   │   │   ├── FollowUpActions.jsx                 # Submit and review icons and dialogs
 │   │   │   ├── FollowUpTimeDialog.jsx              # Meeting time of a follow-up action
 │   │   │   ├── FollowUpsTab.jsx                    # Follow-up actions to do and to review
@@ -342,8 +343,6 @@ university-advising-system/client/
 │   │   │   ├── StudentsPage.jsx                    # Global student record management
 │   │   │   ├── summerFinalize.css                  # Styles: summerFinalize
 │   │   │   └── SummerFinalizePage.jsx              # Summer votes, enrolment and finalization of the offerings (Req. 132, 135)
-│   │   ├── shared/
-│   │   │   └── MyCoordinatorMeetingsPage.jsx       # Advisor or student: Coordinator meetings, accept one (Req 161)
 │   │   └── student/                                # Student pages
 │   │       ├── wallet/                             # Student awaiting payments, transactions and receipts pages
 │   │       │   ├── DeferredDetailsPage.jsx         # Deferred Payment Details, opened from a Deferred row
