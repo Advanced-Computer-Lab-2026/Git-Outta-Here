@@ -211,7 +211,6 @@ export default function ExamSchedulesList({ basePath, canCreate = false }) {
               <DatePicker closeOnClick ariaLabel="Last exam date" value={form.endDate} min={form.startDate || minDate} max={maxDate} clearable={false} onChange={(endDate) => setForm((prev) => ({ ...prev, endDate }))} />
             </div>
           </div>
-          {dayCount > 0 && <p className="exams__period-note">{dayCount} exam day{dayCount === 1 ? '' : 's'}</p>}
           {warning && <p className="exams__period-note exams__period-note--warning" role="status">{warning}</p>}
         </ConfirmDialog>
       )}

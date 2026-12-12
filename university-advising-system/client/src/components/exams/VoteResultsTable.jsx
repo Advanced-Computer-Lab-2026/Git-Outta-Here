@@ -11,7 +11,7 @@ import { formatExamDate, slotOf } from '../../utils/examFormat';
  * percentage of the students registered in both who asked. No names. With `canApply` (the Coordinator, after voting
  * closes) an Actions column swaps a pair through the same swap as the schedule grid; a swapped pair has no action left.
  */
-export default function VoteResultsTable({ type, rows, voting, canApply, busy, onSwap }) {
+export default function VoteResultsTable({ intro, type, rows, voting, canApply, busy, onSwap }) {
   const [semester, setSemester] = useSessionState('exams:results:semester-filter', '');
   const [pending, setPending] = useState(null); // the row waiting for its confirmation
 
@@ -19,7 +19,12 @@ export default function VoteResultsTable({ type, rows, voting, canApply, busy, o
     let text = 'No swaps were requested.';
     if (voting === 'OPEN') text = 'No swaps have been requested yet.';
     else if (canApply) text = 'No swaps were requested. You can publish the final version.';
-    return <p className="exams__empty">{text}</p>;
+    return (
+      <section className="exams__results" aria-label="Requested swaps">
+        {intro}
+        <p className="exams__empty">{text}</p>
+      </section>
+    );
   }
 
   const semesters = [...new Set(rows.flatMap((row) => row.semesters))].sort((a, b) => a - b);
@@ -67,17 +72,20 @@ export default function VoteResultsTable({ type, rows, voting, canApply, busy, o
 
   return (
     <section className="exams__results" aria-label="Requested swaps">
-      {semesters.length > 1 && (
-        <div className="exams__results-filter">
-          <Dropdown
-            ariaLabel="Semester"
-            noun="semesters"
-            options={[{ value: '', label: 'All semesters' }, ...semesters.map((n) => ({ value: String(n), label: `Semester ${n}` }))]}
-            value={active}
-            onChange={setSemester}
-          />
-        </div>
-      )}
+      <div className="exams__results-head">
+        {intro}
+        {semesters.length > 1 && (
+          <div className="exams__results-filter">
+            <Dropdown
+              ariaLabel="Semester"
+              noun="semesters"
+              options={[{ value: '', label: 'All semesters' }, ...semesters.map((n) => ({ value: String(n), label: `Semester ${n}` }))]}
+              value={active}
+              onChange={setSemester}
+            />
+          </div>
+        )}
+      </div>
       <Table columns={columns} data={shown} keyField="key" minWidth={560} />
 
       {pending && (

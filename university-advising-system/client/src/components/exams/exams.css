@@ -89,7 +89,7 @@ p.exams__period-note--warning {
   gap: 4px;
 }
 
-/* How long voting stays open, in the "Turn voting on?" dialog (which is drawn on the page body). */
+/* When voting closes (a date and a time), in the dialogs that start voting (which is drawn on the page body). */
 .exams__duration {
   min-width: 0;
   margin: 0 0 16px;
@@ -103,36 +103,6 @@ p.exams__period-note--warning {
   color: #1e1b13;
   font-size: 13px;
   font-weight: 600;
-}
-
-.exams__duration-fields {
-  display: flex;
-  gap: 16px;
-}
-
-.exams__duration label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #4b4739;
-  font-size: 14px;
-}
-
-.exams__duration input {
-  width: 72px;
-  padding: 8px 12px;
-  border: 1px solid #cdc6b4;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1e1b13;
-  font: inherit;
-  font-size: 14px;
-}
-
-.exams__duration input:focus {
-  outline: none;
-  border-color: #6d5e0f;
-  box-shadow: 0 0 0 1px #6d5e0f;
 }
 
 .exams__duration p {
@@ -241,6 +211,11 @@ p.exams__period-note--warning {
   border: 1.5px solid #6d5e0f;
 }
 
+/* Only the filter bar icons (Suggest, Create) are bordered at rest. */
+.exams .filter-bar .icon-btn--outlined {
+  border-color: #cdc6b4;
+}
+
 /* Moving or swapping an exam: the icons of a card, Swap on the other cards and the Cancel link. */
 .exams__card-tools {
   display: inline-flex;
@@ -296,7 +271,8 @@ p.exams__period-note--warning {
 /* The create and edit-period dialogs let the calendar of a date field float over them, past their edges, so opening it
    does not change their size. */
 .confirm-dialog:has(#create-exam-schedule-title),
-.confirm-dialog:has(#exam-period-title) {
+.confirm-dialog:has(#exam-period-title),
+.confirm-dialog:has(#exam-confirm-title) {
   max-height: none;
   overflow: visible;
 }
@@ -351,8 +327,23 @@ p.exams__period-note--warning {
   min-width: 0;
 }
 
+/* What voting is doing, with the semester dropdown beside it. */
+.exams__results-head .exams__voting-text {
+  flex: 1 1 240px;
+  max-width: 520px;
+}
+
+.exams__results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* The dropdown ends where the table ends. */
 .exams__results-filter {
-  max-width: 240px;
+  flex: 0 0 200px;
+  margin-left: auto;
 }
 
 .exams__result-when {

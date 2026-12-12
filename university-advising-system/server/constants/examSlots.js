@@ -31,12 +31,17 @@ const slotByKey = (type, key) => slotsFor(type).find((slot) => slot.key === key)
 const primaryKind = (type) => (type === 'FINAL' ? 'FINAL' : 'MIDTERM');
 
 // Courses with no exam of a kind: 'ALWAYS', or the season of the term in which there is none.
-// CHEMp 102 has no midterm, and its Winter final is given in another term.
+// CHEMp 102 has no midterm, and its Winter final is given in another term. The Advanced Computer and Media Labs have none.
 const NO_EXAM_COURSES = Object.freeze({
   CHEMP102: { MIDTERM: 'ALWAYS', FINAL: 'Winter' },
   CSEN706: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
   DMET706: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
   DMET602: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  CSEN704: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  CSEN903: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  CSEN1002: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  DMET904: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
+  DMET1002: { MIDTERM: 'ALWAYS', FINAL: 'ALWAYS' },
 });
 
 /** Whether a course has an exam of this type in a term ("Winter 2026"). */

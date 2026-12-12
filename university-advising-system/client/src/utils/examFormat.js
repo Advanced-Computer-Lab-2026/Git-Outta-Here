@@ -69,19 +69,26 @@ export function formatTimeLeft(ms) {
 }
 
 /**
- * The voting time typed as hours and minutes: { minutes } when it can be used, { error } when it cannot, and neither
- * while both fields are empty. The server checks the same limits.
+ * The closing date ('YYYY-MM-DD') and time ('HH:mm') chosen for voting, on the reader's clock, as the minutes the server
+ * takes: { minutes } when it can be used, { error } when it cannot, and neither until both are chosen. Rounded up, so
+ * voting never closes before the chosen minute. The server checks the same limits.
  */
-export function readVotingDuration(hours, minutes, finalDeadline) {
-  if (hours === '' && minutes === '') return {};
-  if (!/^\d*$/.test(hours) || !/^\d*$/.test(minutes)) return { error: 'Enter whole numbers.' };
-  if (Number(minutes) > 59) return { error: 'Minutes go from 0 to 59.' };
-  const total = Number(hours) * 60 + Number(minutes);
-  if (total < 2 || total > 48 * 60) return { error: 'Enter between 2 minutes and 48 hours.' };
-  if (finalDeadline && Date.now() + total * 60 * 1000 >= new Date(finalDeadline).getTime()) {
+export function readVotingClose(date, time, finalDeadline, now = Date.now()) {
+  if (!date || !time) return {};
+  const minutes = Math.ceil((new Date(`${date}T${time}:00`).getTime() - now) / 60000);
+  if (minutes < 2) return { error: 'Choose a time at least 2 minutes from now.' };
+  if (minutes > 48 * 60) return { error: 'Voting can stay open for 48 hours at most.' };
+  if (finalDeadline && now + minutes * 60 * 1000 >= new Date(finalDeadline).getTime()) {
     return { error: `Voting must close before the final submission date, ${formatVotingClose(finalDeadline)}.` };
   }
-  return { minutes: total };
+  return { minutes };
+}
+
+/** A moment as the 'YYYY-MM-DD' of the reader's own calendar. */
+export function localDate(value) {
+  const date = new Date(value);
+  const two = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
 /** The exams of one course in a list of placements: its main exam and, for finals, the second-chance midterm. */

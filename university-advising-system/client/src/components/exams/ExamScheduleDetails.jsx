@@ -7,13 +7,14 @@ import ExamTimetable from './ExamTimetable';
 import VoteResultsTable from './VoteResultsTable';
 import { VotingClosesText, useVotingEnd } from './VotingDeadline';
 import DatePicker from '../common/DatePicker/DatePicker';
+import TimePicker from '../common/TimePicker/TimePicker';
 import { LightbulbIcon, PenIcon, SwapIcon } from '../common/Icons/Icons';
 import { examScheduleService } from '../../services/examScheduleService';
 import { useToast } from '../../context/ToastContext';
 import { useSessionState } from '../../hooks/useSessionState';
 import {
   TYPE_LABELS, STATE_LABELS, STATE_TONES, 
-  formatExamDate, formatPeriod, slotsOf, slotTime, examDays, formatVotingClose, readVotingDuration, shortPeriodWarning,
+  formatExamDate, formatPeriod, slotsOf, slotTime, examDays, formatVotingClose, readVotingClose, localDate, shortPeriodWarning,
 } from '../../utils/examFormat';
 import '../common/ProfileView/AccountProfileView.css';
 import '../common/SlotChangeRequests/slotChangeRequestAccount.css';
@@ -46,7 +47,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const [semester, setSemester] = useSessionState(`exams:${id}:semester`, '');
   const [courseType, setCourseType] = useSessionState(`exams:${id}:courseType`, '');
   const [confirm, setConfirm] = useState(null); // 'start' | 'open' | 'final'
-  const [duration, setDuration] = useState({ hours: '', minutes: '' }); // how long voting stays open
+  const [closing, setClosing] = useState({ date: '', time: '' }); // when voting closes
   const [issues, setIssues] = useState([]); // why a version cannot be published yet
   const [period, setPeriod] = useState(null); // { startDate, endDate } while the exam period is being changed
 
@@ -279,7 +280,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
   const asksDuration = confirm === 'start' || confirm === 'open';
   // Turning the switch on asks to confirm, or says what is still missing.
   const turnOn = () => {
-    setDuration({ hours: '', minutes: '' });
+    setClosing({ date: '', time: '' });
     // Starting voting on a draft that is already out publishes nothing, so there is nothing to check.
     if (step.ask === 'open' || checks.ok) {
       setConfirm(step.ask);
@@ -332,20 +333,21 @@ export default function ExamScheduleDetails({ canEdit = false }) {
     OPEN: (
       <>
         Voting is on. Students can ask to swap the exams of their registered courses.
-        {schedule.votingEndsAt && <> <VotingClosesText endsAt={schedule.votingEndsAt} /></>}
+        {schedule.votingEndsAt && <><br /><VotingClosesText endsAt={schedule.votingEndsAt} /></>}
       </>
     ),
     CLOSED: `Voting closed${closedAt}.${canEdit && !schedule.locked ? ' Apply the swaps you want below or move exams on the Schedule tab, then publish the final version.' : ''}`,
   }[voting];
 
-  const length = readVotingDuration(duration.hours, duration.minutes, schedule.deadlines?.final);
+  const readClosing = () => readVotingClose(closing.date, closing.time, schedule.deadlines?.final);
+  const length = readClosing();
   const confirmCopy = {
     start: {
       title: 'Publish the draft and start voting?',
       description: 'Students and advisors can see the schedule and everyone is notified. Voting cannot be closed early or extended, and each student has one vote. Students stop seeing the draft when voting closes.',
       label: 'Publish and Start Voting',
       tone: 'primary',
-      action: () => run(() => examScheduleService.publishDraft(id, length.minutes), { title: 'Draft published and voting is on', message: 'Everyone was told that voting has started.' }),
+      action: (minutes) => run(() => examScheduleService.publishDraft(id, minutes), { title: 'Draft published and voting is on', message: 'Everyone was told that voting has started.' }),
     },
     final: {
       title: 'Publish the final version?',
@@ -359,7 +361,7 @@ export default function ExamScheduleDetails({ canEdit = false }) {
       description: 'Everyone is notified. Voting can be turned on once only and cannot be closed early or extended. Each student has one vote.',
       label: 'Start Voting',
       tone: 'primary',
-      action: () => run(() => examScheduleService.openVoting(id, length.minutes), { title: 'Voting is on', message: 'Everyone was told that voting has started.' }),
+      action: (minutes) => run(() => examScheduleService.openVoting(id, minutes), { title: 'Voting is on', message: 'Everyone was told that voting has started.' }),
     },
   }[confirm];
 
@@ -497,10 +499,11 @@ export default function ExamScheduleDetails({ canEdit = false }) {
 
           {tab === 'voting' && (
             <>
-              <p className="exams__voting-text">{votingText || 'There are no results yet. They appear here once voting is on.'}</p>
+              {(voting === 'NOT_STARTED' || !results) && <p className="exams__voting-text">{votingText || 'There are no results yet. They appear here once voting is on.'}</p>}
               {voting !== 'NOT_STARTED' && (
                 (results ? (
                   <VoteResultsTable
+                    intro={<p className="exams__voting-text">{votingText}</p>}
                     type={type}
                     rows={results.rows}
                     voting={voting}
@@ -571,30 +574,24 @@ export default function ExamScheduleDetails({ canEdit = false }) {
           error={asksDuration ? length.error : ''}
           onCancel={() => setConfirm(null)}
           onConfirm={async () => {
-            await confirmCopy.action();
+            // Read again at the click: the dialog may have been open for a while.
+            const { minutes } = asksDuration ? readClosing() : {};
+            if (asksDuration && !minutes) {
+              setClosing((prev) => ({ ...prev }));
+              return;
+            }
+            await confirmCopy.action(minutes);
             setConfirm(null);
           }}
         >
           {asksDuration && (
             <fieldset className="exams__duration">
-              <legend>Voting closes after</legend>
-              <div className="exams__duration-fields">
-                {[['hours', '24'], ['minutes', '30']].map(([key, example]) => (
-                  <label key={key}>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={2}
-                      placeholder={example}
-                      autoFocus={key === 'hours'}
-                      value={duration[key]}
-                      onChange={(event) => setDuration((prev) => ({ ...prev, [key]: event.target.value.trim() }))}
-                    />
-                    {key}
-                  </label>
-                ))}
+              <legend>Voting closes</legend>
+              <div className="exams__dates">
+                <DatePicker ariaLabel="Voting closing date" value={closing.date} min={localDate(Date.now())} max={localDate(Date.now() + 48 * 60 * 60 * 1000)} clearable={false} onChange={(date) => setClosing((prev) => ({ ...prev, date }))} />
+                <TimePicker ariaLabel="Voting closing time" value={closing.time} clearable={false} onChange={(time) => setClosing((prev) => ({ ...prev, time }))} />
               </div>
-              <p>{length.minutes ? `Closes ${formatVotingClose(Date.now() + length.minutes * 60 * 1000)}` : 'From 2 minutes to 48 hours.'}</p>
+              <p>From 2 minutes to 48 hours from now.</p>
             </fieldset>
           )}
         </ConfirmDialog>
